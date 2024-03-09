@@ -1,7 +1,7 @@
-import nanoid = require('nanoid');
-import { Literal } from 'sequelize/types/lib/utils';
+import { nanoid } from 'nanoid';
+import { Literal } from 'sequelize/types/utils';
 import { Sequelize } from 'sequelize-typescript';
-import { Table, Column, Model, CreatedAt, UpdatedAt, DataType, BelongsToMany, HasMany } from 'sequelize-typescript';
+import { Table, Column, Model, DataType, BelongsToMany, HasMany } from 'sequelize-typescript';
 import { db as dbConfig } from '../config';
 import { db } from '../lib/db';
 import { dbLogger } from '../lib/db-logger';
@@ -151,20 +151,6 @@ export class Playground extends Model<Playground> implements IPlayground
         defaultValue: true,
     })
     autoUpdate: boolean;
-
-    /**
-     * The date this record was created.
-     *
-     */
-    @CreatedAt
-    createdAt: Date;
-
-    /**
-     * The date this record was last updated.
-     *
-     */
-    @UpdatedAt
-    updatedAt: Date;
 
     /**
      * Search the pg full-text search index for the query.

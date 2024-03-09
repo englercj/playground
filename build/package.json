@@ -14,9 +14,9 @@
     "url": "https://github.com/englercj/playground/issues"
   },
   "dependencies": {
-    "archiver": "^3.1.1",
-    "async": "^3.1.0",
-    "dotenv": "^8.2.0",
-    "ssh2": "^0.8.6"
+    "archiver": "^7.0.0",
+    "async": "^3.2.5",
+    "dotenv": "^16.4.5",
+    "ssh2": "^1.15.0"
   }
 }

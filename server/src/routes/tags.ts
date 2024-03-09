@@ -6,6 +6,7 @@ import { Op } from 'sequelize';
 import { Tag } from '../models/Tag';
 import { db } from '../lib/db';
 import { purgeCacheForUrls } from '../lib/cloudflare';
+import { NotFoundError, UnprocessableEntityError } from 'restify-errors';
 
 export function setupRoutes(app: restify.Server)
 {
@@ -19,51 +20,25 @@ export function setupRoutes(app: restify.Server)
      * 422: No query given for searching.
      * 500: Server error, some error happened when trying to load the tags.
      */
-    app.get('/api/tags', (req, res, next) =>
+    app.get('/api/tags', async (req, res) =>
     {
         const { q } = req.params;
 
-        const logState: any = { params: { q } };
-
         if (!q)
         {
-            const msg = `Failed to search tags, query param is empty.`;
-            req.log.error(logState, msg);
-            res.json(CODES.UNPROCESSABLE_ENTITY, { msg });
-            next();
-            return;
+            throw new UnprocessableEntityError('Failed to search tags, query param is empty.');
         }
 
         const search = `%${q}%`;
 
-        Tag.findAll({ where: { name: { [Op.like]: search } } })
-            .then((values) =>
-            {
-                if (!values || !values.length)
-                {
-                    const msg = `No tags found during search.`;
+        const values = await Tag.findAll({ where: { name: { [Op.like]: search } } });
+        if (!values || !values.length)
+        {
+            throw new NotFoundError('No tags found during search.');
+        }
 
-                    req.log.info(logState, msg);
-                    res.json(CODES.NOT_FOUND, { msg });
-                }
-                else
-                {
-                    req.log.info(`Loaded ${values.length} tags by searching.`);
-                    res.json(CODES.OK, values);
-                }
-
-                next();
-            })
-            .catch((err) =>
-            {
-                logState.err = err;
-                req.log.error(logState, 'Failed to search tags.');
-                res.json(CODES.INTERNAL_SERVER_ERROR, {
-                    msg: `There was an error trying to load tags during search.`,
-                });
-
-                next();
-            });
+        req.log.debug(`Loaded ${values.length} tags by searching.`);
+        res.json(CODES.OK, values);
     });
 
     /**
@@ -75,37 +50,18 @@ export function setupRoutes(app: restify.Server)
      * 404: No data found for the given slug.
      * 500: Server error, some error happened when trying to load the tag.
      */
-    app.get('/api/tag/:id', (req, res, next) =>
+    app.get('/api/tag/:id', async (req, res) =>
     {
         const { id } = req.params;
-        const logState: any = { params: { id } };
 
-        Tag.findByPk(id)
-            .then((value) =>
-            {
-                if (!value)
-                {
-                    const msg = `No tag found with id: ${id}`;
+        const value = await Tag.findByPk(id);
+        if (!value)
+        {
+            throw new NotFoundError(`No tag found with id: ${id}`);
+        }
 
-                    req.log.info(logState, msg);
-                    res.json(CODES.NOT_FOUND, { msg });
-                }
-                else
-                {
-                    req.log.info(`Loaded tag using id: ${id}`);
-                    res.json(CODES.OK, value);
-                }
-
-                next();
-            })
-            .catch((err) =>
-            {
-                logState.err = err;
-                req.log.error(logState, 'Failed to get tag.');
-                res.json(CODES.INTERNAL_SERVER_ERROR, { msg: `There was an error trying to load tag ${id}.` });
-
-                next();
-            });
+        req.log.debug(`Loaded tag using id: ${id}`);
+        res.json(CODES.OK, value);
     });
 
     /**
@@ -117,41 +73,23 @@ export function setupRoutes(app: restify.Server)
      * 422: New tag is invalid, there are validation errors with the sent data.
      * 500: Server error, some error happened when trying to save the tag.
      */
-    app.post('/api/tag', (req, res, next) =>
+    app.post('/api/tag', async (req, res) =>
     {
         let { name } = req.body;
 
         if (name)
             name = name.trim();
 
-        const logState: any = { params: { name } };
-
         if (!name || name.length > 255)
         {
-            req.log.error(logState, 'Failed to save tag, invalid params');
-            res.json(CODES.UNPROCESSABLE_ENTITY, { msg: `Invalid params, 'name' is invalid.` });
-            next();
-            return;
+            throw new UnprocessableEntityError('Invalid param: "name" is invalid.');
         }
 
-        db.transaction((t) =>
+        await db.transaction(async (transaction) =>
         {
-            return Tag.create({ name }, { transaction: t })
-                .then((value) =>
-                {
-                    req.log.info(`Created a new tag: ${value.id}`);
-                    res.json(CODES.CREATED, value);
-
-                    next();
-                })
-                .catch((err) =>
-                {
-                    logState.err = err;
-                    req.log.error(logState, 'Failed to create tag.');
-                    res.json(CODES.INTERNAL_SERVER_ERROR, { msg: 'There was an error trying to save the tag.' });
-
-                    next();
-                });
+            const value = await Tag.create({ name }, { transaction });
+            req.log.debug(`Created a new tag: ${value.id}`);
+            res.json(CODES.CREATED, value);
         });
     });
 
@@ -164,7 +102,7 @@ export function setupRoutes(app: restify.Server)
      * 422: New tag data is invalid, there are validation errors with the sent data.
      * 500: Server error, some error happened when trying to save the tag.
      */
-    app.put('/api/tag/:id', (req, res, next) =>
+    app.put('/api/tag/:id', async (req, res) =>
     {
         const { id } = req.params;
         let { name } = req.body;
@@ -172,52 +110,28 @@ export function setupRoutes(app: restify.Server)
         if (name)
             name = name.trim();
 
-        const logState: any = { params: { id, name } };
-
         if (!name || name.length > 255)
         {
-            req.log.error(logState, 'Failed save tag, invalid params');
-            res.json(CODES.UNPROCESSABLE_ENTITY, { msg: `Invalid params, 'name' is invalid.` });
-            next();
-            return;
+            throw new UnprocessableEntityError('Invalid param: "name" is invalid.');
         }
 
-        db.transaction((t)=>
+        await db.transaction(async (transaction)=>
         {
-            return Tag.findByPk(id, { transaction: t })
-                .then((value) =>
-                {
-                    return value.update({ name }, { transaction: t });
-                })
-                .then((value) =>
-                {
-                    if (!value)
-                    {
-                        const msg = `No tag found with id: ${id}.`;
+            const value = await Tag.findByPk(id, { transaction });
+            if (!value)
+            {
+                throw new NotFoundError(`No tag found with id: ${id}.`);
+            }
 
-                        req.log.info(logState, msg);
-                        res.json(CODES.NOT_FOUND, { msg });
-                    }
-                    else
-                    {
-                        req.log.info(`Updated tag with id ${id} to use name: ${name}.`);
-                        purgeCacheForUrls(req.log, [
-                            `https://pixiplayground.com/api/tag/${id}`,
-                            `https://www.pixiplayground.com/api/tag/${id}`,
-                        ]);
-                        res.json(CODES.OK, value);
-                    }
+            await value.update({ name }, { transaction });
 
-                    next();
-                })
-                .catch((err) =>
-                {
-                    logState.err = err;
-                    req.log.error(logState, 'Failed to save playground.');
-                    res.json(CODES.INTERNAL_SERVER_ERROR, { msg: 'There was an error trying to save the playground.' });
+            req.log.debug(`Updated tag with id ${id} to use name: ${name}.`);
 
-                    next();
-                });
+            await purgeCacheForUrls(req.log, [
+                `https://pixiplayground.com/api/tag/${id}`,
+                `https://www.pixiplayground.com/api/tag/${id}`,
+            ]);
+            res.json(CODES.OK, value);
         });
     });
 }

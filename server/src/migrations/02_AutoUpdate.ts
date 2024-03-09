@@ -1,14 +1,15 @@
 import { QueryInterface, DataTypes } from 'sequelize';
+import { MigrationParams } from 'umzug';
 
-export function up(query: QueryInterface)
+export async function up({ context: queryInterface }: MigrationParams<QueryInterface>)
 {
-    return query.addColumn('playgrounds', 'autoUpdate', {
+    await queryInterface.addColumn('playgrounds', 'autoUpdate', {
         type: DataTypes.BOOLEAN,
         defaultValue: true,
     });
 }
 
-export function down(query: QueryInterface)
+export async function down({ context: queryInterface }: MigrationParams<QueryInterface>)
 {
-    return query.removeColumn('playgrounds', 'autoUpdate');
+    await queryInterface.removeColumn('playgrounds', 'autoUpdate');
 }

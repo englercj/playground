@@ -27,7 +27,7 @@ export class EditorTopBar extends Component<IProps, {}>
                     <span>Pixi Playground</span>
                 </div>
                 <div className="title">
-                    <span>{name}</span>
+                    <span>{props.name}</span>
                 </div>
                 <div className="btn-group">
                     <button className="btn" onClick={this._onUpdateClick}>

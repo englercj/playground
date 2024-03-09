@@ -36,8 +36,8 @@ certbot --nginx -d $DOMAIN_NAME -d www.$DOMAIN_NAME
 nginx -t
 systemctl restart nginx
 
-# Install Node v10.x and setup pm2
-curl -sL https://deb.nodesource.com/setup_10.x -o /tmp/nodesource_setup.sh
+# Install Node v20.x and setup pm2
+curl -sL https://deb.nodesource.com/setup_20.x -o /tmp/nodesource_setup.sh
 bash /tmp/nodesource_setup.sh
 apt install nodejs build-essential
 npm install pm2@latest -g

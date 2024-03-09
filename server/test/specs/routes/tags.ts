@@ -1,6 +1,6 @@
 import * as CODES from 'http-codes';
 import * as supertest from 'supertest';
-import { suite, test } from 'mocha-typescript';
+import { suite, test } from '@testdeck/mocha';
 import { expect } from 'chai';
 import { request, clearDb } from '../../fixtures/server';
 import { Tag } from '../../../src/models/Tag';
@@ -18,9 +18,10 @@ function createTag()
 @suite('/api/tags')
 class TagsSearch
 {
-    static before()
+    static async before()
     {
-        return clearDb().then(() => createTag());
+        await clearDb();
+        await createTag();
     }
 
     @test 'GET search should return 1 result'()
@@ -50,25 +51,24 @@ class TagsSearch
 @suite('/api/tag')
 class TagRoot
 {
-    static before()
+    static async before()
     {
-        return clearDb().then(() => createTag());
+        await clearDb();
+        await createTag();
     }
 
-    @test 'POST creates a new tag'()
+    @test async 'POST creates a new tag'()
     {
-        return request.post('/api/tag')
+        const res = await request.post('/api/tag')
             .send(testTagData)
             .expect(CODES.CREATED)
-            .expect(confirmTagResponse())
-            .then((res) =>
-            {
-                const item = res.body;
+            .expect(confirmTagResponse());
 
-                return request.get(`/api/tag/${item.id}`)
-                    .expect(CODES.OK)
-                    .expect(confirmTagResponse());
-            });
+        const item = res.body;
+
+        await request.get(`/api/tag/${item.id}`)
+            .expect(CODES.OK)
+            .expect(confirmTagResponse());
     }
 
     @test 'POST without name returns 422'()
@@ -82,9 +82,10 @@ class TagRoot
 @suite('/api/tag/:id')
 class TagId
 {
-    static before()
+    static async before()
     {
-        return clearDb().then(() => createTag());
+        await clearDb();
+        await createTag();
     }
 
     @test 'GET should return the test tag'()

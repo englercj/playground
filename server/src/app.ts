@@ -2,20 +2,19 @@ import { logger } from './lib/logger';
 import * as server from './server';
 
 // Starts the server and notifies PM2 we are online
-function startup()
+async function startup()
 {
-    server.start().then(() =>
-    {
-        if (process.send)
-            process.send('ready');
+    await server.start();
 
-        logger.info('Application is up and ready.');
-    });
+    if (process.send)
+        process.send('ready');
+
+    logger.info('Application is up and ready.');
 }
 
 // Shuts down the server and exits
 let isShuttingDown = false;
-function shutdown()
+async function shutdown()
 {
     if (isShuttingDown)
         return;
@@ -24,29 +23,43 @@ function shutdown()
     logger.info('Application performing graceful shutdown.');
 
     // Stops the server from accepting new connections and finishes existing connections.
-    server.close()
-        .then(() => logger.info('Application graceful shutdown complete.'))
-        .catch((err) =>
-        {
-            logger.error({ err }, 'Application graceful shutdown failed, stoppping process.');
-            process.exit(1);
-        });
+    try
+    {
+        await server.close();
+        logger.info('Application graceful shutdown complete.');
+    }
+    catch (err)
+    {
+        logger.error({ err }, 'Application graceful shutdown failed, stopping process.');
+        process.exit(1);
+    }
 }
 
 // MAIN
-process.on('SIGINT', () =>
+(async () =>
 {
-    logger.info('SIGINT signal received.');
-    shutdown();
-});
-
-process.on('message', (msg) =>
-{
-    if (msg == 'shutdown')
+    process.on('SIGINT', async () =>
     {
-        logger.info('Shutdown message received.');
-        shutdown();
-    }
-});
+        logger.info('SIGINT signal received.');
+        await shutdown();
+    });
 
-startup();
+    process.on('message', async (msg) =>
+    {
+        if (msg == 'shutdown')
+        {
+            logger.info('Shutdown message received.');
+            await shutdown();
+        }
+    });
+
+    try
+    {
+        await startup();
+    }
+    catch (err)
+    {
+        logger.error({ err }, 'Application startup failed, stopping process.');
+        process.exit(1);
+    }
+})();

@@ -1,5 +1,5 @@
 import * as CODES from 'http-codes';
-import { suite, test } from 'mocha-typescript';
+import { suite, test } from '@testdeck/mocha';
 import { request } from '../../fixtures/server';
 
 @suite('Read Routes')

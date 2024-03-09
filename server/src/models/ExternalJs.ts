@@ -1,4 +1,4 @@
-import { Table, Column, Model, CreatedAt, UpdatedAt, ForeignKey, BelongsTo, DataType } from 'sequelize-typescript';
+import { Table, Column, Model, ForeignKey, BelongsTo, DataType } from 'sequelize-typescript';
 import { Playground } from './Playground';
 
 @Table({
@@ -28,18 +28,4 @@ export class ExternalJs extends Model<ExternalJs>
 
     @BelongsTo(() => Playground)
     playground: Playground;
-
-    /**
-     * The date this record was created.
-     *
-     */
-    @CreatedAt
-    createdAt: Date;
-
-    /**
-     * The date this record was last updated.
-     *
-     */
-    @UpdatedAt
-    updatedAt: Date;
 }

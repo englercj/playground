@@ -1,8 +1,9 @@
 // TODO: Optimistic locking failure retries!
 
-import * as CODES from 'http-codes';
+import CODES from 'http-codes';
 import * as restify from 'restify';
 import * as bunyan from 'bunyan';
+import { InternalServerError, NotFoundError, UnprocessableEntityError } from 'restify-errors';
 import { Tag } from '../models/Tag';
 import { Playground } from '../models/Playground';
 import { ExternalJs } from '../models/ExternalJs';
@@ -23,50 +24,23 @@ export function setupRoutes(app: restify.Server)
      * 422: Invalid query given for searching.
      * 500: Server error, some error happened when trying to load the playgrounds.
      */
-    app.get('/api/playgrounds', (req, res, next) =>
+    app.get('/api/playgrounds', async (req, res) =>
     {
         const { q } = req.params;
 
-        const logState: any = { params: { q } };
-
         if (!q)
         {
-            const msg = `Failed to search playgrounds, query param is empty.`;
-
-            req.log.error(logState, msg);
-            res.json(CODES.UNPROCESSABLE_ENTITY, { msg });
-            next();
-            return;
+            throw new UnprocessableEntityError('Failed to search playgrounds, query param is empty.');
         }
 
-        Playground.search(q)
-            .then((values) =>
-            {
-                if (!values || !values.length)
-                {
-                    const msg = `No playgrounds found during search.`;
+        const values = await Playground.search(q);
+        if (!values || !values.length)
+        {
+            throw new NotFoundError('No playgrounds found during search.');
+        }
 
-                    req.log.info(logState, msg);
-                    res.json(CODES.NOT_FOUND, { msg });
-                }
-                else
-                {
-                    req.log.info(`Loaded ${values.length} playgrounds by searching.`);
-                    res.json(CODES.OK, values);
-                }
-
-                next();
-            })
-            .catch((err) =>
-            {
-                logState.err = err;
-                req.log.error(logState, 'Failed to search playgrounds.');
-                res.json(CODES.INTERNAL_SERVER_ERROR, {
-                    msg: `There was an error trying to load playgrounds during search.`,
-                });
-
-                next();
-            });
+        req.log.debug(`Loaded ${values.length} playgrounds by searching.`);
+        res.json(CODES.OK, values);
     });
 
     /**
@@ -78,36 +52,18 @@ export function setupRoutes(app: restify.Server)
      * 404: No data found for the given slug.
      * 500: Server error, some error happened when trying to load the playground.
      */
-    app.get('/api/playground/:slug', (req, res, next) =>
+    app.get('/api/playground/:slug', async (req, res) =>
     {
         const { slug } = req.params;
-        const logState: any = { params: { slug } };
 
-        Playground.findOne({ where: { slug }, include: [Tag, ExternalJs] })
-            .then((value) =>
-            {
-                if (!value)
-                {
-                    const msg = `No playground found with slug: ${slug}`;
+        const value = await Playground.findOne({ where: { slug }, include: [Tag, ExternalJs] });
+        if (!value)
+        {
+            throw new NotFoundError(`No playground found with slug: ${slug}`);
+        }
 
-                    req.log.info(logState, msg);
-                    res.json(CODES.NOT_FOUND, { msg });
-                }
-                else
-                {
-                    req.log.info(`Loaded playground using slug: ${slug}`);
-                    res.json(CODES.OK, value);
-                }
-
-                next();
-            })
-            .catch((err) =>
-            {
-                logState.err = err;
-                req.log.error(logState, 'Failed to get playground.');
-                res.json(CODES.INTERNAL_SERVER_ERROR, { msg: `There was an error trying to load playground ${slug}.` });
-                next();
-            });
+        req.log.debug(`Loaded playground using slug: ${slug}`);
+        res.json(CODES.OK, value);
     });
 
     /**
@@ -119,70 +75,40 @@ export function setupRoutes(app: restify.Server)
      * 422: New playground is invalid, there are validation errors with the sent data.
      * 500: Server error, some error happened when trying to save the playground.
      */
-    app.post('/api/playground', (req, res, next) =>
+    app.post('/api/playground', async (req, res) =>
     {
         const { name, description, contents, author, pixiVersion, isPublic, autoUpdate } = req.body;
-        const params = { name, isPublic, pixiVersion, isContentsEmpty: !contents };
-
-        const logState: any = { params };
-
         const tagsData: ITag[] = req.body.tags || [];
         const externaljsData: IExternalJs[] = req.body.externaljs || [];
 
         if (!contents || contents.length > 16777214
             || !pixiVersion || pixiVersion.length > 1023)
         {
-            req.log.error(logState, 'Failed to save playground, invalid params');
-            res.json(CODES.UNPROCESSABLE_ENTITY, { msg: `Invalid params, 'contents' or 'pixiVersion' is invalid.` });
-            next();
-            return;
+            throw new UnprocessableEntityError('Invalid params: "contents" or "pixiVersion" is invalid.');
         }
 
-        db.transaction((t) =>
+        await db.transaction(async (transaction) =>
         {
-            return Playground.create(
+            const value = await Playground.create(
                 { name, description, contents, author, pixiVersion, isPublic, autoUpdate },
-                { transaction: t })
-                .then((value) =>
-                {
-                    return prepareExternaljs(value, t, externaljsData)
-                        .then(() => Promise.resolve(value));
-                })
-                .then((value) =>
-                {
-                    req.log.info(`Created a new playground: ${value.slug}`);
+                { transaction });
 
-                    if (tagsData.length)
-                    {
-                        const tags = prepareTags(req.log, tagsData);
-                        return value.$set('tags', tags, { transaction: t })
-                            .then(() => Promise.resolve(value));
-                    }
+            await prepareExternaljs(value, transaction, externaljsData);
 
-                    return Promise.resolve(value);
-                })
-                .then((value) =>
-                {
-                    return Playground.findByPk(
-                        value.id,
-                        {
-                            include: [Tag, ExternalJs],
-                            transaction: t
-                        });
-                })
-                .then((value) =>
-                {
-                    res.json(CODES.CREATED, value);
-                    next();
-                })
-                .catch((err) =>
-                {
-                    logState.err = err;
-                    req.log.error(logState, 'Failed to create playground.');
-                    res.json(CODES.INTERNAL_SERVER_ERROR, { msg: 'There was an error trying to save the playground.' });
+            req.log.debug(`Created a new playground: ${value.slug}`);
 
-                    next();
-                });
+            if (tagsData.length)
+            {
+                const tags = prepareTags(req.log, tagsData);
+                await value.$set('tags', tags, { transaction });
+            }
+
+            const fullObj = Playground.findByPk(value.id, {
+                include: [Tag, ExternalJs],
+                transaction,
+            });
+
+            res.json(CODES.CREATED, fullObj);
         });
     });
 
@@ -195,14 +121,10 @@ export function setupRoutes(app: restify.Server)
      * 422: New playground version is invalid, there are validation errors with the sent data.
      * 500: Server error, some error happened when trying to save the playground version.
      */
-    app.put('/api/playground/:slug', (req, res, next) =>
+    app.put('/api/playground/:slug', async (req, res) =>
     {
         const { slug } = req.params;
         const { id, name, description, contents, author, pixiVersion, isPublic, autoUpdate } = req.body;
-        const params = { id, slug, name, isPublic, pixiVersion, isContentsEmpty: !contents };
-
-        const logState: any = { params };
-
         const tagsData: ITag[] = req.body.tags || [];
         const externaljsData: IExternalJs[] = req.body.externaljs || [];
 
@@ -210,93 +132,52 @@ export function setupRoutes(app: restify.Server)
             || !contents || contents.length > 16777214
             || !pixiVersion || pixiVersion.length > 1023)
         {
-            req.log.error(logState, 'Failed save playground, invalid params');
-            res.json(CODES.UNPROCESSABLE_ENTITY, { msg: `Invalid params, either 'slug', 'contents', or 'pixiVersion' is invalid.` });
-            next();
-            return;
+            throw new UnprocessableEntityError('Invalid params: "slug", "contents", or "pixiVersion" is invalid.');
         }
 
-        db.transaction((t) =>
+        await db.transaction(async (transaction) =>
         {
-            return Playground.findByPk(id, { transaction: t })
-                .then((value) =>
-                {
-                    if (!value)
-                    {
-                        return Promise.reject(
-                            new HttpError(
-                                CODES.NOT_FOUND,
-                                `No playground found with id: ${id}.`));
-                    }
+            const value = await Playground.findByPk(id, { transaction });
+            if (!value)
+            {
+                throw new NotFoundError(`No playground found with id: ${id}`);
+            }
 
-                    return value.update(
-                        { name, description, contents, author, pixiVersion, isPublic, autoUpdate, versionsCount: value.versionsCount + 1 },
-                        { transaction: t });
-                })
-                .then((value) =>
-                {
-                    return ExternalJs.destroy({
-                        where: { playgroundId: value.id },
-                        transaction: t,
-                    })
-                    .then(() => Promise.resolve(value));
-                })
-                .then((value) =>
-                {
-                    return prepareExternaljs(value, t, externaljsData)
-                        .then(() => Promise.resolve(value));
-                })
-                .then((value) =>
-                {
-                    if (value.slug !== slug)
-                    {
-                        return Promise.reject(
-                            new HttpError(
-                                CODES.INTERNAL_SERVER_ERROR,
-                                `Playground found with id: ${id}, but has mismatched slug. Expected '${slug}', but got '${value.slug}'.`));
-                    }
-                    else
-                    {
-                        req.log.info(`Updated playground with slug: ${slug}, added version: ${value.versionsCount}`);
+            await value.update(
+                { name, description, contents, author, pixiVersion, isPublic, autoUpdate, versionsCount: value.versionsCount + 1 },
+                { transaction });
 
-                        if (tagsData.length)
-                        {
-                            const tags = prepareTags(req.log, tagsData);
-                            return value.$set('tags', tags, { transaction: t })
-                                .then(() => Promise.resolve(value));
-                        }
+            await ExternalJs.destroy({
+                where: { playgroundId: value.id },
+                transaction,
+            });
 
-                        return Promise.resolve(value);
-                    }
-                })
-                .then((value) =>
-                {
-                    return Playground.findByPk(
-                        value.id,
-                        {
-                            include: [Tag, ExternalJs],
-                            transaction: t
-                        });
-                })
-                .then((value) =>
-                {
-                    purgeCacheForUrls(req.log, [
-                        `https://pixiplayground.com/api/playground/${slug}`,
-                        `https://www.pixiplayground.com/api/playground/${slug}`,
-                    ]);
-                    res.json(CODES.OK, value);
-                    next();
-                })
-                .catch((err) =>
-                {
-                    logState.err = err;
-                    req.log.error(logState, 'Failed to save playground.');
-                    res.json(
-                        err.httpCode ? err.httpCode : CODES.INTERNAL_SERVER_ERROR,
-                        { msg: 'There was an error trying to save the playground.' });
+            await prepareExternaljs(value, transaction, externaljsData);
 
-                    next();
-                });
+            if (value.slug !== slug)
+            {
+                throw new InternalServerError(`Playground found with id: ${id}, but has mismatched slug. Expected '${slug}', but got '${value.slug}'.`);
+            }
+
+            req.log.debug(`Updated playground with slug: ${slug}, added version: ${value.versionsCount}`);
+
+            if (tagsData.length)
+            {
+                const tags = prepareTags(req.log, tagsData);
+                await value.$set('tags', tags, { transaction });
+            }
+
+            const fullObj = await Playground.findByPk(value.id, {
+                include: [Tag, ExternalJs],
+                transaction,
+            });
+
+            await purgeCacheForUrls(req.log, [
+                `https://pixiplayground.com/api/playground/${slug}`,
+                `https://www.pixiplayground.com/api/playground/${slug}`,
+            ]);
+
+            res.json(CODES.OK, fullObj);
         });
     });
 };

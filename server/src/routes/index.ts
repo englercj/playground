@@ -13,10 +13,9 @@ export function setupRoutes(app: restify.Server)
      *
      * Returns 200 for AWS health checks.
      */
-    app.get('/api/health', (req, res, next) =>
+    app.get('/api/health', async (req, res) =>
     {
         res.send(CODES.OK);
-        next();
     });
 
     // Child routes

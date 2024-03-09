@@ -1,8 +1,9 @@
 import { QueryInterface, DataTypes } from 'sequelize';
+import { MigrationParams } from 'umzug';
 
-export function up(query: QueryInterface)
+export async function up({ context: queryInterface }: MigrationParams<QueryInterface>)
 {
-    return query.createTable('external_js', {
+    await queryInterface.createTable('external_js', {
         id: {
             type: DataTypes.INTEGER,
             primaryKey: true,
@@ -33,7 +34,7 @@ export function up(query: QueryInterface)
     });
 }
 
-export function down(query: QueryInterface)
+export async function down({ context: queryInterface }: MigrationParams<QueryInterface>)
 {
-    return query.dropTable('external_js');
+    await queryInterface.dropTable('external_js');
 }

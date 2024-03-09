@@ -1,4 +1,4 @@
-import * as cluster from 'cluster';
+import cluster from 'cluster';
 // import * as createCWStream from 'bunyan-cloudwatch';
 import * as config from '../config';
 import * as bunyan from 'bunyan';

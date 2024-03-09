@@ -1,8 +1,8 @@
 import * as restify from 'restify';
-import * as os from 'os';
 import * as http from 'http';
 import * as config from './config';
-import * as corsMiddleware from 'restify-cors-middleware';
+import corsMiddleware from 'restify-cors-middleware';
+import { HttpError } from 'restify-errors';
 
 export function setupMiddleware(app: restify.Server)
 {
@@ -32,9 +32,21 @@ export function setupMiddleware(app: restify.Server)
         ip: true,
     }));
 
-    app.on('uncaughtException', (req: restify.Request, res: restify.Response, route: string, error: Error) =>
+    app.on('restifyError', (req: restify.Request, res: restify.Response, err: Error, callback: () => void) =>
     {
-        req.log.error(error);
+        req.log.error(err, req);
+
+        // Ensure a 500 and generic message is sent to the client for any non-http errors.
+        if (!(err instanceof HttpError))
+        {
+            res.statusCode = 500;
+
+            const message = 'An unexpected error occurred';
+            (err as any).toJSON = () => { err.name, message };
+            (err as any).toString = () => message;
+        }
+
+        callback();
     });
 };
 

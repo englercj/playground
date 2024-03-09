@@ -1,29 +1,35 @@
 import * as path from 'path';
-import * as Umzug from 'umzug';
+import { Umzug, SequelizeStorage } from 'umzug';
 import { logger } from './lib/logger';
 import { db } from './lib/db';
 
+const migrationsGlob = path.join(__dirname, 'migrations', '*.{ts,js}');
+
 const umzugLogger = logger.child({ umzug: true }, true);
 const umzug = new Umzug({
-    storage: 'sequelize',
-    storageOptions: {
+    storage: new SequelizeStorage({
         sequelize: db,
         tableName: 'schema_migrations',
         columnName: 'migration',
-    },
-    logging: (msg: string) => {
-        umzugLogger.info(msg);
-    },
+    }),
+    logger: umzugLogger,
+    context: db.getQueryInterface(),
     migrations: {
-        path: path.join(__dirname, 'migrations'),
-        pattern: /^\d+[\w-]+\.(j|t)s$/,
-        params: [db.getQueryInterface()],
+        // The version of glob that umzug uses requires forward slashes.
+        glob: migrationsGlob.replace(/\\/g, '/'),
     },
 });
 
-umzug.up()
-    .then(() => db.close())
-    .catch((e) => {
-        logger.fatal(e, 'Umzug migration failure.');
+(async () =>
+{
+    try
+    {
+        await umzug.up();
+        await db.close();
+    }
+    catch (err)
+    {
+        logger.fatal({ err }, 'Umzug migration failure.');
         process.exit(1);
-    });
+    }
+})();

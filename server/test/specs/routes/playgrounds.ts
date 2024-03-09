@@ -1,6 +1,6 @@
 import * as CODES from 'http-codes';
 import * as supertest from 'supertest';
-import { suite, test } from 'mocha-typescript';
+import { suite, test } from '@testdeck/mocha';
 import { expect } from 'chai';
 import { request, clearDb } from '../../fixtures/server';
 import { Playground } from '../../../src/models/Playground';
@@ -27,9 +27,10 @@ function createPlayground()
 @suite('/api/playgrounds')
 class PlaygroundsSearch
 {
-    static before()
+    static async before()
     {
-        return clearDb().then(() => createPlayground());
+        await clearDb();
+        await createPlayground();
     }
 
     @test 'GET search should return 1 result'()
@@ -61,31 +62,29 @@ class PlaygroundsSearch
 @suite('/api/playground')
 class PlaygroundRoot
 {
-    static before()
+    static async before()
     {
-        return clearDb().then(() => createPlayground());
+        await clearDb();
+        await createPlayground();
     }
 
-    @test 'POST creates a new playground'()
+    @test async 'POST creates a new playground'()
     {
-        return request.post('/api/playground')
+        const res = await request.post('/api/playground')
             .send(testPlaygroundData)
             .expect(CODES.CREATED)
-            .expect(confirmPlaygroundResponse(null))
-            .then((res) =>
-            {
-                const item = res.body;
+            .expect(confirmPlaygroundResponse(null));
 
-                expect(item)
-                    .to.have.property('externaljs')
-                    .that.is.an('array')
-                    .with.length(0);
+        const item = res.body;
+        expect(item)
+            .to.have.property('externaljs')
+            .that.is.an('array')
+            .with.length(0);
 
-                // return request.get(`/api/playground/${item.slug}/${item.version}`)
-                return request.get(`/api/playground/${item.slug}`)
-                    .expect(CODES.OK)
-                    .expect(confirmPlaygroundResponse(item.slug));
-            });
+        // return request.get(`/api/playground/${item.slug}/${item.version}`)
+        await request.get(`/api/playground/${item.slug}`)
+            .expect(CODES.OK)
+            .expect(confirmPlaygroundResponse(item.slug));
     }
 
     @test 'POST creates a new playground with externaljs'()
@@ -110,54 +109,47 @@ class PlaygroundRoot
             .expect(CODES.UNPROCESSABLE_ENTITY);
     }
 
-    @test 'POST with tags should create associations'()
+    @test async 'POST with tags should create associations'()
     {
         const tag1 = new Tag({ name: 'tag1' });
         const tag2 = new Tag({ name: 'tag2' });
 
         let tagModels: Tag[] = [];
 
-        return Promise.all([
-            tag1.save(),
-            tag2.save()
-        ])
-        .then((tags) =>
-        {
-            tagModels = tags;
+        await tag1.save();
+        await tag2.save();
 
-            const data = { ...testPlaygroundData };
-            data.tags = [{ id: tags[0].id }, { id: tags[1].id }];
+        const data = { ...testPlaygroundData };
+        data.tags = [{ id: tag1.id }, { id: tag2.id }];
 
-            return request.post('/api/playground')
-                .send(data)
-                .expect(CODES.CREATED)
-                .expect(confirmPlaygroundResponse(
-                    null,
-                    [
-                        { id: tagModels[0].id, name: tagModels[0].name },
-                        { id: tagModels[1].id, name: tagModels[1].name },
-                    ]));
-        })
-        .then((res1) =>
-        {
-            return request.get(`/api/playground/${res1.body.slug}`)
-                .expect(CODES.OK)
-                .expect(confirmPlaygroundResponse(
-                    null,
-                    [
-                        { id: tagModels[0].id, name: tagModels[0].name },
-                        { id: tagModels[1].id, name: tagModels[1].name },
-                    ]));
-        });
+        const res1 = await request.post('/api/playground')
+            .send(data)
+            .expect(CODES.CREATED)
+            .expect(confirmPlaygroundResponse(
+                null,
+                [
+                    { id: tag1.id, name: tag1.name },
+                    { id: tag2.id, name: tag2.name },
+                ]));
+
+        await request.get(`/api/playground/${res1.body.slug}`)
+            .expect(CODES.OK)
+            .expect(confirmPlaygroundResponse(
+                null,
+                [
+                    { id: tag1.id, name: tag1.name },
+                    { id: tag2.id, name: tag2.name },
+                ]));
     }
 }
 
 @suite('/api/playground/:slug')
 class PlaygroundSlug
 {
-    static before()
+    static async before()
     {
-        return clearDb().then(() => createPlayground());
+        await clearDb();
+        await createPlayground();
     }
 
     @test 'GET without version should return version 0'()
@@ -198,20 +190,18 @@ class PlaygroundSlug
     //         .expect(CODES.NOT_FOUND);
     // }
 
-    // @test 'POST with slug creates a new playground version'()
+    // @test async 'POST with slug creates a new playground version'()
     // {
-    //     return request.post(`/api/playground/${testPlaygroundData.slug}`)
+    //     const res = await request.post(`/api/playground/${testPlaygroundData.slug}`)
     //         .send({ ...testPlaygroundData })
     //         .expect(CODES.OK)
-    //         .expect(confirmPlaygroundData(testPlaygroundData.slug, 1))
-    //         .then((res) =>
-    //         {
-    //             const item = res.body;
+    //         .expect(confirmPlaygroundData(testPlaygroundData.slug, 1));
 
-    //             return request.get(`/api/${item.slug}/${item.version}`)
-    //                 .expect(CODES.OK)
-    //                 .expect(confirmPlaygroundData(testPlaygroundData.slug, 1));
-    //         });
+    //     const item = res.body;
+
+    //     await request.get(`/api/${item.slug}/${item.version}`)
+    //         .expect(CODES.OK)
+    //         .expect(confirmPlaygroundData(testPlaygroundData.slug, 1));
     // }
 
     @test 'PUT updates a playground'()
@@ -248,88 +238,68 @@ class PlaygroundSlug
             .expect(CODES.NOT_FOUND);
     }
 
-    @test 'PUT with tags should create associations'()
+    @test async 'PUT with tags should create associations'()
     {
         const tag1 = new Tag({ name: 'tag1' });
         const tag2 = new Tag({ name: 'tag2' });
 
-        let tagModels: Tag[] = [];
+        await tag1.save();
+        await tag2.save();
 
-        return Promise.all([
-            tag1.save(),
-            tag2.save()
-        ])
-        .then((tags) =>
-        {
-            tagModels = tags;
+        const data = { id: 1, ...testPlaygroundData };
+        data.tags = [{ id: tag1.id }, { id: tag2.id }];
 
-            const data = { id: 1, ...testPlaygroundData };
-            data.tags = [{ id: tags[0].id }, { id: tags[1].id }];
+        await request.put(`/api/playground/${testPlaygroundData.slug}`)
+            .send(data)
+            .expect(CODES.OK);
 
-            return request.put(`/api/playground/${testPlaygroundData.slug}`)
-                .send(data)
-                .expect(CODES.OK);
-        })
-        .then(() =>
-        {
-            return request.get(`/api/playground/${testPlaygroundData.slug}`)
-                .expect(CODES.OK)
-                .expect((res: supertest.Response) =>
-                {
-                    const item = res.body;
+        await request.get(`/api/playground/${testPlaygroundData.slug}`)
+            .expect(CODES.OK)
+            .expect((res: supertest.Response) =>
+            {
+                const item = res.body;
 
-                    expect(item)
-                        .to.have.property('tags')
-                        .with.length(2);
+                expect(item)
+                    .to.have.property('tags')
+                    .with.length(2);
 
-                        expect(item.tags[0]).to.have.property('id', tagModels[0].id);
-                        expect(item.tags[0]).to.have.property('name', tagModels[0].name);
-                        expect(item.tags[1]).to.have.property('id', tagModels[1].id);
-                        expect(item.tags[1]).to.have.property('name', tagModels[1].name);
-                });
-        });
+                expect(item.tag1).to.have.property('id', tag1.id);
+                expect(item.tag1).to.have.property('name', tag1.name);
+                expect(item.tag2).to.have.property('id', tag2.id);
+                expect(item.tag2).to.have.property('name', tag2.name);
+            });
     }
 
-    @test 'PUT with different tags should create associations'()
+    @test async 'PUT with different tags should create associations'()
     {
         const tag1 = new Tag({ name: 'tag1' });
         const tag2 = new Tag({ name: 'tag2' });
 
-        let tagModels: Tag[] = [];
+        await tag1.save();
+        await tag2.save();
 
-        return Promise.all([
-            tag1.save(),
-            tag2.save()
-        ])
-        .then((tags) =>
-        {
-            tagModels = tags;
+        const data = { id: 1, ...testPlaygroundData };
+        data.tags = [{ id: tag1.id }, { id: tag2.id }];
 
-            const data = { id: 1, ...testPlaygroundData };
-            data.tags = [{ id: tags[0].id }, { id: tags[1].id }];
+        await request.put(`/api/playground/${testPlaygroundData.slug}`)
+            .send(data)
+            .expect(CODES.OK);
 
-            return request.put(`/api/playground/${testPlaygroundData.slug}`)
-                .send(data)
-                .expect(CODES.OK);
-        })
-        .then(() =>
-        {
-            return request.get(`/api/playground/${testPlaygroundData.slug}`)
-                .expect(CODES.OK)
-                .expect((res: supertest.Response) =>
-                {
-                    const item = res.body;
+        await request.get(`/api/playground/${testPlaygroundData.slug}`)
+            .expect(CODES.OK)
+            .expect((res: supertest.Response) =>
+            {
+                const item = res.body;
 
-                    expect(item)
-                        .to.have.property('tags')
-                        .with.length(2);
+                expect(item)
+                    .to.have.property('tags')
+                    .with.length(2);
 
-                        expect(item.tags[0]).to.have.property('id', tagModels[0].id);
-                        expect(item.tags[0]).to.have.property('name', tagModels[0].name);
-                        expect(item.tags[1]).to.have.property('id', tagModels[1].id);
-                        expect(item.tags[1]).to.have.property('name', tagModels[1].name);
-                });
-        });
+                expect(item.tag1).to.have.property('id', tag1.id);
+                expect(item.tag1).to.have.property('name', tag1.name);
+                expect(item.tag2).to.have.property('id', tag2.id);
+                expect(item.tag2).to.have.property('name', tag2.name);
+            });
     }
 }
 

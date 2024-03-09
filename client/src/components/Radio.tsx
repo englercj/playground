@@ -46,7 +46,7 @@ interface IRadioGroupProps
     name?: string;
     selectedValue?: string|number|boolean;
     onChange?: (value: string) => void;
-    Component?: (typeof Component)|string;
+    Component?: JSXInternal.ElementType;
 }
 
 export class RadioGroup extends Component<IRadioGroupProps, {}>

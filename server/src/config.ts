@@ -1,4 +1,6 @@
-require('dotenv').config();
+import { config } from 'dotenv';
+
+config();
 
 import * as corsMiddleware from 'restify-cors-middleware';
 import { SequelizeOptions } from 'sequelize-typescript';

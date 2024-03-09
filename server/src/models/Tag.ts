@@ -21,18 +21,4 @@ export class Tag extends Model<Tag> implements ITag
         type: DataType.STRING(255),
     })
     name: string;
-
-    /**
-     * The date this record was created.
-     *
-     */
-    @CreatedAt
-    createdAt: Date;
-
-    /**
-     * The date this record was last updated.
-     *
-     */
-    @UpdatedAt
-    updatedAt: Date;
 }

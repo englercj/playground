@@ -1,8 +1,9 @@
 import { QueryInterface, DataTypes } from 'sequelize';
+import { MigrationParams } from 'umzug';
 
-export function up(query: QueryInterface)
+export async function up({ context: queryInterface }: MigrationParams<QueryInterface>)
 {
-    return query.createTable('playgrounds', {
+    await queryInterface.createTable('playgrounds', {
         id: {
             type: DataTypes.INTEGER,
             primaryKey: true,
@@ -58,39 +59,45 @@ export function up(query: QueryInterface)
         lockVersion: {
             type: DataTypes.INTEGER,
         },
-    })
-    .then(() => query.addIndex('playgrounds', {
+    });
+
+    await queryInterface.addIndex('playgrounds', {
         name: 'playgrounds_unique_slug',
         type: 'UNIQUE',
         fields: ['slug'],
-    } as any))
-    .then(() => query.addIndex('playgrounds', {
+    });
+
+    await queryInterface.addIndex('playgrounds', {
         name: 'playgrounds_is_public',
         fields: ['isPublic'],
         where: {
             isPublic: true,
         },
-    } as any))
-    .then(() => query.addIndex('playgrounds', {
+    });
+
+    await queryInterface.addIndex('playgrounds', {
         name: 'playgrounds_is_featured',
         fields: ['isFeatured'],
         where: {
             isFeatured: true,
         },
-    } as any))
-    .then(() => query.addIndex('playgrounds', {
+    });
+
+    await queryInterface.addIndex('playgrounds', {
         name: 'playgrounds_is_official',
         fields: ['isOfficial'],
         where: {
             isOfficial: true,
         },
-    } as any))
-    .then(() => query.addIndex('playgrounds', {
+    });
+
+    await queryInterface.addIndex('playgrounds', {
         name: 'fulltext_name_description_author',
         type: 'FULLTEXT',
         fields: ['name', 'description', 'author'],
-    } as any))
-    .then(() => query.createTable('tags', {
+    });
+
+    await queryInterface.createTable('tags', {
         id: {
             type: DataTypes.INTEGER,
             primaryKey: true,
@@ -109,8 +116,9 @@ export function up(query: QueryInterface)
         lockVersion: {
             type: DataTypes.INTEGER,
         },
-    }))
-    .then(() => query.createTable('playground_tags', {
+    });
+
+    await queryInterface.createTable('playground_tags', {
         playgroundId: {
             type: DataTypes.INTEGER,
             references: {
@@ -138,12 +146,12 @@ export function up(query: QueryInterface)
         lockVersion: {
             type: DataTypes.INTEGER,
         },
-    }));
+    });
 }
 
-export function down(query: QueryInterface)
+export async function down({ context: queryInterface }: MigrationParams<QueryInterface>)
 {
-    return query.dropTable('playground_tags')
-        .then(() => query.dropTable('tags'))
-        .then(() => query.dropTable('playgrounds'));
+    await queryInterface.dropTable('playground_tags');
+    await queryInterface.dropTable('tags');
+    await queryInterface.dropTable('playgrounds');
 }

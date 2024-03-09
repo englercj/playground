@@ -1,34 +1,31 @@
 process.env.NODE_ENV = 'test';
 
 import * as restify from 'restify';
-import * as supertest from 'supertest';
-import { start } from '../../src/server';
+import supertest from 'supertest';
+import { start, close } from '../../src/server';
 import { db } from '../../src/lib/db';
+import { Sequelize } from 'sequelize';
 
 let app: restify.Server = null;
-export let request: supertest.SuperTest<supertest.Test> = null;
+export let request: supertest.Agent = null;
 
 // run the server before all tests
-before((done) =>
+before(async () =>
 {
-    db.sync({ force: true })
-        .then(() => start())
-        .then((_app) =>
-        {
-            app = _app;
-            request = supertest(app.url);
+    await db.sync({ force: true });
+    const appInstance = await start();
 
-            done();
-        });
+    app = appInstance;
+    request = supertest(app.url);
 });
 
 // close server when tests complete
-after((done) =>
+after(async () =>
 {
-    app.close(done);
+    await close();
 });
 
-export function clearDb()
+export function clearDb(): Promise<Sequelize>
 {
-    return db.sync({ force: true })
+    return db.sync({ force: true });
 }

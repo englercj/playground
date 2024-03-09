@@ -357,8 +357,8 @@ export class Editor extends Component<IProps, IState>
                         className={"wrap " + (state.isEditor ? "full" : "hide")}>
                         <MonacoEditor
                             value={state.data && state.data.contents ? state.data.contents : getDefaultPlayground() }
+                            theme='vs-dark'
                             options={{
-                                theme: 'vs-dark',
                                 automaticLayout: true,
                                 fontSize: state.isMobile ? 10 : undefined,
                                 codeLens: !state.isMobile,

@@ -25,6 +25,9 @@ module.exports = {
     resolve: {
         extensions: ['.ts', '.tsx', '.js'],
     },
+    devServer: {
+        static: './dist',
+    },
     module: {
         rules: [
             {
@@ -105,19 +108,21 @@ module.exports = {
         }),
 
         // copy some static assets favicon stuff
-        new CopyWebpackPlugin([
-            {
-                from: './html/favicons/*',
-                flatten: true,
-            },
-            {
-                from: './definitions/**',
-            },
-            {
-                from: 'node_modules/monaco-editor/min/vs',
-                to: 'vs',
-            },
-        ]),
+        new CopyWebpackPlugin({
+            patterns: [
+                {
+                    from: './html/favicons/*',
+                    to: '[name][ext]',
+                },
+                {
+                    from: './definitions/**',
+                },
+                {
+                    from: 'node_modules/monaco-editor/min/vs',
+                    to: 'vs',
+                },
+            ],
+        }),
 
         // add some extra defines
         new DefinePlugin({

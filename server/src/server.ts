@@ -2,9 +2,10 @@
  * Main application bootstrap, creates the necessary objects and provides
  * a `.start()` method to kick off the server.
  */
+import { promisify } from 'util';
 import { setupMiddleware } from './middleware';
-import { setupRoutes } from './routes';
-import { setupModels } from './models';
+import { setupRoutes } from './routes/index';
+import { setupModels } from './models/index';
 import { logger } from './lib/logger';
 import { db } from './lib/db';
 import * as restify from 'restify';
@@ -12,7 +13,7 @@ import * as config from './config';
 
 let app: restify.Server = null;
 
-export function start(): Promise<restify.Server>
+export async function start(): Promise<restify.Server>
 {
     app = restify.createServer({ log: logger, name: 'playground-server' });
 
@@ -22,24 +23,20 @@ export function start(): Promise<restify.Server>
     setupModels(db);
 
     // Start listening for connections
-    return db.authenticate()
-        .then(() => new Promise<restify.Server>((resolve) =>
-        {
-            logger.info('Connected to DB.');
+    await db.authenticate();
+    logger.info('Connected to DB.');
 
-            app.listen(config.port, config.host, () =>
-            {
-                logger.info('%s listening to: %s', app.name, app.url);
-                resolve(app);
-            });
-        })) as any;
+    await app.listen(config.port, config.host);
+    logger.info('%s listening to: %s', app.name, app.url);
+
+    return app;
 }
 
-export function close(): Promise<void>
+export async function close(): Promise<void>
 {
     if (!app)
         return Promise.resolve();
 
-    return new Promise<void>(app.close)
-        .then(db.close);
+    await promisify(app.close).bind(app)();
+    await db.close();
 }
