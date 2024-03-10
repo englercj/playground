@@ -26,7 +26,7 @@ export async function start(): Promise<restify.Server>
     await db.authenticate();
     logger.info('Connected to DB.');
 
-    await app.listen(config.port, config.host);
+    await promisify(app.listen).call(app, config.port, config.host);
     logger.info('%s listening to: %s', app.name, app.url);
 
     return app;
@@ -37,6 +37,6 @@ export async function close(): Promise<void>
     if (!app)
         return Promise.resolve();
 
-    await promisify(app.close).bind(app)();
+    await promisify(app.close).call(app);
     await db.close();
 }

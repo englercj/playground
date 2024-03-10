@@ -1,7 +1,6 @@
 import * as CODES from 'http-codes';
 import * as supertest from 'supertest';
-import { suite, test } from '@testdeck/mocha';
-import { expect } from 'chai';
+import { beforeAll, expect, suite, test } from 'vitest';
 import { request, clearDb } from '../../fixtures/server';
 import { Playground } from '../../../src/models/Playground';
 import { Tag } from '../../../src/models/Tag';
@@ -24,51 +23,47 @@ function createPlayground()
     return (new Playground(testPlaygroundData as any)).save();
 }
 
-@suite('/api/playgrounds')
-class PlaygroundsSearch
+suite('/api/playgrounds', () =>
 {
-    static async before()
+    beforeAll(async () =>
     {
         await clearDb();
         await createPlayground();
-    }
+    });
 
-    @test 'GET search should return 1 result'()
+    test('GET search should return 1 result', async () =>
     {
-        return request.get(`/api/playgrounds?q=test`)
-            .expect(CODES.OK)
-            .expect((res: supertest.Response) =>
-            {
-                expect(res.body).to.be.an('array').with.length(1);
+        const res = await request.get(`/api/playgrounds?q=test`)
+            .expect(CODES.OK);
 
-                checkPlaygroundData(res.body[0]);
-                checkPlaygroundExtras(res.body[0], testPlaygroundData.slug, null, null);
-            });
-    }
+        expect(res.body).to.be.an('array').with.length(1);
 
-    @test 'GET search with no results should return 404'()
+        checkPlaygroundData(res.body[0]);
+        checkPlaygroundExtras(res.body[0], testPlaygroundData.slug, null, null);
+    });
+
+    test('GET search with no results should return 404', () =>
     {
         return request.get('/api/playgrounds?q=nope')
             .expect(CODES.NOT_FOUND);
-    }
+    });
 
-    @test 'GET empty search query should return 422'()
+    test('GET empty search query should return 422', () =>
     {
         return request.get('/api/playgrounds?q=')
             .expect(CODES.UNPROCESSABLE_ENTITY);
-    }
-}
+    });
+});
 
-@suite('/api/playground')
-class PlaygroundRoot
+suite('/api/playground', () =>
 {
-    static async before()
+    beforeAll(async () =>
     {
         await clearDb();
         await createPlayground();
-    }
+    });
 
-    @test async 'POST creates a new playground'()
+    test('POST creates a new playground', async () =>
     {
         const res = await request.post('/api/playground')
             .send(testPlaygroundData)
@@ -85,9 +80,9 @@ class PlaygroundRoot
         await request.get(`/api/playground/${item.slug}`)
             .expect(CODES.OK)
             .expect(confirmPlaygroundResponse(item.slug));
-    }
+    });
 
-    @test 'POST creates a new playground with externaljs'()
+    test('POST creates a new playground with externaljs', () =>
     {
         const externaljs = [{ url: 'https://test.com/file.js' }];
         const data = { ...testPlaygroundData };
@@ -97,9 +92,9 @@ class PlaygroundRoot
             .send(data)
             .expect(CODES.CREATED)
             .expect(confirmPlaygroundResponse(null, null, externaljs));
-    }
+    });
 
-    @test 'POST without contents returns 422'()
+    test('POST without contents returns 422', () =>
     {
         const data = { ...testPlaygroundData };
         data.contents = '';
@@ -107,17 +102,15 @@ class PlaygroundRoot
         return request.post('/api/playground')
             .send(data)
             .expect(CODES.UNPROCESSABLE_ENTITY);
-    }
+    });
 
-    @test async 'POST with tags should create associations'()
+    test('POST with tags should create associations', async () =>
     {
-        const tag1 = new Tag({ name: 'tag1' });
-        const tag2 = new Tag({ name: 'tag2' });
+        const tag1 = await Tag.create({ name: 'tag1' });
+        const tag2 = await Tag.create({ name: 'tag2' });
 
-        let tagModels: Tag[] = [];
-
-        await tag1.save();
-        await tag2.save();
+        const tag11 = await Tag.findByPk(tag1.id);
+        const tag21 = await Tag.findByPk(tag2.id);
 
         const data = { ...testPlaygroundData };
         data.tags = [{ id: tag1.id }, { id: tag2.id }];
@@ -140,57 +133,56 @@ class PlaygroundRoot
                     { id: tag1.id, name: tag1.name },
                     { id: tag2.id, name: tag2.name },
                 ]));
-    }
-}
+    });
+});
 
-@suite('/api/playground/:slug')
-class PlaygroundSlug
+suite('/api/playground/:slug', () =>
 {
-    static async before()
+    beforeAll(async () =>
     {
         await clearDb();
         await createPlayground();
-    }
+    });
 
-    @test 'GET without version should return version 0'()
+    test('GET without version should return version 0', () =>
     {
         return request.get(`/api/playground/${testPlaygroundData.slug}`)
             .expect(CODES.OK)
             .expect(confirmPlaygroundResponse());
-    }
+    });
 
-    // @test 'GET with version should return proper data'()
+    // test('GET with version should return proper data', () =>
     // {
     //     return request.get(`/api/playground/${testPlaygroundData.slug}/0`)
     //         .expect(CODES.OK)
     //         .expect(confirmPlaygroundData());
-    // }
+    // });
 
-    @test 'GET non-existant slug should return 404'()
+    test('GET non-existent slug should return 404', () =>
     {
         return request.get('/api/playground/nope')
             .expect(CODES.NOT_FOUND);
-    }
+    });
 
-    // @test 'GET invalid version should return 422'()
+    // test('GET invalid version should return 422', () =>
     // {
     //     return request.get(`/api/playground/${testPlaygroundData.slug}/nope`)
     //         .expect(CODES.UNPROCESSABLE_ENTITY);
-    // }
+    // });
 
-    // @test 'GET non-existant version should return 404'()
+    // test('GET non-existent version should return 404', () =>
     // {
     //     return request.get(`/api/playground/${testPlaygroundData.slug}/100`)
     //         .expect(CODES.NOT_FOUND);
-    // }
+    // });
 
-    // @test 'GET non-existant slug/version should return 404'()
+    // test('GET non-existent slug/version should return 404', () =>
     // {
     //     return request.get(`/api/playground/nope/100`)
     //         .expect(CODES.NOT_FOUND);
-    // }
+    // });
 
-    // @test async 'POST with slug creates a new playground version'()
+    // test('POST with slug creates a new playground version', async () =>
     // {
     //     const res = await request.post(`/api/playground/${testPlaygroundData.slug}`)
     //         .send({ ...testPlaygroundData })
@@ -202,24 +194,22 @@ class PlaygroundSlug
     //     await request.get(`/api/${item.slug}/${item.version}`)
     //         .expect(CODES.OK)
     //         .expect(confirmPlaygroundData(testPlaygroundData.slug, 1));
-    // }
+    // });
 
-    @test 'PUT updates a playground'()
+    test('PUT updates a playground', async () =>
     {
         const name = 'new-name';
         const data = { id: 1, ...testPlaygroundData };
         data.name = name;
 
-        return request.put(`/api/playground/${data.slug}`)
+        const res = await request.put(`/api/playground/${data.slug}`)
             .send(data)
-            .expect(CODES.OK)
-            .expect((res: supertest.Response) =>
-            {
-                expect(res.body).to.have.property('name', name);
-            });
-    }
+            .expect(CODES.OK);
 
-    @test 'PUT without contents returns 422'()
+        expect(res.body).to.have.property('name', name);
+    });
+
+    test('PUT without contents returns 422', () =>
     {
         const data = { id: 1, ...testPlaygroundData };
         data.contents = '';
@@ -227,18 +217,18 @@ class PlaygroundSlug
         return request.put(`/api/playground/${testPlaygroundData.slug}`)
             .send(data)
             .expect(CODES.UNPROCESSABLE_ENTITY);
-    }
+    });
 
-    @test 'PUT without id returns 404'()
+    test('PUT without id returns 404', () =>
     {
         const data = { ...testPlaygroundData };
 
         return request.put(`/api/playground/${testPlaygroundData.slug}`)
             .send(data)
             .expect(CODES.NOT_FOUND);
-    }
+    });
 
-    @test async 'PUT with tags should create associations'()
+    test('PUT with tags should create associations', async () =>
     {
         const tag1 = new Tag({ name: 'tag1' });
         const tag2 = new Tag({ name: 'tag2' });
@@ -253,24 +243,22 @@ class PlaygroundSlug
             .send(data)
             .expect(CODES.OK);
 
-        await request.get(`/api/playground/${testPlaygroundData.slug}`)
-            .expect(CODES.OK)
-            .expect((res: supertest.Response) =>
-            {
-                const item = res.body;
+        const res = await request.get(`/api/playground/${testPlaygroundData.slug}`)
+            .expect(CODES.OK);
 
-                expect(item)
-                    .to.have.property('tags')
-                    .with.length(2);
+        const item = res.body;
 
-                expect(item.tag1).to.have.property('id', tag1.id);
-                expect(item.tag1).to.have.property('name', tag1.name);
-                expect(item.tag2).to.have.property('id', tag2.id);
-                expect(item.tag2).to.have.property('name', tag2.name);
-            });
-    }
+        expect(item)
+            .to.have.property('tags')
+            .with.length(2);
 
-    @test async 'PUT with different tags should create associations'()
+        expect(item.tags[0]).to.have.property('id', tag1.id);
+        expect(item.tags[0]).to.have.property('name', tag1.name);
+        expect(item.tags[1]).to.have.property('id', tag2.id);
+        expect(item.tags[1]).to.have.property('name', tag2.name);
+    });
+
+    test('PUT with different tags should create associations', async () =>
     {
         const tag1 = new Tag({ name: 'tag1' });
         const tag2 = new Tag({ name: 'tag2' });
@@ -285,23 +273,21 @@ class PlaygroundSlug
             .send(data)
             .expect(CODES.OK);
 
-        await request.get(`/api/playground/${testPlaygroundData.slug}`)
-            .expect(CODES.OK)
-            .expect((res: supertest.Response) =>
-            {
-                const item = res.body;
+        const res = await request.get(`/api/playground/${testPlaygroundData.slug}`)
+            .expect(CODES.OK);
 
-                expect(item)
-                    .to.have.property('tags')
-                    .with.length(2);
+        const item = res.body;
 
-                expect(item.tag1).to.have.property('id', tag1.id);
-                expect(item.tag1).to.have.property('name', tag1.name);
-                expect(item.tag2).to.have.property('id', tag2.id);
-                expect(item.tag2).to.have.property('name', tag2.name);
-            });
-    }
-}
+        expect(item)
+            .to.have.property('tags')
+            .with.length(2);
+
+        expect(item.tags[0]).to.have.property('id', tag1.id);
+        expect(item.tags[0]).to.have.property('name', tag1.name);
+        expect(item.tags[1]).to.have.property('id', tag2.id);
+        expect(item.tags[1]).to.have.property('name', tag2.name);
+    });
+});
 
 function confirmPlaygroundResponse(slug: string = testPlaygroundData.slug, tags: ITag[] = null, externaljs: IExternalJs[] = [])
 {

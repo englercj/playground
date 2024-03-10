@@ -11,7 +11,7 @@ import { PlaygroundTag } from './PlaygroundTag';
 export class Tag extends Model<Tag> implements ITag
 {
     @BelongsToMany(() => Playground, () => PlaygroundTag)
-    playgrounds: Playground[];
+    declare playgrounds: Playground[];
 
     /**
      * The user-defined name of the tag.
@@ -20,5 +20,5 @@ export class Tag extends Model<Tag> implements ITag
     @Column({
         type: DataType.STRING(255),
     })
-    name: string;
+    declare name: string;
 }

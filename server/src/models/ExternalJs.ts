@@ -16,16 +16,18 @@ export class ExternalJs extends Model<ExternalJs>
         type: DataType.STRING(1023),
         allowNull: false,
     })
-    url: string;
+    declare url: string;
 
     /**
      * The playground this external js object belongs to.
      *
      */
     @ForeignKey(() => Playground)
-    @Column
-    playgroundId: number;
+    @Column({
+        type: DataType.INTEGER,
+    })
+    declare playgroundId: number;
 
     @BelongsTo(() => Playground)
-    playground: Playground;
+    declare playground: Playground;
 }

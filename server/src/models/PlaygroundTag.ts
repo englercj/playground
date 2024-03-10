@@ -1,4 +1,4 @@
-import { Table, Column, Model, ForeignKey } from 'sequelize-typescript';
+import { DataType, Table, Column, Model, ForeignKey } from 'sequelize-typescript';
 import { Tag } from './Tag';
 import { Playground } from './Playground';
 
@@ -10,10 +10,14 @@ import { Playground } from './Playground';
 export class PlaygroundTag extends Model<PlaygroundTag>
 {
     @ForeignKey(() => Playground)
-    @Column
-    playgroundId: number;
+    @Column({
+        type: DataType.INTEGER,
+    })
+    declare playgroundId: number;
 
     @ForeignKey(() => Tag)
-    @Column
-    tagId: number;
+    @Column({
+        type: DataType.INTEGER,
+    })
+    declare tagId: number;
 }

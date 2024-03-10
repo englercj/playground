@@ -24,10 +24,10 @@ const searchQuery: { [dialect: string]: Literal } = {
 export class Playground extends Model<Playground> implements IPlayground
 {
     @BelongsToMany(() => Tag, () => PlaygroundTag)
-    tags: Tag[];
+    declare tags: Tag[];
 
     @HasMany(() => ExternalJs)
-    externaljs: ExternalJs[];
+    declare externaljs: ExternalJs[];
 
     /**
      * A unique identifier that is used in the URL when referring to a Playground.
@@ -40,7 +40,7 @@ export class Playground extends Model<Playground> implements IPlayground
         unique: 'unique_slug',
         // unique: 'unique_slug_version',
     })
-    slug: string;
+    declare slug: string;
 
     /**
      * The user-defined name of the playground.
@@ -49,7 +49,7 @@ export class Playground extends Model<Playground> implements IPlayground
     @Column({
         type: DataType.STRING(1023),
     })
-    name: string;
+    declare name: string;
 
     /**
      * The user-defined description of the playground.
@@ -58,7 +58,7 @@ export class Playground extends Model<Playground> implements IPlayground
     @Column({
         type: DataType.STRING(4095),
     })
-    description: string;
+    declare description: string;
 
     /**
      * The playground contents.
@@ -68,7 +68,7 @@ export class Playground extends Model<Playground> implements IPlayground
         type: DataType.TEXT({ length: 'medium' }),
         allowNull: false,
     })
-    contents: string;
+    declare contents: string;
 
     /**
      * The user-define author string.
@@ -77,7 +77,7 @@ export class Playground extends Model<Playground> implements IPlayground
     @Column({
         type: DataType.STRING(511),
     })
-    author: string;
+    declare author: string;
 
     /**
      * The count of stars a playground has.
@@ -87,7 +87,7 @@ export class Playground extends Model<Playground> implements IPlayground
         type: DataType.INTEGER,
         defaultValue: 1,
     })
-    versionsCount: number;
+    declare versionsCount: number;
 
     /**
      * The count of stars a playground has.
@@ -97,7 +97,7 @@ export class Playground extends Model<Playground> implements IPlayground
         type: DataType.INTEGER,
         defaultValue: 0,
     })
-    starCount: number;
+    declare starCount: number;
 
     /**
      * The version of pixi this playground is built for.
@@ -107,7 +107,7 @@ export class Playground extends Model<Playground> implements IPlayground
         type: DataType.STRING(255),
         allowNull: false,
     })
-    pixiVersion: string;
+    declare pixiVersion: string;
 
     /**
      * If public is `true` (default) it will be indexed by the search engine. "Secret"
@@ -118,7 +118,7 @@ export class Playground extends Model<Playground> implements IPlayground
         type: DataType.BOOLEAN,
         defaultValue: true,
     })
-    isPublic: boolean;
+    declare isPublic: boolean;
 
     /**
      * If features is `true` the playground can appear in the front-page featured section.
@@ -128,7 +128,7 @@ export class Playground extends Model<Playground> implements IPlayground
         type: DataType.BOOLEAN,
         defaultValue: false,
     })
-    isFeatured: boolean;
+    declare isFeatured: boolean;
 
     /**
      * If official is `true` the playground can appear in the front-page official section.
@@ -139,7 +139,7 @@ export class Playground extends Model<Playground> implements IPlayground
         type: DataType.BOOLEAN,
         defaultValue: false,
     })
-    isOfficial: boolean;
+    declare isOfficial: boolean;
 
     /**
      * If autoUpdate is `true` (default) the preview pane will update automatically
@@ -150,7 +150,7 @@ export class Playground extends Model<Playground> implements IPlayground
         type: DataType.BOOLEAN,
         defaultValue: true,
     })
-    autoUpdate: boolean;
+    declare autoUpdate: boolean;
 
     /**
      * Search the pg full-text search index for the query.

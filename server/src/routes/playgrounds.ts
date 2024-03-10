@@ -103,7 +103,7 @@ export function setupRoutes(app: restify.Server)
                 await value.$set('tags', tags, { transaction });
             }
 
-            const fullObj = Playground.findByPk(value.id, {
+            const fullObj = await Playground.findByPk(value.id, {
                 include: [Tag, ExternalJs],
                 transaction,
             });

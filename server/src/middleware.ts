@@ -34,7 +34,7 @@ export function setupMiddleware(app: restify.Server)
 
     app.on('restifyError', (req: restify.Request, res: restify.Response, err: Error, callback: () => void) =>
     {
-        req.log.error(err, req);
+        req.log.error(err, { url: req.url, params: req.params, query: req.query });
 
         // Ensure a 500 and generic message is sent to the client for any non-http errors.
         if (!(err instanceof HttpError))
