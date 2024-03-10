@@ -7,7 +7,7 @@ const parallel = require('async/parallel');
 const dotenv = require('dotenv');
 
 const server = '138.68.26.148';
-const privateKeyPath = path.join(os.homedir(), '.ssh/pixi_playground_deploy_rsa');
+const privateKeyPath = path.join(os.homedir(), '.ssh/pixi_playground_deploy_ed25519');
 const sshConnectConfig = {
     host: server,
     port: 22,
@@ -181,7 +181,7 @@ function deployServer()
                     mv -v .env ${remoteAppName}/.env &&
                     cd ${remoteAppName} &&
                     echo "Running npm install..." &&
-                    npm install --production &&
+                    npm install -f --omit=dev &&
                     echo "Stopping service..." &&
                     pm2 stop ecosystem.config.js --env production &&
                     echo "Running DB migration..." &&

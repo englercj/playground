@@ -22,7 +22,7 @@ fi
 if [ "$1" == "server" ] || [ "$1" == "both" ] ; then
     echo "Building server..."
     cd server &&
-    npm i &&
+    npm i -f &&
     npm run build &&
     cd .. &&
     node ./build/package.js server

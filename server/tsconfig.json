@@ -15,7 +15,6 @@
     "include": [
         "../typings/**/*",
         "typings/**/*",
-        "src/**/*",
-        "test/**/*"
+        "src/**/*"
     ]
 }
