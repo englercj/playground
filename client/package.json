@@ -1,6 +1,6 @@
 {
   "name": "@pixi/playground-client",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Playground for exploring pixi code.",
   "author": "Chad Engler <chad@pantherdev.com>",
   "license": "MIT",

@@ -1,6 +1,6 @@
 {
   "name": "@pixi/playground-deploy",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Deployment scripts for pixi playground.",
   "author": "Chad Engler <chad@pantherdev.com>",
   "license": "MIT",
