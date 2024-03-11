@@ -4,6 +4,7 @@ const CopyWebpackPlugin = require('copy-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { NoEmitOnErrorsPlugin, DefinePlugin } = require('webpack');
+const MonacoEditorWebpackPlugin = require('monaco-editor-webpack-plugin');
 
 const ASSET_PATH = 'assets';
 const devMode = process.env.NODE_ENV !== 'production';
@@ -66,6 +67,7 @@ module.exports = {
             },
             {
                 test: /\.less$/,
+                include: path.resolve(__dirname, './less'),
                 use: [
                     MiniCssExtractPlugin.loader,
                     'css-loader',
@@ -73,11 +75,29 @@ module.exports = {
                     'less-loader',
                 ],
             },
+            {
+                test: /\.css$/,
+                include: path.resolve(__dirname, './node_modules/monaco-editor'),
+                use: [
+                    'style-loader',
+                    'css-loader',
+                ],
+            },
+            {
+                test: /\.ttf$/,
+                include: path.resolve(__dirname, './node_modules/monaco-editor'),
+                type: 'asset/resource',
+            },
         ],
     },
     plugins: [
         // don't emit output when there are errors
         new NoEmitOnErrorsPlugin(),
+
+        // add monaco editor
+        new MonacoEditorWebpackPlugin({
+            languages: ['json', 'javascript', 'typescript'],
+        }),
 
         // extract inline css into separate 'styles.css'
         new MiniCssExtractPlugin({

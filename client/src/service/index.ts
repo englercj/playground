@@ -3,6 +3,7 @@ import { get, put, post, THttpCallback } from './http';
 import { Storage } from '../util/Storage';
 import { getPixiVersionType, PixiVersionType } from '../util/pixiVersionType';
 
+// @ts-ignore
 let baseOrigin = __BASE_ORIGIN__;
 
 if (typeof localStorage !== 'undefined') {

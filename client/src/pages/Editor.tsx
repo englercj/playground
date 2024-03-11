@@ -1,6 +1,7 @@
 // TODO: When on mobile, hide the editor (don't even load it). Just show the result demo.
 // Monaco Editor is not supported on mobile, but I still want people to be able to see the demos.
 
+/// <reference path="../../node_modules/monaco-editor/monaco.d.ts" />
 import { h, Component } from 'preact';
 import { route } from 'preact-router';
 import { bind } from 'decko';

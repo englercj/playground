@@ -1,3 +1,4 @@
+/// <reference path="../../node_modules/monaco-editor/monaco.d.ts" />
 import { h, Component } from 'preact';
 import { bind } from 'decko';
 
