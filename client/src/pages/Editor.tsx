@@ -1,7 +1,7 @@
 // TODO: When on mobile, hide the editor (don't even load it). Just show the result demo.
 // Monaco Editor is not supported on mobile, but I still want people to be able to see the demos.
 
-/// <reference path="../../node_modules/monaco-editor/monaco.d.ts" />
+import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import { h, Component } from 'preact';
 import { route } from 'preact-router';
 import { bind } from 'decko';
@@ -280,7 +280,7 @@ export class Editor extends Component<IProps, IState>
     }
 
     @bind
-    onEditorMount(editor: monaco.editor.IStandaloneCodeEditor, monacoRef: typeof monaco)
+    onEditorMount(editor: monaco.editor.IStandaloneCodeEditor, model: monaco.editor.ITextModel)
     {
         this._editorInstance = editor;
 

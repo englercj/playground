@@ -34,8 +34,6 @@ module.exports = {
             {
                 test: /\.tsx?$/,
                 include: [
-                    path.resolve(__dirname, 'node_modules/monaco-editor/monaco.d.ts'),
-                    path.resolve(__dirname, 'node_modules/preact-router/dist/index.d.ts'),
                     path.resolve(__dirname, '../typings'),
                     path.resolve(__dirname, 'typings'),
                     path.resolve(__dirname, 'src'),
@@ -136,10 +134,6 @@ module.exports = {
                 },
                 {
                     from: './definitions/**',
-                },
-                {
-                    from: 'node_modules/monaco-editor/min/vs',
-                    to: 'vs',
                 },
             ],
         }),

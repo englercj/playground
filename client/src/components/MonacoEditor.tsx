@@ -1,4 +1,4 @@
-/// <reference path="../../node_modules/monaco-editor/monaco.d.ts" />
+import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import { h, Component } from 'preact';
 import { bind } from 'decko';
 
@@ -6,7 +6,6 @@ function noop() { /* empty */ }
 
 interface IProps
 {
-    context?: any;
     width?: string;
     height?: string;
     value?: string;
@@ -14,8 +13,8 @@ interface IProps
     language?: string,
     theme?: string,
     options?: monaco.editor.IEditorConstructionOptions,
-    editorDidMount?: (editor: monaco.editor.IStandaloneCodeEditor, monacoRef: typeof monaco) => void,
-    editorWillMount?: (monacoRef: typeof monaco) => void,
+    editorDidMount?: (editor: monaco.editor.IStandaloneCodeEditor, model: monaco.editor.ITextModel) => void,
+    editorWillMount?: () => void,
     onChange?: (value: string, event: any) => void,
     requireConfig?: any,
 }
@@ -23,6 +22,7 @@ interface IProps
 export class MonacoEditor extends Component<IProps, {}>
 {
     editor: monaco.editor.IStandaloneCodeEditor;
+    model: monaco.editor.ITextModel;
 
     private _currentValue: string;
     private _preventTriggerChangeEvent: boolean;
@@ -41,7 +41,7 @@ export class MonacoEditor extends Component<IProps, {}>
 
     componentDidMount()
     {
-        this.afterViewInit();
+        this.initMonaco();
     }
 
     componentWillUnmount()
@@ -51,8 +51,6 @@ export class MonacoEditor extends Component<IProps, {}>
 
     componentDidUpdate(prevProps: IProps)
     {
-        const context = this.props.context || window;
-
         if (this.props.value !== this._currentValue)
         {
             // Always refer to the latest value
@@ -62,29 +60,45 @@ export class MonacoEditor extends Component<IProps, {}>
             if (this.editor)
             {
                 this._preventTriggerChangeEvent = true;
-                this.editor.setValue(this._currentValue);
+                this.editor.pushUndoStop();
+                this.model.pushEditOperations(
+                    [],
+                    [
+                        {
+                            range: this.model.getFullModelRange(),
+                            text: this._currentValue,
+                        },
+                    ],
+                    undefined,
+                );
+                this.editor.popUndoStop();
                 this._preventTriggerChangeEvent = false;
             }
         }
 
         if (prevProps.language !== this.props.language)
         {
-            context.monaco.editor.setModelLanguage(this.editor.getModel(), this.props.language);
+            monaco.editor.setModelLanguage(this.editor.getModel(), this.props.language);
+        }
+
+        if (prevProps.theme !== this.props.theme)
+        {
+            monaco.editor.setTheme(this.props.theme);
         }
     }
 
-    editorWillMount(monacoRef: typeof monaco)
+    editorWillMount()
     {
         const { editorWillMount } = this.props;
 
-        editorWillMount(monacoRef);
+        editorWillMount();
     }
 
-    editorDidMount(editor: monaco.editor.IStandaloneCodeEditor, monacoRef: typeof monaco)
+    editorDidMount(editor: monaco.editor.IStandaloneCodeEditor, model: monaco.editor.ITextModel)
     {
         const { editorDidMount, onChange } = this.props;
 
-        editorDidMount(editor, monacoRef);
+        editorDidMount(editor, model);
 
         editor.onDidChangeModelContent((event) =>
         {
@@ -107,97 +121,26 @@ export class MonacoEditor extends Component<IProps, {}>
         this._containerElement = containerElement;
     }
 
-    afterViewInit()
-    {
-        const { requireConfig } = this.props;
-        const loaderUrl = requireConfig.url || 'vs/loader.js';
-        const context = this.props.context || window;
-        const onGotAmdLoader = () =>
-        {
-            if (context.__REACT_MONACO_EDITOR_LOADER_ISPENDING__)
-            {
-                // Do not use webpack
-                if (requireConfig.paths && requireConfig.paths.vs)
-                {
-                    context.require.config(requireConfig);
-                }
-            }
-
-            // Load monaco
-            context.require(['vs/editor/editor.main'], () =>
-            {
-                this.initMonaco();
-            });
-
-            // Call the delayed callbacks when AMD loader has been loaded
-            if (context.__REACT_MONACO_EDITOR_LOADER_ISPENDING__)
-            {
-                context.__REACT_MONACO_EDITOR_LOADER_ISPENDING__ = false;
-
-                const loaderCallbacks = context.__REACT_MONACO_EDITOR_LOADER_CALLBACKS__;
-
-                if (loaderCallbacks && loaderCallbacks.length)
-                {
-                    let currentCallback = loaderCallbacks.shift();
-
-                    while (currentCallback)
-                    {
-                        currentCallback.fn.call(currentCallback.context);
-                        currentCallback = loaderCallbacks.shift();
-                    }
-                }
-            }
-        };
-
-        // Load AMD loader if necessary
-        if (context.__REACT_MONACO_EDITOR_LOADER_ISPENDING__)
-        {
-            // We need to avoid loading multiple loader.js when there are multiple editors loading concurrently
-            //  delay to call callbacks except the first one
-            context.__REACT_MONACO_EDITOR_LOADER_CALLBACKS__ = context.__REACT_MONACO_EDITOR_LOADER_CALLBACKS__ || [];
-            context.__REACT_MONACO_EDITOR_LOADER_CALLBACKS__.push({
-                context: this,
-                fn: onGotAmdLoader,
-            });
-        }
-        else if (typeof context.require === 'undefined')
-        {
-            const loaderScript = context.document.createElement('script');
-
-            loaderScript.type = 'text/javascript';
-            loaderScript.src = loaderUrl;
-            loaderScript.addEventListener('load', onGotAmdLoader);
-            context.document.body.appendChild(loaderScript);
-            context.__REACT_MONACO_EDITOR_LOADER_ISPENDING__ = true;
-        }
-        else
-        {
-            onGotAmdLoader();
-        }
-    }
-
     initMonaco()
     {
+        if (!this._containerElement)
+            return;
+
         const value = this.props.value !== null ? this.props.value : this.props.defaultValue;
         const { language, theme, options } = this.props;
-        const containerElement = this._containerElement;
-        const context = this.props.context || window;
 
-        if (typeof context.monaco !== 'undefined')
-        {
-            // Before initializing monaco editor
-            this.editorWillMount(context.monaco);
+        // Before initializing monaco editor
+        this.editorWillMount();
 
-            this.editor = context.monaco.editor.create(containerElement, {
-                value,
-                language,
-                theme,
-                ...options,
-            });
+        this.model = monaco.editor.createModel(value, language);
+        this.editor = monaco.editor.create(this._containerElement, {
+            model: this.model,
+            theme,
+            ...options,
+        });
 
-            // After initializing monaco editor
-            this.editorDidMount(this.editor, context.monaco);
-        }
+        // After initializing monaco editor
+        this.editorDidMount(this.editor, this.model);
     }
 
     destroyMonaco()
@@ -221,26 +164,6 @@ export class MonacoEditor extends Component<IProps, {}>
         return <div ref={this.containerDidMount} style={style} className="react-monaco-editor-container"/>;
     }
 }
-
-// MonacoEditor.propTypes = {
-//     width: PropTypes.oneOfType([
-//         React.PropTypes.string,
-//         React.PropTypes.number,
-//     ]),
-//     height: PropTypes.oneOfType([
-//         React.PropTypes.string,
-//         React.PropTypes.number,
-//     ]),
-//     value: PropTypes.string,
-//     defaultValue: PropTypes.string,
-//     language: PropTypes.string,
-//     theme: PropTypes.string,
-//     options: PropTypes.object,
-//     editorDidMount: PropTypes.func,
-//     editorWillMount: PropTypes.func,
-//     onChange: PropTypes.func,
-//     requireConfig: PropTypes.object,
-// };
 
 MonacoEditor.defaultProps = {
     width: '100%',
