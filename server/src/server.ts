@@ -32,11 +32,13 @@ export async function start(): Promise<restify.Server>
     return app;
 }
 
-export async function close(): Promise<void>
+export function close(): Promise<void>
 {
     if (!app)
         return Promise.resolve();
 
-    await promisify(app.close).call(app);
-    await db.close();
+    return new Promise<void>((resolve, reject) =>
+    {
+        app.close(() => resolve());
+    }).then(() => db.close());
 }
