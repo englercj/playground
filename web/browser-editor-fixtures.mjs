@@ -46,6 +46,21 @@ test('a saved nested file link places the real cursor on its line and reuses the
   const copied=new URL(await page.evaluate(()=>navigator.clipboard.readText()));
   expect(new URLSearchParams(copied.hash.slice(1)).get('line')).toBe('3');
   expect(new URLSearchParams(copied.hash.slice(1)).get('file')).toBe(path);
+  if(info.project.use.hasTouch){
+    await page.getByRole('button',{name:'Close dialog'}).tap();
+    const pane=page.locator('section.preview');
+    const frame=pane.locator('iframe[title="Sketch preview"]');
+    await expect(pane).toBeHidden();
+    await expect(pane).toHaveJSProperty('inert',true);
+    await expect(frame).toBeAttached();
+    const initial=await frame.elementHandle();
+    await page.getByRole('button',{name:'Preview',exact:true}).tap();
+    await expect(pane).toBeVisible();
+    await expect(pane).toHaveJSProperty('inert',false);
+    expect(await frame.evaluate((node,original)=>node===original,initial)).toBe(true);
+    await expect(page.frameLocator('iframe[title="Sketch preview"]').locator('canvas')).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:navigation-to-frame').length)).toBe(1);
+  }
   await page.goto('about:blank');await page.goto('/p/SourceLink');
   await expect.poll(()=>urls.length).toBe(2);expect(urls[0]).toBe(urls[1]);
 });

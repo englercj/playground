@@ -6,11 +6,18 @@ const helper=starterDocument().files['src/orbit.ts'];
 async function openFiles(page){
   await expect(page.getByRole('button',{name:'Save',exact:true})).toBeEnabled();
   const files=page.getByRole('button',{name:'Files',exact:true});
-  if(await files.isVisible())await files.click();
+  if(await files.isVisible()){
+    await files.tap();
+    await expect(files).toHaveAttribute('aria-pressed','true');
+  }
 }
 async function openFile(page,path){
   await openFiles(page);
-  await page.getByRole('button',{name:'Open '+path,exact:true}).click();
+  const file=page.getByRole('button',{name:'Open '+path,exact:true});
+  if(test.info().project.use.hasTouch)await file.tap();
+  else await file.click();
+  await expect(page.locator('.crumb')).toHaveText(path);
+  await expect(page.locator('.crumb')).toBeVisible();
 }
 async function source(page,text){
   const editor=page.getByRole('textbox',{name:'Source editor',exact:true});
@@ -22,7 +29,7 @@ async function source(page,text){
 }
 async function preview(page){
   const btn=page.getByRole('button',{name:'Preview',exact:true});
-  if(await btn.isVisible())await btn.click();
+  if(await btn.isVisible())await btn.tap();
 }
 const timing=(page,name)=>page.evaluate(n=>performance.getEntriesByName('pixi:'+n+'-to-frame').map(e=>({ms:e.duration,generation:e.detail.generation})),name);
 test('a warm guest can edit and draw in fresh frames while disconnected',async({page,context})=>{
