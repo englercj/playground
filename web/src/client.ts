@@ -71,6 +71,7 @@ export async function api<T>(path:string,method='GET',body?:unknown,privateRead=
   if(method!=='GET'||privateRead){
     const sdk=await auth();const token=(await sdk?.getSession())?.data?.session?.token;
     if(!token)throw new ApiError(401,'Sign in with GitHub to continue.');
+    if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))throw new ApiError(401,'GitHub sign-in did not return an access token. Sign in again.','jwt_unavailable');
     headers.set('Authorization','Bearer '+token);
   }
   const binary=body instanceof Blob;

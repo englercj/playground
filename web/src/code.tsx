@@ -13,14 +13,41 @@ import TsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
 import {packRoot,pixiPack,type ProjectDocument} from '@pixi-playground/shared';
 import {packBytes} from './preview';
 import {Modal} from './ui';
+import {resolveNpm} from './resolve-npm';
 (window as typeof window & {MonacoEnvironment:unknown}).MonacoEnvironment={getWorker:(_:string,label:string)=>label==='typescript'||label==='javascript'?new TsWorker():new EditorWorker()};
 type API=typeof import('monaco-editor');
 const ts=(monaco as unknown as API).languages.typescript;
+// Monaco model URIs are immutable. Replay its grouped text operations into the
+// replacement model on rename, including the undone tail of the history.
+type HistoryModel=monaco.editor.ITextModel & {canUndo():boolean;canRedo():boolean;undo():void;redo():void};
+function renamedModel(previous:monaco.editor.ITextModel,language:string,uri:monaco.Uri){
+  const old=previous as HistoryModel;
+  let undoCount=0;
+  while(old.canUndo()){
+    const before=old.getAlternativeVersionId();old.undo();
+    if(old.getAlternativeVersionId()===before)break;
+    undoCount++;
+  }
+  const replacement=monaco.editor.createModel(old.getValue(),language,uri) as HistoryModel;
+  const record=old.onDidChangeContent(event=>{
+    replacement.pushEditOperations(null,event.changes.map(c=>({range:c.range,text:c.text})),()=>null);
+    replacement.pushStackElement();
+  });
+  let operations=0;
+  while(old.canRedo()){
+    const before=old.getAlternativeVersionId();old.redo();
+    if(old.getAlternativeVersionId()===before)break;
+    operations++;
+  }
+  record.dispose();
+  for(let i=undoCount;i<operations;i++)replacement.undo();
+  return replacement;
+}
 for(const service of [ts.typescriptDefaults,ts.javascriptDefaults]){
   service.setCompilerOptions({target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.NodeJs,allowJs:true,allowNonTsExtensions:true,resolveJsonModule:true,esModuleInterop:true,strict:true,skipLibCheck:true});
   service.setEagerModelSync(true);
 }
-export default function Code(props:{doc:ProjectDocument;active:string;reveal:{path:string;line:number;tick:number};edit:(path:string,value:string,start:number)=>void;cursor:(line:number)=>void;open:(p:string,line?:number)=>void}){
+export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<string,string>;allowNpm:boolean;reveal:{path:string;line:number;tick:number};edit:(path:string,value:string,start:number)=>void;cursor:(line:number)=>void;open:(p:string,line?:number)=>void}){
   const ref=useRef<HTMLDivElement>(null),editor=useRef<monaco.editor.IStandaloneCodeEditor|null>(null);
   const models=useRef(new Map<string,monaco.editor.ITextModel>()),views=useRef(new Map<string,monaco.editor.ICodeEditorViewState|null>());
   const current=useRef(props);current.current=props;
@@ -34,14 +61,14 @@ export default function Code(props:{doc:ProjectDocument;active:string;reveal:{pa
     return()=>view.dispose();
   },[definition]);
   useLayoutEffect(()=>{
-    const ed=monaco.editor.create(ref.current!,{model:null,theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},fontSize:14,tabSize:2,scrollBeyondLastLine:false,ariaLabel:'Source editor',fixedOverflowWidgets:true});
+    const ed=monaco.editor.create(ref.current!,{model:null,theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},fontSize:14,tabSize:2,scrollBeyondLastLine:false,ariaLabel:'Source editor',gotoLocation:{multipleDefinitions:'goto'},fixedOverflowWidgets:true});
     editor.current=ed;
     ed.onDidChangeModelContent(()=>{
       const model=ed.getModel(),path=model?.uri.path.slice('/project/'.length);
       if(syncing.current||!model||!path||!Object.hasOwn(current.current.doc.files,path))return;
       current.current.edit(path,model.getValue(),performance.now());
     });
-    ed.onDidChangeCursorPosition(e=>current.current.cursor(e.position.lineNumber));
+    ed.onDidChangeCursorPosition(e=>{if(!syncing.current)current.current.cursor(e.position.lineNumber);});
     const opener=monaco.editor.registerEditorOpener({openCodeEditor:(_,resource,position)=>{
       const path=resource.path.slice('/project/'.length);
       const line=position?('lineNumber' in position?position.lineNumber:position.startLineNumber):1;
@@ -56,7 +83,14 @@ export default function Code(props:{doc:ProjectDocument;active:string;reveal:{pa
     return()=>{opener.dispose();ed.dispose();for(const model of models.current.values())model.dispose();models.current.clear();};
   },[]);
   useEffect(()=>{
-    let active=true;const disposables:monaco.IDisposable[]=[];
+    let active=true;const lifetime=new AbortController(),disposables:monaco.IDisposable[]=[];
+    if(props.allowNpm)for(const dep of props.doc.packages){
+      if(dep.kind!=='npm'||!dep.typesUrl)continue;
+      void resolveNpm([dep.url],lifetime.signal).then(([info])=>{
+        if(!active||!info.declarations||info.typesUrl!==dep.typesUrl)return;
+        for(const service of [ts.typescriptDefaults,ts.javascriptDefaults])disposables.push(service.addExtraLib(info.declarations,'file:///project/node_modules/'+dep.name+'/index.d.ts'));
+      }).catch(()=>{});
+    }
     const legacy=props.doc.runtime.kind==='classic'?props.doc.runtime.declarations:null;
     if(legacy&&legacy.url==='/legacy/pixi/'+legacy.sha256+'.d.ts')void packBytes(legacy.url,legacy.sha256).then(bytes=>{
       if(!active)return;
@@ -67,10 +101,10 @@ export default function Code(props:{doc:ProjectDocument;active:string;reveal:{pa
       const uri='file:///project/node_modules/'+name+'/index.d.ts';
       for(const service of [ts.typescriptDefaults,ts.javascriptDefaults])disposables.push(service.addExtraLib(text,uri));
     })).then(()=>{if(active)performance.mark('pixi:types-ready');}).catch(()=>{});
-    return()=>{active=false;for(const d of disposables)d.dispose();for(const model of monaco.editor.getModels()){
+    return()=>{active=false;lifetime.abort();for(const d of disposables)d.dispose();for(const model of monaco.editor.getModels()){
       if(model.uri.path.startsWith('/project/node_modules/')||model.uri.path==='/project/legacy/pixi.d.ts')model.dispose();
     }};
-  },[props.doc.mode,JSON.stringify(props.doc.runtime),JSON.stringify(props.doc.packages)]);
+  },[props.doc.mode,JSON.stringify(props.doc.runtime),JSON.stringify(props.doc.packages),props.allowNpm]);
   useLayoutEffect(()=>{
     const ed=editor.current!;
     syncing.current=true;
@@ -78,7 +112,14 @@ export default function Code(props:{doc:ProjectDocument;active:string;reveal:{pa
       const uri=monaco.Uri.from({scheme:'file',path:'/project/'+path});
       let model=models.current.get(path);
       const lang=path.endsWith('.ts')?'typescript':path.endsWith('.js')?'javascript':path.endsWith('.json')?'json':'css';
-      if(!model){model=monaco.editor.createModel(source,lang,uri);models.current.set(path,model);}
+      if(!model){
+        const oldPath=props.moved.get(path),old=oldPath?models.current.get(oldPath):null;
+        if(old&&!Object.hasOwn(props.doc.files,oldPath!)){
+          const view=ed.getModel()===old?ed.saveViewState():views.current.get(old.uri.toString());
+          model=renamedModel(old,lang,uri);views.current.set(uri.toString(),view??null);
+        }else model=monaco.editor.createModel(source,lang,uri);
+        models.current.set(path,model);
+      }
       else if(source!==model.getValue())model.setValue(source);
     }
     const next=models.current.get(props.active)!;

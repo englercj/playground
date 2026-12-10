@@ -50,19 +50,20 @@ export async function deployWorker(dir,worker,scope,secretsFile) {
 }
 export async function verifyActiveEdge(origin,manifest) {
     const read=path=>fetch(origin+path,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)});
-    for (let i=0;i<30;i++) {
+    let lastError='DNS or TLS unavailable';
+    for (let i=0;i<60;i++) {
         try {
             const response=await read('/environment.json');
-            if(response.ok && (await response.json()).release===manifest.commit){
-                for(const [path,file] of [['/new','web/index.html'],['/preview.html','web/preview.html']]){
-                    const asset=await read(path);
-                    assert.ok(asset.ok && asset.headers.get('content-type')?.includes('text/html'));
-                    assert.equal(createHash('sha256').update(Buffer.from(await asset.arrayBuffer())).digest('hex'),manifest.sha256[file]);
-                }
-                return;
+            assert.ok(response.ok,'Environment returned '+response.status);
+            assert.equal((await response.json()).release,manifest.commit,'Environment commit');
+            for(const [path,file] of [['/new','web/index.html'],['/preview.html','web/preview.html']]){
+                const asset=await read(path);
+                assert.ok(asset.ok && asset.headers.get('content-type')?.includes('text/html'),path+' HTTP '+asset.status);
+                assert.equal(createHash('sha256').update(Buffer.from(await asset.arrayBuffer())).digest('hex'),manifest.sha256[file],path+' digest');
             }
-        }catch{ /* A new custom hostname can take time to resolve. */ }
-        if(i<29)await new Promise(done=>setTimeout(done,3000));
+            return;
+        }catch(err){lastError=err.message;}
+        if(i<59)await new Promise(done=>setTimeout(done,3000));
     }
-    throw Error('Candidate shell and preview did not become reachable on '+origin);
+    throw Error('Candidate verification failed on '+origin+' ('+lastError+')');
 }

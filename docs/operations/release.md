@@ -16,6 +16,8 @@ gh run list --workflow staging.yml --branch main --limit 5
 
 Select the run dispatched for that input. Run `gh run watch $stagingRun --exit-status`. Download its `deployment-receipt` and `playground-release` artifacts to new directories. Keep the receipt with the manifest and the acceptance evidence. The release manifest SHA-256 identifies the exact set of per-file digests.
 
+While the hosted Neon bindings are being prepared, `gh workflow run staging.yml --ref main -f checks_run=$ci -f scope=edge-only` deploys the shell, preview and Worker from those same artifacts. Its `edge-only-deployment-receipt` documents the public endpoints. Production promotion requires the subsequent full staging deployment and its `deployment-receipt`.
+
 ```powershell
 gh run download $stagingRun -n deployment-receipt -D .local/staging-receipt
 gh run download $stagingRun -n playground-release -D release

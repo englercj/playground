@@ -1,11 +1,18 @@
 import {useRef,useState} from 'preact/hooks';
 import {api,projectPath,publicationNotice,type Library,type Snapshot,type Mutation} from './client';
 import {Modal} from './ui';
-export function Uploads({snapshot,library,onChange,close}:{snapshot:Snapshot;library:Library;onChange:(snap:Snapshot)=>void;close:()=>void}){
+import {validateDocument,type ProjectDocument} from '@pixi-playground/shared';
+export function Uploads({snapshot,draft,library,onChange,close}:{snapshot:Snapshot;draft:ProjectDocument;library:Library;onChange:(snap:Snapshot)=>void;close:()=>void}){
   const [file,setFile]=useState<File|null>(null),[remove,setRemove]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[copy,setCopy]=useState('');
   const input=useRef<HTMLInputElement>(null),used=library.usage.dbBytes+library.usage.uploadBytes;
   function select(f?:File){setFile(null);setError('');if(!f)return;
-    if(!/\.(?:png|jpe?g|webp|json)$/i.test(f.name)||f.size>5*1048576){setError('Choose a PNG, JPEG, WebP or JSON file up to 5 MiB.');return;}setFile(f);
+    if(!/\.(?:png|jpe?g|webp|json)$/i.test(f.name)||f.size>5*1048576){setError('Choose a PNG, JPEG, WebP or JSON file up to 5 MiB.');return;}
+    const path='assets/'+f.name;
+    try{
+      if(Object.hasOwn(draft.assets,path))throw Error('An upload already uses '+path+'.');
+      validateDocument({...draft,assets:{...draft.assets,[path]:{url:'https://pending.invalid/'}}},{allowOversized:true});
+      setFile(f);
+    }catch(e){setError(String(e));}
   }
   async function commit(path?:string){
     try{setBusy(true);setError('');

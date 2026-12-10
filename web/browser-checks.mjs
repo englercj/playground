@@ -1,8 +1,10 @@
 import {test,expect} from '@playwright/test';
+import './browser-editor-fixtures.mjs';
 import {starterDocument} from '@pixi-playground/shared';
 const helper=starterDocument().files['src/orbit.ts'];
 
 async function openFiles(page){
+  await expect(page.getByRole('button',{name:'Save',exact:true})).toBeEnabled();
   const files=page.getByRole('button',{name:'Files',exact:true});
   if(await files.isVisible())await files.click();
 }
@@ -11,7 +13,7 @@ async function openFile(page,path){
   await page.getByRole('button',{name:'Open '+path,exact:true}).click();
 }
 async function source(page,text){
-  const fallback=page.locator('textarea.source-input');
+  const fallback=page.locator('textarea.source-input:visible');
   if(await fallback.isVisible())await fallback.fill(text);
   else{
     const editor=page.locator('.monaco-editor textarea.inputarea');
@@ -89,4 +91,29 @@ test('the dependency dialog validates exact pins and discards cancelled changes'
   await page.getByRole('textbox',{name:'Exact version'}).fill('1.2.3');await page.getByRole('button',{name:'Add',exact:true}).click();
   await expect(page.getByText('@example/fixture',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.getByRole('button',{name:'Runtime & packages'}).click();await expect(page.getByText('@example/fixture',{exact:true})).toHaveCount(0);
+});
+test('an unresolved npm pin leaves the previous draft intact',async({page})=>{
+  let requests=0;
+  await page.route('https://esm.sh/**',r=>{requests++;return r.fulfill({status:404,body:'Unavailable',headers:{'access-control-allow-origin':'*'}});});
+  await page.goto('/new');await openFiles(page);
+  await page.getByRole('button',{name:'Runtime & packages'}).click();
+  await page.getByRole('button',{name:'Add dependency'}).click();await page.getByRole('button',{name:'npm',exact:true}).click();
+  await page.getByRole('textbox',{name:'Package name'}).fill('@fixture/missing');await page.getByRole('textbox',{name:'Exact version'}).fill('1.0.0');
+  await page.getByRole('button',{name:'Add',exact:true}).click();await page.getByRole('button',{name:'Apply',exact:true}).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Could not resolve');expect(requests).toBe(1);
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('button',{name:'Runtime & packages'}).click();await expect(page.getByText('@fixture/missing',{exact:true})).toHaveCount(0);
+});
+test('renaming an edited file keeps its text undo history',async({page,context},info)=>{
+  test.skip(info.project.name==='phone-viewport','Check the Monaco undo stack on desktop.');
+  await context.grantPermissions(['clipboard-read','clipboard-write']);await page.goto('/new');
+  await expect.poll(()=>timing(page,'navigation')).toHaveLength(1);await openFile(page,'src/orbit.ts');
+  const input=page.locator('.monaco-editor textarea.inputarea');await input.focus();await page.keyboard.press('ControlOrMeta+End');
+  await page.evaluate(()=>navigator.clipboard.writeText('\n// rename undo marker'));
+  await page.keyboard.press('ControlOrMeta+v');
+  await page.getByRole('button',{name:'Actions for src/orbit.ts',exact:true}).click();await page.getByRole('menuitem',{name:'Rename'}).click();
+  await page.getByRole('textbox',{name:'Name',exact:true}).fill('mesh.ts');await page.getByRole('button',{name:'Rename',exact:true}).click();
+  await expect(page.locator('.crumb')).toHaveText('src/mesh.ts');await expect(page.getByText('Last successful run',{exact:true})).toBeVisible();
+  await input.focus();await page.keyboard.press('ControlOrMeta+z');await page.keyboard.press('ControlOrMeta+a');await page.keyboard.press('ControlOrMeta+c');
+  await expect.poll(()=>page.evaluate(async()=>(await navigator.clipboard.readText()).replace(/\r\n/g,'\n'))).toBe(helper);
 });

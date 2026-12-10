@@ -2,10 +2,10 @@ import {entrySource,orbitSource} from './starter.js';
 export type ClassicRuntime = {kind: 'classic'; selector: string; url: string | null; artifact?:{url:string;sha256:string}; declarations?:{url:string;sha256:string}};
 export type CatalogRuntime = {kind: 'catalog'; name: string; version: string; digest: string};
 export type Dependency =
-  | {kind: 'npm'; name: string; version: string; url: string}
+  | {kind: 'npm'; name: string; version: string; url: string; typesUrl?:string}
   | {kind: 'module'; name: string; url: string}
   | {kind: 'classic'; url: string; sourceId?: number; ordinal?: number}
-  | (CatalogRuntime & {url: string; typesUrl: string; typesDigest: string});
+  | (CatalogRuntime & {url: string; typesUrl: string; typesDigest: string; requiresPixi?:string});
 export type Asset = {url: string; id?: string; mime?: string; digest?: string};
 export interface ProjectDocument {
   schemaVersion: 1; mode: 'module' | 'classic'; entry: string;
@@ -119,12 +119,14 @@ export function validateDocument(value: unknown, options: {allowOversized?: bool
     if (value.mode !== 'module' || typeof dep.name !== 'string' || !/^(?:@[\w.-]+\/)?[a-z\d][\w.-]*$/i.test(dep.name) || names.has(dep.name))
       throw Error('Choose a unique bare import name.');
     names.add(dep.name);
+    if(dep.kind==='npm'&&dep.typesUrl!==undefined&&new URL(httpsUrl(dep.typesUrl)).origin!=='https://esm.sh')throw Error('Unrecognized npm declarations origin.');
     if (dep.kind === 'npm' && (typeof dep.version !== 'string' || !/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(dep.version) ||
         dep.url !== 'https://esm.sh/'+dep.name+'@'+dep.version+'?target=es2022&external=pixi.js')) throw Error('Use an exact npm version.');
     if (dep.kind === 'catalog' && (typeof dep.url !== 'string' || !/^\/packs\/[a-z\d./_-]+$/i.test(dep.url) ||
         dep.url.includes('..') || typeof dep.digest !== 'string' || !/^[a-f0-9]{64}$/.test(dep.digest) ||
         typeof dep.typesUrl !== 'string' || !/^\/packs\/[a-z\d./_-]+$/i.test(dep.typesUrl) || dep.typesUrl.includes('..') ||
         typeof dep.typesDigest !== 'string' || !/^[a-f0-9]{64}$/.test(dep.typesDigest))) throw Error('Invalid catalog lock.');
+    if(dep.kind==='catalog'&&(typeof dep.version!=='string'||!dep.version||dep.requiresPixi!==undefined&&dep.requiresPixi!==runtime.version))throw Error('Incompatible catalog pin for this Pixi runtime.');
   }
   return value as unknown as ProjectDocument;
 }

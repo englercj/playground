@@ -124,7 +124,7 @@ export async function routeRequest(request, env, cache, upstream) {
     if (isPreview || navigation) {
         const localMedia = url.hostname==='127.0.0.1' ? ' '+env.MEDIA_ORIGIN : '';
         headers.set('content-security-policy',isPreview ? previewPolicy.replace('img-src blob:', 'img-src'+localMedia+' blob:').replace('connect-src blob:', 'connect-src'+localMedia+' blob:') : shellPolicy(env));
-        headers.set('cache-control','no-cache');
+        headers.set('cache-control','public, no-cache, no-transform');
         headers.set('referrer-policy','no-referrer');
         headers.set('permissions-policy','camera=(), microphone=(), geolocation=(), payment=(), usb=()');
     }

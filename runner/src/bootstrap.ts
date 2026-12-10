@@ -129,8 +129,9 @@ function run(port:MessagePort,id:string) {
         const original=proto.render;
         proto.render=function(...args:unknown[]){
           const result=original.apply(this,args);
-          const options=args[0] as {target?:unknown};
-          if(!options?.target || options.target===this.view.renderTarget) rendered(this.canvas);
+          const options=args[0] as {target?:unknown;container?:{visible:boolean};visible?:boolean};
+          const target=options?.target??(args[1] as {renderTexture?:unknown}|undefined)?.renderTexture;
+          if((!target || target===this.view.renderTarget) && (options.container??options).visible!==false) rendered(this.canvas);
           return result;
         };
       }
@@ -157,11 +158,39 @@ function run(port:MessagePort,id:string) {
     });
   }
   port.onmessage=event=>{
-    if(received || event.data?.id!==id || event.data?.type!=='start') return;
+    if(received || event.data?.id!==id)return;
+    if(event.data.type==='resolve-npm'){
+      received=true;
+      const policy=document.createElement('meta');policy.httpEquiv='Content-Security-Policy';
+      policy.content="default-src 'none'; connect-src https://esm.sh; base-uri 'none'; form-action 'none'";
+      document.head.append(policy);
+      void Promise.all((event.data.urls as string[]).map(async target=>{
+        const url=new URL(target);if(url.origin!=='https://esm.sh'||url.username||url.password)throw Error('Invalid npm resolver.');
+        const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+        await r.body?.cancel();
+        if(!r.ok||!/(?:javascript|ecmascript)/i.test(r.headers.get('content-type')??''))throw Error('Could not resolve '+url.pathname+' ('+r.status+').');
+        const header=r.headers.get('x-typescript-types');
+        const types=header?new URL(header,url):null;
+        if(!types||types.origin!==url.origin||types.username||types.password)return {url:target};
+        return {url:target,typesUrl:types.href,declarations:await readDeclarations(types).catch(()=>undefined)};
+      })).then(results=>send('resolution',{results}),error=>send('resolution',{error:String(error)}));
+      return;
+    }
+    if(event.data.type!=='start')return;
     received=true;
     start(event.data.payload).catch(error=>{report('error',String(error),error?.stack);flush();send('failed');});
   };
   send('connected');
+}
+async function readDeclarations(url:URL){
+  const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4000)});
+  if(!r.ok||!r.body||/text\/html/i.test(r.headers.get('content-type')??'')){await r.body?.cancel();return;}
+  const reader=r.body.getReader(),decoder=new TextDecoder();let total=0,text='';
+  while(true){
+    const part=await reader.read();if(part.done)return text+decoder.decode();
+    total+=part.value.byteLength;if(total>262144){await reader.cancel();return;}
+    text+=decoder.decode(part.value,{stream:true});
+  }
 }
 if(parent!==window && location.hash!=='#offline-host') {
   const connect=(event:MessageEvent)=>{

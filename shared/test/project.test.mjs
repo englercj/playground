@@ -18,3 +18,10 @@ test('title limits count Unicode code points',()=>{
   assert.equal(validateTitle('   🌟   '),'🌟');
   assert.throws(()=>validateTitle('🌟'.repeat(121)));
 });
+test('catalog pins must support the selected Pixi preset',()=>{
+  const project=starterDocument();
+  project.packages=[{kind:'catalog',name:'future-fixture',version:'1.0.0',requiresPixi:'7.0.0',url:'/packs/fixture/v1.mjs',typesUrl:'/packs/fixture/v1.d.ts',digest:'e'.repeat(64),typesDigest:'f'.repeat(64)}];
+  assert.throws(()=>validateDocument(project),/Incompatible catalog pin/);
+  project.packages[0].requiresPixi=project.runtime.version;
+  assert.equal(validateDocument(project),project);
+});
