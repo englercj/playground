@@ -13,10 +13,10 @@ async function openFile(page,path){
   await page.getByRole('button',{name:'Open '+path,exact:true}).click();
 }
 async function source(page,text){
-  const fallback=page.locator('textarea.source-input:visible');
-  if(await fallback.isVisible())await fallback.fill(text);
+  const editor=page.getByRole('textbox',{name:'Source editor',exact:true});
+  await editor.waitFor({state:'visible'});
+  if(await editor.evaluate(element=>element.classList.contains('source-input')))await editor.fill(text);
   else{
-    const editor=page.locator('.monaco-editor textarea.inputarea');
     await editor.focus();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText(text);
   }
 }
