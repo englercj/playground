@@ -1,7 +1,6 @@
 /* global document */
 // Local compatibility comparison. Only public runtime bytes and synthetic fixtures can be supplied to CI.
 import {execFileSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
 import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {build} from 'esbuild';
@@ -36,9 +35,12 @@ const cases=[
   fixture('v6-phone','v6.5.10',source('v6'),[],{phone:true}),
   fixture('release','release',source('release')),
   fixture('custom-large-unicode',fixtureOrigin+'/runtime.js','/*'+ 'λ'.repeat(262145)+'*/\n'+source('v5'),[],{fixtureRuntime:'v5.0.4'}),
+  fixture('scheme-relative','//playback.example.invalid/runtime.js',source('v5'),[],{fixtureRuntime:'v5.0.4'}),
   fixture('missing-image','v4.8.8',source('v4')+'\nnew Image().src="'+fixtureOrigin+'/missing.png";'),
   fixture('missing-script','v4.8.8',source('v4'),[fixtureOrigin+'/missing.js']),
   fixture('unresolved-relative','master','document.body.append(PIXI.VERSION)',[],{expectedCanvas:false}),
+  fixture('native-with-unresolved-runtime','master',
+    "const c=document.createElement('canvas');c.width=60;c.height=40;document.body.appendChild(c);const g=c.getContext('2d');g.fillStyle='#102030';g.fillRect(0,0,60,40);g.fillStyle='#aaa';g.fillRect(5,5,20,10);"),
 ];
 
 // Select only straight-line local drawing examples for private browser playback.
@@ -71,12 +73,16 @@ if(archive) {
     const bytes=await readFile(join(dir,file));
     const {document:doc}=JSON.parse(bytes);
     const match=/^v([4567])\./.exec(doc.runtime.selector);
-    if(!match || chosen.has(match[1]) || doc.packages.length || !straightLine(doc.files['demo.js'])) continue;
+    if(!match || doc.packages.length || !straightLine(doc.files['demo.js'])) continue;
     const mapped=classicDocument({id:1,source:doc.files['demo.js'],utf8Digest:digest(doc.files['demo.js']),pixiVersion:doc.runtime.selector,autoUpdate:doc.settings.live?1:0},[]);
     if(!mapped.runtime.artifact) continue;
+    if(doc.runtime.artifact?.sha256!==mapped.runtime.artifact.sha256 ||
+        doc.runtime.artifact?.url!==mapped.runtime.artifact.url) throw Error('Published snapshot lost its pinned runtime');
     const id=ids.get(digest(bytes));
     if(id===undefined) throw Error('Snapshot outside the verified reconciliation');
-    chosen.set(match[1],{name:'archive-v'+match[1]+'-id-'+id,doc:mapped});
+    if(!chosen.has(match[1]) || id<chosen.get(match[1]).id) {
+      chosen.set(match[1],{id,name:'archive-v'+match[1]+'-id-'+id,doc});
+    }
   }
   cases.push(...chosen.values());
 }
@@ -85,7 +91,7 @@ const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || u
   args:['--enable-unsafe-swiftshader'],chromiumSandbox:true});
 const report={browser:browser.version(),reader:process.version,cases:[]};
 try {
-  for(const sample of cases) {
+  for(const sample of cases.filter(s=>!process.env.REPLAY_CASE || s.name===process.env.REPLAY_CASE)) {
     const d=sample.doc;
     const activeRuntime=d.runtime.artifact ?? (sample.fixtureRuntime &&
       fixture('runtime',sample.fixtureRuntime,'').doc.runtime.artifact);
@@ -93,19 +99,21 @@ try {
     if(bytes && digest(bytes)!==activeRuntime.sha256) throw Error('Runtime integrity mismatch');
     const row={name:sample.name};
     for(const implementation of ['v1','v2']) {
-      const context=await browser.newContext({serviceWorkers:'block',viewport:sample.phone?{width:390,height:844}:{width:640,height:420}});
+      const context=await browser.newContext({serviceWorkers:'block',viewport:sample.phone?{width:390,height:844}:{width:1280,height:800}});
       try {
         await context.routeWebSocket('**/*',socket=>socket.close());
         await context.route('**/*',async route=>{
           const u=new URL(route.request().url());
           let body, type='application/javascript', headers={};
           if(u.href===origin+'/') {body='<!doctype html><style>*{margin:0}iframe{width:100vw;height:100vh;border:0}</style>';type='text/html';}
-          else if(u.href===origin+'/old') {body='<!doctype html><style>*{margin:0}</style><script src="/v1.js"></script>';type='text/html';}
+          else if(u.href===origin+'/old') {body='<!doctype html><style>body,html{margin:0;padding:0;width:100%;height:100%;overflow:hidden}canvas{float:left}</style><script src="/v1.js"></script>';type='text/html';}
           else if(u.href===origin+'/v1.js') body=Buffer.from(baseline);
           else if(u.href===origin+'/preview.html') {body=previewHtml;type='text/html';}
           else if(u.href===origin+runnerPath) body=runner;
           else if(activeRuntime && u.href===origin+activeRuntime.url) body=bytes;
-          else if(bytes && u.href===d.runtime.url) {body=bytes;if(sample.fixtureRuntime) headers={'access-control-allow-origin':'*'};}
+          else if(bytes && (u.href===d.runtime.url || sample.fixtureRuntime && u.href===new URL(d.runtime.selector,origin).href)) {
+            body=bytes;if(sample.fixtureRuntime) headers={'access-control-allow-origin':'*'};
+          }
           else if(u.href===fixtureOrigin+'/a.js' || u.href===fixtureOrigin+'/b.js') {
             body=u.pathname==='/a.js'?'window.playbackOrder=1;':'window.playbackOrder=window.playbackOrder*10+2;';
             headers={'access-control-allow-origin':'*'};
@@ -146,19 +154,26 @@ try {
         catch {visible=false;}
         if(!visible){row[implementation]={canvas:false};continue;}
         const latency=Math.round(performance.now()-start);
-        await page.waitForTimeout(300);
-        const png=await canvas.screenshot();
-        const image=PNG.sync.read(png);
-        const colors=new Set();
-        for(let i=0;i<image.data.length && colors.size<16;i+=4) colors.add(image.data.readUInt32BE(i));
+        // Legacy Application can attach the canvas before its ticker draws. Wait for stable visible output.
+        let png,image,pixels,last='',colors,stable=false;
+        for(let attempt=0;attempt<8;attempt++) {
+          await page.waitForTimeout(125);
+          png=await canvas.screenshot();
+          image=PNG.sync.read(png);
+          pixels=digest(image.data);
+          colors=new Set();
+          for(let i=0;i<image.data.length && colors.size<16;i+=4) colors.add(image.data.readUInt32BE(i));
+          if(colors.size>1 && pixels===last) {stable=true;break;}
+          last=pixels;
+        }
         const filename=sample.name+'-'+implementation+'.png';
         await writeFile(join(output,filename),png);
         row[implementation]={canvas:true,colors:colors.size,width:image.width,height:image.height,
-          pngSha256:digest(png),pixels:createHash('sha256').update(image.data).digest('hex'),latency};
+          pngSha256:digest(png),pixels,stable,latency};
       } finally {await context.close();}
     }
     row.pass=sample.expectedCanvas===false ? !row.v1.canvas&&!row.v2.canvas :
-      !!row.v1.canvas && !!row.v2.canvas && row.v1.colors>1 && row.v1.width===row.v2.width &&
+      !!row.v1.canvas && !!row.v2.canvas && row.v1.stable && row.v2.stable && row.v1.width===row.v2.width &&
       row.v1.height===row.v2.height && row.v1.pixels===row.v2.pixels;
     report.cases.push(row);
     console.log(row.name,row.pass?'matched':'different');

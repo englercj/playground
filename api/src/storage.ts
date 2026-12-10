@@ -10,6 +10,12 @@ export interface Store {
   delete(bucket:Bucket,key:string):Promise<void>;
   purge(url:string):Promise<void>;
 }
+export async function discard(store:Store,bucket:Bucket,key:string,url:string) {
+  // Attempt the global purge even if the origin delete fails.
+  const originDeleted=await store.delete(bucket,key).then(()=>true,()=>false);
+  const cachePurged=await store.purge(url).then(()=>true,()=>false);
+  return {originDeleted,cachePurged};
+}
 export class FileStore implements Store {
   constructor(readonly root:string) {}
   private path(bucket:Bucket,key:string) {

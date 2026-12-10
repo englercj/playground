@@ -1,3 +1,4 @@
+import {entrySource,orbitSource} from './starter.js';
 export type ClassicRuntime = {kind: 'classic'; selector: string; url: string | null; artifact?:{url:string;sha256:string}; declarations?:{url:string;sha256:string}};
 export type CatalogRuntime = {kind: 'catalog'; name: string; version: string; digest: string};
 export type Dependency =
@@ -23,39 +24,7 @@ export const packRoot = '/packs/pixi.js/' + pixiPack.version + '/';
 export function starterDocument(): ProjectDocument {
   return {
     schemaVersion: 1, mode: 'module', entry: 'src/main.ts',
-    files: {
-      'src/main.ts': [
-        "import { Application, Graphics } from 'pixi.js';",
-        "import { color, speed, rings } from './orbit';", '',
-        'const app = new Application();',
-        "await app.init({ resizeTo: window, background: '#101225', antialias: true });",
-        'document.body.append(app.canvas);', '',
-        'const orbit = new Graphics();',
-        'app.stage.addChild(orbit);',
-        'let angle = 0;',
-        'app.ticker.add((tick) => {',
-        '  angle += speed * tick.deltaTime;',
-        '  const { width, height } = app.screen;',
-        '  const radius = Math.min(width, height) * 0.35;',
-        '  orbit.clear();',
-        '  orbit.position.set(width / 2, height / 2);',
-        '  for (let i = 0; i < rings; i++) {',
-        '    const phase = i * Math.PI / rings;',
-        '    for (let j = 0; j <= 140; j++) {',
-        '      const t = j * Math.PI / 70;',
-        '      const x = radius * Math.cos(t);',
-        '      const y = radius * 0.32 * Math.sin(t + angle);',
-        '      const px = x * Math.cos(phase) - y * Math.sin(phase);',
-        '      const py = x * Math.sin(phase) + y * Math.cos(phase);',
-        '      if (j === 0) orbit.moveTo(px, py);',
-        '      else orbit.lineTo(px, py);',
-        '    }',
-        '    orbit.stroke({ color, width: 1.8, alpha: 0.9 });',
-        '  }',
-        '});', ''
-      ].join('\n'),
-      'src/orbit.ts': 'export const color = 0x95ffd0;\nexport const speed = 0.012;\nexport const rings = 18;\n'
-    },
+    files: {'src/main.ts':entrySource,'src/orbit.ts':orbitSource},
     directories: ['src'], runtime: {...pixiPack}, packages: [], assets: {}, settings: {live: true}
   };
 }

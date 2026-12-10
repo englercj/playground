@@ -12,7 +12,10 @@ async function withRole(role,run) {
     const db=new pg.Client({connectionString});await db.connect();
     try{await run(db);}finally{await db.end();}
 }
-await withRole('neondb_owner',db=>db.query('GRANT CREATE, USAGE ON SCHEMA public TO pixi_migrate_staging'));
+await withRole('neondb_owner',async db=>{
+    await db.query('GRANT CREATE, USAGE ON SCHEMA public TO pixi_migrate_staging');
+    await db.query('CREATE EXTENSION IF NOT EXISTS pg_stat_statements');
+});
 await withRole('pixi_migrate_staging',async db=>{
     await db.query('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO pixi_app_staging');
     await db.query('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO pixi_app_staging');

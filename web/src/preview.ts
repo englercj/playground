@@ -27,10 +27,14 @@ export function packBytes(path:string,digest:string) {
   return request;
 }
 export function externalOrigins(doc:ProjectDocument):string[]{
-  const candidates=[...doc.packages.flatMap(p=>p.kind==='catalog'?[]:[p.url]),...Object.values(doc.assets).map(a=>a.url)];
+  const candidates=[...doc.packages.flatMap(p=>p.kind==='catalog'?[]:[p.kind==='classic'?classicUrl(p.url):p.url]),...Object.values(doc.assets).map(a=>a.url)];
   if(doc.runtime.kind==='classic' && doc.runtime.url && !doc.runtime.artifact)candidates.push(doc.runtime.url);
   for(const source of Object.values(doc.files)) candidates.push(...Array.from(source.matchAll(/https:\/\/[^/'"\s)<>\x60]+/g),m=>m[0]));
   return [...new Set(candidates.flatMap(url=>{try{const u=new URL(url);return u.protocol==='https:'?[u.origin]:[];}catch{return [];}}))];
+}
+function classicUrl(url:string){
+  const clean=url.trim();
+  return clean.startsWith('//')?'https:'+clean:clean;
 }
 export class Preview {
   private generation=0;
@@ -45,7 +49,18 @@ export class Preview {
   private timeout=0;
   private still?:(url:string|null)=>void;
   private map?:TraceMap;
+  private offlineHost=document.createElement('iframe');
+  private offlineReady:Promise<void>;
+  private onlineFrame?:HTMLIFrameElement;
   constructor(private stage:HTMLElement,private events:PreviewEvents){
+    this.offlineHost.title='Offline runner host';
+    this.offlineHost.setAttribute('sandbox','allow-scripts');
+    this.offlineHost.setAttribute('credentialless','');
+    this.offlineHost.referrerPolicy='no-referrer';
+    this.offlineHost.style.display='none';
+    this.offlineReady=new Promise(resolve=>this.offlineHost.addEventListener('load',()=>resolve(),{once:true}));
+    this.offlineHost.src='/preview.html#offline-host';
+    this.stage.append(this.offlineHost);
     this.worker.onmessage=({data})=>{
       if(data.generation!==this.generation)return;
       if(data.error){this.fail(data.error,data.file,data.line);return;}
@@ -79,7 +94,7 @@ export class Preview {
     const imports:Record<string,string|ArrayBuffer>={};
     const scripts:string[]=[];
     for(const dep of doc.packages) {
-      if(dep.kind==='classic') scripts.push(dep.url);
+      if(dep.kind==='classic') scripts.push(classicUrl(dep.url));
       else imports[dep.name]=dep.kind==='catalog'?await packBytes(dep.url,dep.digest):dep.url;
     }
     if(gen!==this.generation)return;
@@ -91,7 +106,7 @@ export class Preview {
     frame.referrerPolicy='no-referrer';frame.src='/preview.html';
     const id=crypto.randomUUID();this.id=id;
     const channel=new MessageChannel();this.port=channel.port1;
-    const origins=[...new Set([...this.allowed,...(config.mediaOrigin?[config.mediaOrigin]:[])])];
+    const origins=navigator.onLine?[...new Set([...this.allowed,...(config.mediaOrigin?[config.mediaOrigin]:[])])]:[];
     let connected=false,measured=false;
     channel.port1.onmessage=({data})=>{
       if(this.id!==id || !data || data.id!==id)return;
@@ -127,8 +142,15 @@ export class Preview {
         this.events.logs(rows);
       }
     };
-    frame.addEventListener('load',()=>{if(this.id===id)frame.contentWindow?.postMessage({type:'connect',id},'*',[channel.port2]);},{once:true});
-    this.stage.replaceChildren(frame);
+    if(navigator.onLine){
+      frame.addEventListener('load',()=>{if(this.id===id)frame.contentWindow?.postMessage({type:'connect',id},'*',[channel.port2]);},{once:true});
+      this.onlineFrame=frame;this.stage.append(frame);
+    }else{
+      await this.offlineReady;
+      if(this.id!==id)return;
+      this.offlineHost.style.display='block';
+      this.offlineHost.contentWindow?.postMessage({type:'offline-run',id},'*',[channel.port2]);
+    }
     this.timeout=window.setTimeout(()=>{if(this.id===id)this.events.state('Preview timed out');},20000);
   }
   async capture() {
@@ -142,8 +164,10 @@ export class Preview {
   }
   private release(){
     clearTimeout(this.timeout);this.still?.(null);this.port?.close();this.port=undefined;
-    this.id='';this.stage.replaceChildren();this.rendered=-1;
+    this.id='';this.onlineFrame?.remove();this.onlineFrame=undefined;
+    this.offlineHost.style.display='none';this.offlineHost.contentWindow?.postMessage({type:'clear'},'*');
+    this.rendered=-1;
   }
   stop(){this.generation++;clearTimeout(this.timer);this.release();this.events.state('Stopped');}
-  dispose(){this.stop();this.worker.terminate();}
+  dispose(){this.stop();this.offlineHost.remove();this.worker.terminate();}
 }

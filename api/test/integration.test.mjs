@@ -51,7 +51,7 @@ async function fixture(t,overrides={}) {
     await owner.query('GRANT USAGE ON SCHEMA '+schema+' TO '+role);
     await owner.query('GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA '+schema+' TO '+role);
   } finally {await owner.query('RESET search_path'); owner.release();}
-  const objects=new Map(),purges=[];
+  const objects=new Map(),purges=[],logs=[];
   const store={
     fail:false,
     async put(bucket,key,bytes){if(this.fail && key.startsWith('snapshots/'))throw Error('simulated failure');objects.set(bucket+'/'+key,Buffer.from(bytes));},
@@ -59,7 +59,7 @@ async function fixture(t,overrides={}) {
     async purge(url){purges.push(url);}
   };
   const ctx={pool,store,appOrigin:'https://app.test',mediaOrigin:'https://media.test',limits:{...limits,...overrides}};
-  const app=handler(ctx,verify);
+  const app=handler(ctx,verify,event=>logs.push(event));
   async function call(method,path,subject,body) {
     const headers={origin:ctx.appOrigin};
     if(subject)headers.authorization='Bearer '+await grant(subject);
@@ -71,7 +71,7 @@ async function fixture(t,overrides={}) {
   const save=(user,fields={})=>call('POST',project,user,{document:starterDocument(),...fields});
   const snapshot=slug=>JSON.parse(objects.get('snapshots/snapshots/v1/'+slug+'.json'));
   const feed=()=>JSON.parse(objects.get('snapshots/feeds/v1/discover.json'));
-  return {ctx,call,pool,objects,purges,store,save,snapshot,feed};
+  return {ctx,call,pool,objects,purges,logs,store,save,snapshot,feed};
 }
 
 test('restricted-role guest, save, owner metadata, purge, library and visibility flow',async t=>{
@@ -154,6 +154,31 @@ test('attachment limits, references, fork accounting and physical release',async
   assert.equal(objects.has(key),false);
   assert.equal((await call('DELETE','playgrounds/'+child.data.slug,'Bob')).status,200);
   assert.equal([...objects.keys()].filter(k=>k.startsWith('media/')).length,0);
+});
+
+test('failed final-reference removal and failed snapshot discard are reported without logging object URLs',async t=>{
+  const {call,save,store,logs}=await fixture(t);
+  const saved=await save('Ada',{visibility:'unlisted'}),slug=saved.data.slug,path='playgrounds/'+slug;
+  const uploaded=await call('POST',path+'/attachments?path=data.json','Ada',Buffer.from('{}'));
+  const asset=uploaded.data.snapshot.document.assets['data.json'];
+  store.delete=async()=>{throw Error('Simulated origin failure');};
+  store.purge=async()=>{throw Error('Simulated CDN failure');};
+  const removed=await call('DELETE',path+'/attachments/'+asset.id,'Ada');
+  assert.equal(removed.status,200);assert.equal(removed.data.snapshot.document.assets['data.json'],undefined);
+  assert.deepEqual(removed.data.pendingMedia,[{url:asset.url,originDeleted:false,cachePurged:false}]);
+  assert.deepEqual(removed.data.snapshotCleanup,{originDeleted:false,cachePurged:false});
+  const event=logs.at(-1);
+  assert.equal(event.pendingMedia,1);assert.equal(event.publication.published,false);
+  assert.equal(JSON.stringify(event).includes(asset.url),false);assert.equal(JSON.stringify(event).includes(slug),false);
+});
+
+test('seed refuses an existing unrelated playground at a reserved fixture slug',async t=>{
+  const {ctx,pool,store,call,save}=await fixture(t);
+  const existing=await save('Real staging tester',{title:'Separate project',visibility:'unlisted'});
+  await pool.query("UPDATE playground SET slug='SyntheticOwnerV2' WHERE id=$1",[existing.data.snapshot.id]);
+  await assert.rejects(seedFixtures(pool,store,ctx.appOrigin),/belongs to another record/);
+  const read=await call('GET','me/playgrounds/SyntheticOwnerV2','Real staging tester');
+  assert.equal(read.status,200);assert.equal(read.data.title,'Separate project');
 });
 
 test('fixtures, competing claims, first-save rate limit and concurrent final slot',async t=>{

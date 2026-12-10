@@ -1,0 +1,86 @@
+# Staging, promotion and rollback
+
+Run commands from a checkout of the integrated candidate. The [environment map](../../config/environments.json) names the target Worker, Neon project and branch. Staging is `br-silent-shadow-bdllvhiu`. Production is `br-odd-meadow-bdct06hu`. Both are in `cold-union-61997334`. The named project actually runs PostgreSQL 19 in AWS Ohio. The local disposable integration database runs PostgreSQL 18.
+
+## Build and deploy staging
+
+Push the integrated commit on `main` and identify its successful **V2 checks** run. The release scripts reject modified release bytes and a different commit. A release directory must be new when packing. The hosted artifact already includes the compatibility runtime files.
+
+```powershell
+$sha = git rev-parse HEAD
+$ci = gh run list --workflow checks.yml --branch main --commit $sha --status success --limit 1 --json databaseId --jq '.[0].databaseId'
+if (!$ci) { throw 'A successful check run for this commit is required' }
+gh workflow run staging.yml --ref main -f checks_run=$ci
+gh run list --workflow staging.yml --branch main --limit 5
+```
+
+Select the run dispatched for that input. Run `gh run watch $stagingRun --exit-status`. Download its `deployment-receipt` and `playground-release` artifacts to new directories. Keep the receipt with the manifest and the acceptance evidence. The release manifest SHA-256 identifies the exact set of per-file digests.
+
+```powershell
+gh run download $stagingRun -n deployment-receipt -D .local/staging-receipt
+gh run download $stagingRun -n playground-release -D release
+node scripts/release/verify.mjs
+Get-FileHash release/manifest.json
+curl.exe --fail https://staging.pixiplayground.com/environment.json
+```
+
+The job uses `NEON_API_KEY` and `CLOUDFLARE_API_TOKEN` from the GitHub environment. It supplies the separate zone-only `CF_PURGE_TOKEN` to the Function. The Worker receives the storage reader in its own secret bindings. The Function receives the restricted pooled database URL and branch storage bindings. The direct migration login owns the v2 schema. Runtime and migration DB roles are `pixi_app_<environment>` and `pixi_migrate_<environment>`. Create these on the intended branch before deployment. Populate and sync the operator profiles for local consumers using the [vault procedure](operator-secrets.md).
+
+Configure the environment variables `NEON_PROJECT_ID`, `NEON_BRANCH_ID`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ZONE_ID`, `APP_ORIGIN`, `MEDIA_ORIGIN`, `ALTERNATE_ORIGIN`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `SNAPSHOT_BUCKET`, `MEDIA_BUCKET`, `NEON_AUTH_BASE_URL`, `AUTH_ISSUER`, `AUTH_JWKS_URL`, `AUTH_ALGORITHM` and the issuer's `AUTH_AUDIENCE` if issued. The deployment verifies DB endpoint membership, TLS, app origin and storage endpoint against the live target. Branch-scoped storage credentials and a project-scoped Neon deployment key grant different capabilities. Restrict GitHub staging to `main`. The staging deploy and purge credentials created December 10 expire January 9, 2027 at 23:59:59 UTC.
+
+## Acceptance
+
+Run the [attended harness](../../api/acceptance/README.md) once for a deployed candidate. Its positive controls establish that the Function-log and SQL observers can detect a real API read. Retain the signed-out MISS/HIT results, ETags, origin reads, SQL counters, ownership denials, attachment reads, save replacement, visibility transitions and cleanup outcomes. Watch for quota, capacity, cold start and origin errors. Compare the resulting host receipts with the candidate SHA.
+
+Run the same browser checks against the deployed app with `SMOKE_ORIGIN=https://staging.pixiplayground.com`. For phone acceptance, connect the Pixel by USB, unlock it, approve debugging and open Chrome. The physical test reads a saved two-file starter and operates in a fresh browser context.
+
+```powershell
+adb devices -l
+node scripts/release/phone.mjs $sha SyntheticOwnerV2 'Wi-Fi (record the actual connection)'
+```
+
+Keep the individual cold, warm and edit measurements from the resulting `.local/phone-*.json`. Browser viewport tests have separate receipts.
+
+## Production promotion
+
+The owner schedules this operation after reviewing staging, phone and migration evidence. Configure the GitHub `production` environment with required reviewers and restrict it to protected `v2.*` tags. Apply a tag ruleset before issuing the release tag. Supply the production branch's verified bindings and GitHub OAuth registration. Trust the candidate and canonical origins for pre-cutover and public sign-in. Keep `PUBLIC_ROUTING_ENABLED` and `PUBLIC_WRITES_ENABLED` false at the first promotion. Set `APPROVED_SMOKE_SUBJECT` only for the verified disposable smoke identity. Inspect current v1 routing and save the live DNS record names, values, proxy flags and TTLs before making changes.
+
+```powershell
+$tag = 'v2.0.0'
+git tag -s $tag $sha -m "Promote tested Pixi Playground candidate"
+git push origin "refs/tags/$tag"
+gh workflow run production.yml --ref $tag -f staging_run=$stagingRun
+gh run list --workflow production.yml --limit 5
+```
+
+Approve the protected environment job for the selected tag. The workflow checks tag/manifest equality, the successful source staging run and ancestry on main. It promotes the same bytes with production bindings. The initial Worker deployment uses `candidate.pixiplayground.com` and `candidate-media.pixiplayground.com`. The production Function closes writes to the general public during verification.
+
+Freeze and drain the v1 `POST /api/playground` and `PUT /api/playground/:slug` routes, including direct origin access. Keep v1 reads available. Use the [frozen import and reconciliation procedure](../../migration/README.md#production-freeze-and-rollback) against the final backup, store a copy independently of the droplets, and verify a restore. Compare all records and both gallery visibility counts. Recheck the two legacy hosts, direct public and unlisted links, OAuth and disposable save/fork/upload/delete against production before the DNS switch.
+
+Only at the agreed cutover, bind the approved public domains and coordinate replacement of any conflicting v1 DNS records in the Cloudflare zone. Preserve the exact previous records in the cutover receipt. The public origins are `www.pixiplayground.com`, `pixiplayground.com` and `media.pixiplayground.com`. The alternate redirects to www. Open writes after the owner verifies TLS, legacy redirects and production smoke writes. These commands are separate approvals and redeploy the already tested artifacts.
+
+```powershell
+gh variable set PUBLIC_ROUTING_ENABLED --env production --body true
+gh workflow run production.yml --ref $tag -f staging_run=$stagingRun
+# After the routed smoke and owner approval to accept real v2 writes:
+gh variable set PUBLIC_WRITES_ENABLED --env production --body true
+gh workflow run production.yml --ref $tag -f staging_run=$stagingRun
+```
+
+## Rollback
+
+**Before real v2 writes**, close the candidate to general writes, abandon the failed import target and preserve its evidence. If routing has switched, remove only the new v2 public hostname bindings and restore the recorded v1 DNS values. Verify the v1 public routes and resume v1 writes with the owner. The next attempt requires a fresh freeze and dump.
+
+**After real v2 writes**, Postgres remains authoritative. Close the production write gate while investigating. Select the previous production-compatible protected tag and its successful staging run. Verify the previous release supports the current additive schema and current saved documents. Use the same production workflow with the earlier artifact. A data defect requires a forward repair.
+
+```powershell
+gh variable set PUBLIC_WRITES_ENABLED --env production --body false
+gh workflow run production.yml --ref $tag -f staging_run=$stagingRun
+# After confirming compatibility, promote the previously accepted artifact:
+gh workflow run production.yml --ref $previousTag -f staging_run=$previousStagingRun
+# After anonymous and owner smoke verification of the rollback:
+gh variable set PUBLIC_WRITES_ENABLED --env production --body true
+gh workflow run production.yml --ref $previousTag -f staging_run=$previousStagingRun
+```
+
+Retain independent copies of accepted release artifacts and checksummed manifests beyond GitHub artifact retention. Droplet retirement is a separate owner action after public DNS, production reads/writes and the independent backup have been verified.

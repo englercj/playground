@@ -8,6 +8,9 @@ on:
       source_run:
         required: true
         type: string
+      scope:
+        type: string
+        default: full
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -20,12 +23,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TARGET: ${{ inputs.target }}
       SOURCE_RUN: ${{ inputs.source_run }}
+      SCOPE: ${{ inputs.scope }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           lfs: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .node-version
           cache: npm
@@ -34,6 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          [[ "$SCOPE" = full || ( "$SCOPE" = edge-only && "$TARGET" = staging ) ]]
           if [[ "$TARGET" = staging ]]; then
             expected='.github/workflows/checks.yml'
           elif [[ "$TARGET" = production ]]; then
@@ -44,7 +49,7 @@ jobs:
           fi
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/source.json"
           jq -e --arg path "$expected" --arg repo "$GITHUB_REPOSITORY" '.conclusion=="success" and .head_branch=="main" and .path==$path and .head_repository.full_name==$repo and (.event=="push" or .event=="workflow_dispatch")' "$RUNNER_TEMP/source.json"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: playground-release
           path: release
@@ -58,13 +63,40 @@ jobs:
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$TARGET" = staging ]]; then
             test "$sha" = "$(jq -r .head_sha "$RUNNER_TEMP/source.json")"
+          else
+            test "$sha" = "$(git rev-parse "$GITHUB_REF^{commit}")"
           fi
           git merge-base --is-ancestor "$sha" origin/main
           git checkout --detach "$sha"
           npm install --global npm@11.21.3
           npm ci --ignore-scripts
           npm run release:verify
-      - name: Deploy verified bytes with target bindings
+      - name: Download the full staging deployment receipt for promotion
+        if: inputs.target == 'production'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: deployment-receipt
+          path: .local/staging-source
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run }}
+      - name: Verify full staging deployment
+        if: inputs.target == 'production'
+        run: |
+          jq -e --arg sha "$(jq -er .commit release/manifest.json)" '.scope=="full" and .target=="staging" and .commit==$sha and (.functionDeploymentId | length > 0)' .local/staging-source/deployment.json
+      - name: Bootstrap the staging Worker and static assets
+        if: inputs.target == 'staging' && inputs.scope == 'edge-only'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          NEON_AUTH_BASE_URL: ${{ vars.NEON_AUTH_BASE_URL }}
+          NEON_FUNCTION_URL: ${{ vars.NEON_FUNCTION_URL }}
+          AWS_ENDPOINT_URL_S3: ${{ vars.AWS_ENDPOINT_URL_S3 }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          SNAPSHOT_BUCKET: ${{ vars.SNAPSHOT_BUCKET }}
+          MEDIA_BUCKET: ${{ vars.MEDIA_BUCKET }}
+        run: node scripts/release/deploy.mjs "$TARGET" "$SCOPE"
+      - name: Deploy the full verified release with target bindings
+        if: inputs.scope == 'full'
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -88,15 +120,23 @@ jobs:
           APPROVED_SMOKE_SUBJECT: ${{ secrets.APPROVED_SMOKE_SUBJECT }}
           PUBLIC_WRITES_ENABLED: ${{ vars.PUBLIC_WRITES_ENABLED }}
           PUBLIC_ROUTING_ENABLED: ${{ vars.PUBLIC_ROUTING_ENABLED }}
-        run: node scripts/release/deploy.mjs "$TARGET"
-      - uses: actions/upload-artifact@v4
+        run: node scripts/release/deploy.mjs "$TARGET" "$SCOPE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.scope == 'edge-only' && inputs.target == 'staging'
+        with:
+          name: edge-only-deployment-receipt
+          path: .local/edge-only-deployment.json
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.scope == 'full'
         with:
           name: deployment-receipt
           path: .local/deployment.json
           include-hidden-files: true
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: inputs.target == 'staging'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.target == 'staging' && inputs.scope == 'full'
         with:
           name: playground-release
           path: release/

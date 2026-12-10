@@ -2,7 +2,7 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'preact/hook
 import {lazy,Suspense} from 'preact/compat';
 import {starterDocument,validateDocument,validateTitle,type ProjectDocument} from '@pixi-playground/shared';
 import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,Check,X,Share2} from 'lucide-preact';
-import {api,ApiError,consumeReturn,environment,projectPath,signIn,signedIn,signOut,type Library,type Mutation,type Snapshot,type Summary} from './client';
+import {api,ApiError,consumeReturn,environment,projectPath,publicationNotice,signIn,signedIn,signOut,type Library,type Mutation,type Snapshot,type Summary} from './client';
 import {Brand,Menu,Missing,Modal} from './ui';
 import {loadDraft,saveDraft,type Draft} from './drafts';
 import {linkedLine} from './routes';
@@ -47,6 +47,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   const fail=(err:unknown)=>setError(label(err));
   function chooseTab(t:string){setTab(t);if(t==='Code')mountCode(true);}
   function persist(d:Draft){
+    setStatus('Saving on this device…');
     const stored={...d,line:cursor.current};
     void saveDraft(key(),stored).then(()=>{if(draftRef.current===d)setStatus(d.dirty?'Edited · On this device':slugRef.current?'Saved':'On this device');}).catch(()=>setStatus('Device storage unavailable'));
   }
@@ -109,6 +110,15 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   },[retry]);
   useEffect(()=>{if(draft)document.title=draft.title+' · Pixi Playground';},[draft?.title]);
   useEffect(()=>{
+    function visitLine(){
+      const d=draftRef.current;if(!d)return;
+      const link=linkedLine(location.hash,d.document.files);
+      if(link?.path)file(link.path,link.line);
+      else if(link&&'missing' in link)setStatus('Linked file unavailable');
+    }
+    addEventListener('hashchange',visitLine);return()=>removeEventListener('hashchange',visitLine);
+  },[phone]);
+  useEffect(()=>{
     if(draft&&sessionReady&&pendingReturn){
       const action=pendingReturn;setPendingReturn(null);
       if(!lib){setError('Sign-in did not complete. Your draft is still here.');return;}
@@ -153,7 +163,8 @@ export function Editor({slug:initialSlug}:{slug?:string}){
         if(!slug)await saveDraft(oldKey,null);
         setSlug(result.slug);slugRef.current=result.slug;history.replaceState(null,'','/p/'+encodeURIComponent(result.slug));
       }
-      value(next);persist(next);close();setStatus(result.published?'Saved':'Saved to My playgrounds · Share link unavailable');
+      value(next);persist(next);close();
+      const pending=publicationNotice(result);if(pending)setError('Saved to My playgrounds. '+pending);
       await refreshLibrary();
     }catch(e){fail(e);
       if(action==='Claim'&&slug&&e instanceof ApiError&&e.status===409)setSaved(await api<Snapshot>(projectPath(slug)));
@@ -164,8 +175,9 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       const text=kind==='title'?validateTitle(v):v;
       if(kind==='title'&&text===draft?.title){setTitleEdit(null);titleButton.current?.focus();return;}
       setTitleBusy(true);
-      if(slug){const result=await api<Mutation>(projectPath(slug)+'/'+kind,'PATCH',{[kind]:text});setSaved(result.snapshot);setPublished(result.published);}
-      const d={...draftRef.current!,[kind]:text};value(d);persist(d);setTitleEdit(null);setError('');queueMicrotask(()=>titleButton.current?.focus());
+      setError('');
+      if(slug){const result=await api<Mutation>(projectPath(slug)+'/'+kind,'PATCH',{[kind]:text});setSaved(result.snapshot);setPublished(result.published);setError(publicationNotice(result));}
+      const d={...draftRef.current!,[kind]:text};value(d);persist(d);setTitleEdit(null);queueMicrotask(()=>titleButton.current?.focus());
     }catch(e){fail(e);}finally{setTitleBusy(false);}
   }
   const show=(p:string)=>{close();setPanel(p);};
@@ -209,7 +221,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
           {doc&&codeMounted&&(touch?<><select aria-label="Active file" value={active} onChange={e=>file(e.currentTarget.value)}>{Object.keys(doc.files).map(p=><option>{p}</option>)}</select>
             <textarea class="source-input" aria-label="Source editor" ref={fallback} spellcheck={false} autocapitalize="off" autocorrect="off" value={src} onSelect={e=>{cursor.current=src.slice(0,e.currentTarget.selectionStart).split('\n').length;}}
               onInput={e=>{const input=e.currentTarget;cursor.current=input.value.slice(0,input.selectionStart).split('\n').length;change({document:{...doc,files:{...doc.files,[active]:input.value}}},performance.now());}}/></>:
-              <Suspense fallback={<p>Loading editor…</p>}><Code doc={doc} active={active} reveal={reveal} cursor={l=>{cursor.current=l;}} open={file} edit={(text,time)=>change({document:{...doc,files:{...doc.files,[active]:text}}},time)}/></Suspense>)}
+              <Suspense fallback={<p>Loading editor…</p>}><Code doc={doc} active={active} reveal={reveal} cursor={l=>{cursor.current=l;}} open={file} edit={(path,text,time)=>{const latest=draftRef.current!.document;change({document:{...latest,files:{...latest.files,[path]:text}}},time);}}/></Suspense>)}
         </section>
       </div>
       <div class="divider" role="separator" aria-label="Resize editor panes" aria-orientation="vertical" aria-valuenow={Math.round(split)} tabIndex={0}
@@ -236,7 +248,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       {panel==='Sign in'&&<><p>Continue with GitHub to {intent==='Fork'?'fork this playground':intent==='Claim'?'claim this playground':intent==='Save'?'save your playground':'sign in'}. Your draft stays on this device.</p><button class="primary" onClick={()=>beginLogin(intent)}>Continue with GitHub</button></>}
       {panel==='Uploads'&&!canUpload&&<><p>{!lib?'Sign in before choosing a file.':!slug?'Save this playground before adding an upload.':'Fork this playground to upload your own files.'}</p><button class="primary" onClick={()=>!lib?beginLogin('Uploads'):mutate(slug?'Fork':'Save')}>{!lib?'Continue with GitHub':slug?'Fork playground':'Save playground'}</button></>}
       {panel==='Claim'&&<><p>Claim “{draft?.title}” to become its owner at this link.</p><div class="actions"><button onClick={close}>Cancel</button><button class="primary" onClick={()=>mutate('Claim')}>Claim playground</button></div></>}
-      {panel==='Delete'&&<><p>Remove “{draft?.title}” and its shared link?</p><div class="actions"><button onClick={close}>Cancel</button><button class="primary" onClick={async()=>{try{await api(projectPath(slug!),'DELETE');await saveDraft(key(),null);location.assign('/me');}catch(e){fail(e);}}}>Delete playground</button></div></>}
+      {panel==='Delete'&&<><p>Remove “{draft?.title}” and its shared link?</p><div class="actions"><button onClick={close}>Cancel</button><button class="primary" onClick={async()=>{try{const res=await api<Mutation>(projectPath(slug!),'DELETE');sessionStorage.setItem('pixi.publicationNotice',publicationNotice(res));await saveDraft(key(),null);location.assign('/me');}catch(e){fail(e);}}}>Delete playground</button></div></>}
       {panel==='Share'&&<>{slug&&published?<><p>{saved?.visibility==='unlisted'?'Unlisted · Anyone with the link':'Public playground'}</p><div class="choices"><button onClick={()=>copy(shareURL)}>Copy playground link</button><button disabled={src!==saved?.document.files[active]} onClick={()=>copy(shareURL+'#'+new URLSearchParams({file:active,line:String(cursor.current)}))}>Copy link to file and line</button></div>
       {src!==saved?.document.files[active]&&<p>Save or fork this file to share its location.</p>}{clipboard&&<input readOnly value={clipboard} onFocus={e=>e.currentTarget.select()}/>}</>:<><p>{slug?'The shared snapshot is unavailable.':'Save to create a shared link.'}</p><button onClick={()=>mutate('Save')}>Save playground</button></>}</>}
       {panel==='Project details'&&draft&&doc&&<><label>Visibility<select disabled={!!slug&&!owner||titleBusy} value={draft.visibility} onChange={e=>metadata('visibility',e.currentTarget.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option></select></label>

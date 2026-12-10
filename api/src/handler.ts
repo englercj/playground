@@ -29,6 +29,8 @@ export function handler(ctx:Context,verify:Verifier,log?:(fields:Record<string,u
     const started=performance.now(),requestId=randomUUID();
     const url=new URL(request.url);
     let operation='route';
+    let pendingMedia=0;
+    let publication:Record<string,unknown>|undefined;
     const route=async()=>{
       if (request.method==='GET' && url.pathname==='/health') return json({ok:true});
       if (!/^\/(?:api\/)?v2\//.test(url.pathname)) missing();
@@ -77,7 +79,9 @@ export function handler(ctx:Context,verify:Verifier,log?:(fields:Record<string,u
       if (origin && origin!==ctx.appOrigin) throw new HttpError(403,'origin','Origin is not allowed');
       const user=await identity(request,verify);
       checkWriteWindow(user.subject);
-      const result=await mutate(ctx,user,request,action,slug,subId);
+      const result=await mutate(ctx,user,request,action,slug,subId,count=>{pendingMedia=count;});
+      if (!result.published || !result.feedPublished)
+        publication={published:result.published,feedPublished:result.feedPublished,snapshotCleanup:result.snapshotCleanup,feedCleanup:result.feedCleanup};
       return json(result,action==='create'||action==='fork'?201:200);
     };
     let response:Response;
@@ -88,7 +92,9 @@ export function handler(ctx:Context,verify:Verifier,log?:(fields:Record<string,u
       else response=json({code:'unavailable',error:'Request could not be confirmed. Check My playgrounds and try again.'},503);
     }
     response.headers.set('x-request-id',requestId);
-    log?.({operation,requestId,status:response.status,elapsedMs:Math.round(performance.now()-started),responseBytes:Number(response.headers.get('content-length')??0),releaseId:process.env.RELEASE_ID??'local'});
+    log?.({operation,requestId,status:response.status,elapsedMs:Math.round(performance.now()-started),
+      responseBytes:Number(response.headers.get('content-length')??0),releaseId:process.env.RELEASE_ID??'local',
+      ...(pendingMedia?{pendingMedia}:{}),...(publication?{publication}:{})});
     return response;
   };
 }

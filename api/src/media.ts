@@ -3,7 +3,7 @@ import {extname} from 'node:path';
 import {PNG} from 'pngjs';
 import {digest,HttpError,invalid} from './accounting.js';
 import type {Db} from './queries.js';
-import type {Store} from './storage.js';
+import {discard,type Store} from './storage.js';
 
 export async function readBounded(req:Request,max:number) {
   if (Number(req.headers.get('content-length'))>max) throw new HttpError(413,'size','Request exceeds the size limit');
@@ -59,8 +59,10 @@ export function stillBytes(data:unknown):Buffer|null {
   } catch { return null; }
 }
 export async function removeMedia(store:Store,items:{key:string,url:string}[]) {
+  const pending:{url:string,originDeleted:boolean,cachePurged:boolean}[]=[];
   for (const item of items) {
-    await store.delete('media',item.key).catch(()=>{});
-    await store.purge(item.url).catch(()=>{});
+    const result=await discard(store,'media',item.key,item.url);
+    if (!result.originDeleted || !result.cachePurged) pending.push({url:item.url,...result});
   }
+  return pending;
 }

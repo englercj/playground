@@ -49,7 +49,7 @@ export async function inventory(db) {
     externalOrigins[origin] = (externalOrigins[origin] ?? 0) + 1;
   }
   const [[stats]] = await db.query(`
-    select min(id) minId, max(id) maxId,
+    select min(id) minId, max(id) maxId, min(char_length(slug)) minSlugChars, max(char_length(slug)) maxSlugChars,
       sum(isPublic=1) publicCount, sum(coalesce(isPublic,0)<>1) unlistedCount,
       sum(isPublic is null or isPublic not in (0,1)) ambiguousVisibility,
       sum(createdAt is null or updatedAt is null or createdAt > updatedAt) inconsistentTimestamps,
@@ -65,6 +65,9 @@ export async function inventory(db) {
   const [orphanScripts] = await db.query('select e.id sourceId from external_js e left join playgrounds p on p.id=e.playgroundId where p.id is null');
   const [orphanTags] = await db.query('select r.playgroundId,r.tagId from playground_tags r left join playgrounds p on p.id=r.playgroundId left join tags t on t.id=r.tagId where p.id is null or t.id is null');
   const [duplicateTags] = await db.query('select playgroundId,tagId,count(*) count from playground_tags group by playgroundId,tagId having count(*) > 1');
+  const [unroutableSlugs] = await db.query("select id from playgrounds where slug in ('','.','..') or locate('/',slug)>0 or locate(char(92),slug)>0 or slug regexp '[[:cntrl:]]'");
+  const [incompatibleSources] = await db.query('select id from playgrounds where contents is null or locate(char(0),contents)>0');
+  const [missingTimestamps] = await db.query('select id from playgrounds where createdAt is null or updatedAt is null');
   const [orderedCandidates] = await db.query('select playgroundId from external_js where playgroundId is not null group by playgroundId having count(*)>1 order by playgroundId');
   const sampledOrder=[];
   for (const {playgroundId} of orderedCandidates.slice(0,20)) {
@@ -79,7 +82,7 @@ export async function inventory(db) {
     server: server[0], tableInfo, ddl, counts,
     stats: Object.fromEntries(Object.entries(stats).map(([key,value]) => [key, value === null ? null : Number(value)])),
     utf8Percentiles: Object.fromEntries([50,90,95,99,100].map(p => [p, sizes[Math.ceil(sizes.length*p/100)-1]?.size ?? 0])),
-    selectors, externalOrigins, orphanScripts, orphanTags, duplicateTags,
+    selectors, externalOrigins, orphanScripts, orphanTags, duplicateTags, unroutableSlugs, incompatibleSources, missingTimestamps,
     externalOrder:{multiScriptProjects:orderedCandidates.map(row=>row.playgroundId),sampledOrder},
   };
 }
@@ -108,14 +111,24 @@ export async function* batches(db) {
 
 // Mirrors release/v1.x client/src/util/semver.ts and client/src/results.ts.
 const semver = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
+function runtimeUrl(selector) {
+  if (selector==='release' || semver.test(selector)) {
+    return 'https://d157l7jdn8e5sf.cloudfront.net/'+selector+'/pixi.js';
+  }
+  const candidate=selector.trim();
+  if (!/^(?:https?:)?\/\//i.test(candidate)) return null;
+  try {
+    // v1 assigned the string to script.src on its HTTPS preview document.
+    const url=new URL(candidate.startsWith('//')?'https:'+candidate:candidate);
+    return url.username || url.password ? null : url.href;
+  } catch { return null; }
+}
 export function classicDocument(row, scripts) {
   if (typeof row.source !== 'string' || digest(row.source) !== row.utf8Digest) {
     throw new Error('Decoded source digest mismatch at source ID ' + row.id);
   }
   const selector = row.pixiVersion;
-  const url = selector === 'release' || semver.test(selector)
-    ? 'https://d157l7jdn8e5sf.cloudfront.net/' + selector + '/pixi.js'
-    : /^https?:\/\//i.test(selector) ? selector : null;
+  const url = runtimeUrl(selector);
   const pin=artifacts.get(url);
   const declarations=types.get(selector);
   return {

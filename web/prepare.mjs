@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {dirname,join} from 'node:path';
-import {access,copyFile,cp,mkdir,readFile} from 'node:fs/promises';
+import {access,copyFile,cp,mkdir,readFile,readdir,unlink} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {packRoot,pixiPack} from '@pixi-playground/shared';
 
@@ -21,5 +21,8 @@ for(const [source,dest,digest] of [['pixi.min.mjs','pixi.mjs',pixiPack.digest],[
   await copyFile(join(pkgDir,'dist',source),join(pack,dest));
 }
 await copyFile(join(pkgDir,'LICENSE'),join(pack,'LICENSE'));
-await copyFile(new URL('../docs/planning/brand/pixel-bunny.png',import.meta.url),join(root,'pixel-bunny.png'));
+await mkdir(join(root,'runner'),{recursive:true});
+for(const file of await readdir(join(root,'runner'))){
+  if(/^bootstrap-[a-f0-9]{20}\.js$/.test(file))await unlink(join(root,'runner',file));
+}
 await cp(new URL('../runner/dist',import.meta.url),root,{recursive:true});

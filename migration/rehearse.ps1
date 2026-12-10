@@ -4,11 +4,12 @@ param(
     [Parameter(Mandatory)] [string] $DumpPath,
     [Parameter(Mandatory)] [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $DumpSha256,
     [switch] $InventoryOnly,
+    [switch] $ReleaseCandidate,
     [switch] $ProductionCutover
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
-if ($ProductionCutover -and $InventoryOnly) { throw 'Select inventory or cutover' }
+if (($ProductionCutover -or $ReleaseCandidate) -and $InventoryOnly) { throw 'Select inventory or import' }
 $dump = (Resolve-Path -LiteralPath $DumpPath).Path
 if ((Get-FileHash -LiteralPath $dump -Algorithm SHA256).Hash -ne $DumpSha256) {
     throw 'Frozen dump SHA-256 differs from the supplied digest.'
@@ -43,7 +44,18 @@ function Wait-Database([string] $name, [string[]] $probe) {
 $timer = [Diagnostics.Stopwatch]::StartNew()
 Push-Location $root
 try {
-    if ($ProductionCutover) { node scripts/release/verify.mjs }
+    $prefix = '.'
+    if ($ProductionCutover -or $ReleaseCandidate) {
+        node scripts/release/verify.mjs
+        $prefix = 'release'
+    }
+    $cli = Join-Path $prefix 'migration/dist/import.mjs'
+    $inputDigests = @{}
+    if (-not $InventoryOnly) {
+        foreach ($component in @('migration/dist/import.mjs','api/dist/migrate.js','api/dist/queries.js','api/dist/storage.js','api/dist/accounting.js')) {
+            $inputDigests[$component] = (Get-FileHash -LiteralPath (Join-Path $prefix $component)).Hash.ToLowerInvariant()
+        }
+    }
     Set-RunEnv 'MYSQL_ROOT_PASSWORD' ([guid]::NewGuid().ToString('N'))
     $null = docker run --rm -d --name $sourceName -e MYSQL_ROOT_PASSWORD -e MYSQL_DATABASE=frozen -p 127.0.0.1::3306 --mount "type=bind,source=$dump,target=/frozen.sql,readonly" $mysqlImage
     $active += $sourceName
@@ -67,15 +79,16 @@ try {
     if ($InventoryOnly) {
         node migration/src/cli.mjs inventory
     } elseif ($ProductionCutover) {
-        node release/migration/dist/import.mjs cutover
+        node $cli cutover
     } else {
-        node migration/dist/import.mjs rehearse
+        node $cli rehearse
     }
     @{
         elapsedMs = $timer.ElapsedMilliseconds; startAndRestoreMs = $restoreMs
         sourceImage = $mysqlImage; target = $(if ($ProductionCutover) { 'production' } elseif ($InventoryOnly) { 'inventory' } else { $pgImage })
         dumpSha256 = $DumpSha256; commit = (git rev-parse HEAD)
         workingTreeDirty = [bool](git status --porcelain --untracked-files=normal)
+        artifactSha256 = $inputDigests
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $report run.json)
     Write-Host "Restricted local report: $report"
 } finally {

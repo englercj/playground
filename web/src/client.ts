@@ -11,7 +11,14 @@ export interface Library extends List {
   account:Account;usage:{projects:number;dbBytes:number;uploadBytes:number};
   limits:{projects:number;bytes:number;uploadBytes:number};
 }
-export interface Mutation {slug:string;snapshot:Snapshot;etag:string;published:boolean;feedPublished:boolean}
+export interface Mutation {slug:string;snapshot:Snapshot;etag:string;published:boolean;feedPublished:boolean;pendingMedia?:{url:string;originDeleted:boolean;cachePurged:boolean}[]}
+export function publicationNotice(result:Pick<Mutation,'published'|'feedPublished'|'pendingMedia'>) {
+  const notices=[];
+  if(!result.published)notices.push('The shared link is unavailable.');
+  if(!result.feedPublished)notices.push('Discover has not refreshed yet.');
+  if(result.pendingMedia?.length)notices.push('Some removed file URLs may still be readable.');
+  return notices.join(' ');
+}
 type Environment={authUrl:string|null;mediaOrigin:string|null};
 let config:Promise<Environment>|undefined;
 export function environment() {

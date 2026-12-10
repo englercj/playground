@@ -11,7 +11,7 @@ export async function quotaChecks(pool,api,record) {
   assert.equal(initial.limits.projects,200);assert.equal(initial.limits.bytes,50*1024**2);
   const owner=initial.account.id,id=randomUUID(), prefix='Acceptance-'+id+'-';
   const db=await pool.connect();
-  const created=[];
+  const created=[],fixtureIds=[];
   record.fixtureNamespace=prefix;
   try {
     await db.query('BEGIN');
@@ -30,7 +30,8 @@ export async function quotaChecks(pool,api,record) {
       doc.files[doc.entry]=' '.repeat(allocation-base);
       const size=dbBytes(doc,title,'',[]);
       bytes-=size;
-      await db.query("INSERT INTO playground(owner_id,slug,title,description,document,visibility,db_bytes) VALUES ($1,$2,$3,'',$4,'unlisted',$5)",[owner,prefix+i,title,doc,size]);
+      const {rows:[fixture]}=await db.query("INSERT INTO playground(owner_id,slug,title,description,document,visibility,db_bytes) VALUES ($1,$2,$3,'',$4,'unlisted',$5) RETURNING id",[owner,prefix+i,title,doc,size]);
+      fixtureIds.push(fixture.id);
     }
     assert.equal(bytes,0);
     await db.query('COMMIT');
@@ -57,8 +58,8 @@ export async function quotaChecks(pool,api,record) {
     } finally {
       try {
         // Delete only private synthetic rows inserted by this run. These one-use SQL fixtures were never published.
-        await db.query("DELETE FROM playground WHERE owner_id=$1 AND starts_with(slug,$2) AND visibility='unlisted' AND title=$3",
-          [owner,prefix,'Synthetic quota acceptance '+id]);
+        await db.query("DELETE FROM playground WHERE owner_id=$1 AND starts_with(slug,$2) AND visibility='unlisted' AND title=$3 AND id=ANY($4::uuid[])",
+          [owner,prefix,'Synthetic quota acceptance '+id,fixtureIds]);
       } finally {db.release();}
     }
   }

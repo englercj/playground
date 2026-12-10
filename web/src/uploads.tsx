@@ -1,5 +1,5 @@
 import {useRef,useState} from 'preact/hooks';
-import {api,projectPath,type Library,type Snapshot,type Mutation} from './client';
+import {api,projectPath,publicationNotice,type Library,type Snapshot,type Mutation} from './client';
 import {Modal} from './ui';
 export function Uploads({snapshot,library,onChange,close}:{snapshot:Snapshot;library:Library;onChange:(snap:Snapshot)=>void;close:()=>void}){
   const [file,setFile]=useState<File|null>(null),[remove,setRemove]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[copy,setCopy]=useState('');
@@ -12,7 +12,7 @@ export function Uploads({snapshot,library,onChange,close}:{snapshot:Snapshot;lib
       const base=projectPath(snapshot.slug)+'/attachments';
       const result=path?await api<Mutation>(base+'/'+encodeURIComponent(snapshot.document.assets[path].id!)+'?path='+encodeURIComponent(path),'DELETE'):
         await api<Mutation>(base+'?path='+encodeURIComponent('assets/'+file!.name),'POST',file);
-      onChange(result.snapshot);setFile(null);setRemove('');if(input.current)input.current.value='';
+      onChange(result.snapshot);setError(publicationNotice(result));setFile(null);setRemove('');if(input.current)input.current.value='';
     }catch(e){setError(String(e));}finally{setBusy(false);}
   }
   return <Modal title="Uploads" close={close}><p>Anyone with a file’s URL can read it, including files on unlisted playgrounds.</p>

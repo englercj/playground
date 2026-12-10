@@ -16,7 +16,8 @@ test('classic document keeps text, selector, switches and relation order',() => 
 });
 test('release, custom URLs, empty text and blank selectors survive import',() => {
   for (const [selector,url] of [['release','https://d157l7jdn8e5sf.cloudfront.net/release/pixi.js'],
-    ['https://example.org/pixi.js','https://example.org/pixi.js'],['',null]]) {
+    ['https://example.org/pixi.js','https://example.org/pixi.js'],
+    [' //example.org/pixi.js ','https://example.org/pixi.js'],['master',null],['',null]]) {
     const d=classicDocument({...base,source:'',utf8Digest:digest(''),pixiVersion:selector,autoUpdate:0},[]);
     assert.equal(d.runtime.selector,selector);
     assert.equal(d.runtime.url,url);

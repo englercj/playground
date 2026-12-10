@@ -77,7 +77,8 @@ function parseTags(value:unknown) {
     invalid('Use up to 32 tags of 64 characters each');
   return [...new Set(value.map((t:string)=>t.trim()))].sort();
 }
-export async function mutate(ctx:Context,identity:Identity,req:Request,action:Action,slug:string,attachmentId?:string) {
+export async function mutate(ctx:Context,identity:Identity,req:Request,action:Action,slug:string,attachmentId?:string,
+  onPendingMedia?:(count:number)=>void) {
   const db=await ctx.pool.connect();
   const created:StoredMedia[]=[];
   let commitAttempted=false,removed:{key:string,url:string}[]=[], gallery=false;
@@ -199,10 +200,14 @@ export async function mutate(ctx:Context,identity:Identity,req:Request,action:Ac
     await db.query('COMMIT');
   } catch(error) {
     await db.query('ROLLBACK').catch(()=>{});
-    if (!commitAttempted) await removeMedia(ctx.store,created);
+    if (!commitAttempted) {
+      const pending=await removeMedia(ctx.store,created);
+      onPendingMedia?.(pending.length);
+    }
     throw error;
   } finally { db.release(); }
-  await removeMedia(ctx.store,removed);
+  const pendingMedia=await removeMedia(ctx.store,removed);
+  onPendingMedia?.(pendingMedia.length);
   const result=await publishChange(ctx.pool,ctx.store,ctx.appOrigin,slug,gallery);
-  return {...result,...(action==='delete'?{deleted:true}:{})};
+  return {...result,pendingMedia,...(action==='delete'?{deleted:true}:{})};
 }

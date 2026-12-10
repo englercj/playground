@@ -6,6 +6,12 @@ on:
         description: Successful V2 checks run on main
         required: true
         type: string
+      scope:
+        description: Full candidate or staging Worker and static assets only
+        required: true
+        type: choice
+        default: full
+        options: [full, edge-only]
 permissions:
   contents: read
   actions: read
@@ -16,4 +22,5 @@ jobs:
     with:
       target: staging
       source_run: ${{ inputs.checks_run }}
+      scope: ${{ inputs.scope }}
     secrets: inherit

@@ -1,4 +1,5 @@
 import pg from 'pg';
+import {assertStagingDatabase} from '../dist/fixtures.js';
 
 export const staging={app:'https://staging.pixiplayground.com',media:'https://staging-media.pixiplayground.com',
   project:'cold-union-61997334',branch:'br-silent-shadow-bdllvhiu'};
@@ -7,15 +8,15 @@ function required(name){if(!process.env[name])throw Error('Missing '+name);retur
 
 // Query the runtime role's completed SQL statements without collecting statement text or project content.
 export async function sqlCounter(pool) {
-  const {rows:[row]}=await pool.query(`SELECT COALESCE(sum(calls),0)::text AS n FROM pg_stat_statements
+  const {rows:[row]}=await pool.query(`SELECT COALESCE(sum(calls),0)::text AS total,
+    COALESCE(sum(calls) FILTER (WHERE query ~* $2),0)::text AS project FROM pg_stat_statements
     WHERE dbid=(SELECT oid FROM pg_database WHERE datname=current_database()) AND userid=(SELECT oid FROM pg_roles WHERE rolname=$1)
-    AND query ~* $2 AND query !~* $3`,['pixi_app_staging','\\m(playground|playground_asset|playground_tag)\\M','pg_stat_statements']);
-  return BigInt(row.n);
+    AND query !~* $3`,['pixi_app_staging','\\m(playground|playground_asset|playground_tag)\\M','pg_stat_statements']);
+  return {total:BigInt(row.total),project:BigInt(row.project)};
 }
 export function observerPool() {
   const connectionString=required('RUNTIME_DATABASE_URL');
-  const db=new URL(connectionString);
-  if(db.username!=='pixi_app_staging'||!db.hostname.endsWith('.neon.tech'))throw Error('Expected restricted Neon staging role');
+  assertStagingDatabase(connectionString,required('NEON_BRANCH_ID'));
   return new pg.Pool({connectionString,max:2,application_name:'pixi-staging-acceptance'});
 }
 async function lines(query,from,to) {
@@ -47,8 +48,9 @@ export async function observeDelivery({pool,act,control,receipt,label,storageKey
   const positiveAfter=await control();
   if(after!==undefined){
     endControl=await sqlCounter(pool);
-    receipt.sql={status:before===after && endControl>after?'pass':'fail',projectStatements:Number(after-before),
-      positiveControlStatements:Number(endControl-after)};
+    receipt.sql={status:before.total===after.total && before.project===after.project && endControl.project>after.project?'pass':'fail',
+      runtimeStatements:Number(after.total-before.total),projectStatements:Number(after.project-before.project),
+      positiveControlStatements:Number(endControl.project-after.project)};
   }
   receipt.window={label,from:new Date(windowStart).toISOString(),to:new Date(windowEnd).toISOString()};
   try {
@@ -60,10 +62,11 @@ export async function observeDelivery({pool,act,control,receipt,label,storageKey
       if(attempt<11)await sleep(2500);
     }
     if(!observed)throw Error('Function log positive controls not both visible');
-    const entries=await lines('{entity_type="function"} |= "requestId"',windowStart,windowEnd);
+    const entries=await lines('{entity_type="function"}',windowStart,windowEnd);
     // Control timestamps can be rounded or arrive just inside the read interval.
     const inWindow=entries.filter(([,line])=>!line.includes(positiveBefore)&&!line.includes(positiveAfter));
-    receipt.function={status:inWindow.length===0?'pass':'fail',loggedApiRequests:inWindow.length,positiveControls:2};
+    receipt.function={status:inWindow.length===0?'pass':'fail',branchFunctionLogRecords:inWindow.length,
+      loggedApiRequests:inWindow.filter(([,line])=>line.includes('requestId')).length,positiveControls:2};
     const storage=await lines('{entity_type="storage"} |= '+JSON.stringify(storageKey),windowStart-1000,windowEnd+1000);
     const get=storage.filter(([,line])=>/\bGET\b|GetObject/i.test(line));
     receipt.storage={status:get.length?'observed':'unverified',matchingGetLogRecords:get.length,

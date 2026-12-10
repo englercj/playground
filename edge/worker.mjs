@@ -5,7 +5,7 @@ const mediaTypes = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:
 const previewPolicy = [
     "default-src 'none'", "script-src 'self' https: blob: 'unsafe-inline' 'unsafe-eval'",
     "style-src 'unsafe-inline'", "img-src blob: data: https:", "connect-src blob: https:",
-    "media-src blob: https:", "font-src blob: data: https:", "frame-ancestors 'self'",
+    "media-src blob: https:", "font-src blob: data: https:", "frame-src about:", "frame-ancestors 'self'",
     "object-src 'none'", "base-uri 'none'", "form-action 'none'", "sandbox allow-scripts"
 ].join('; ');
 

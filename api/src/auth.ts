@@ -10,7 +10,8 @@ export function jwtVerifier(issuer:string,jwks:string,algorithm:string,audience?
     try {
       const {payload}=await jwtVerify(token,keys,{issuer,algorithms:[algorithm],audience,
         requiredClaims:['sub','exp','iat'],clockTolerance:5});
-      if (!payload.sub || payload.sub.length>512 || payload.iat!>Date.now()/1000+5 ||
+      if (typeof payload.sub!=='string' || !payload.sub || payload.sub.length>512 ||
+        typeof payload.iat!=='number' || payload.iat>Date.now()/1000+5 ||
         payload.role==='anonymous' || payload.role==='anon' || payload.is_anonymous===true || payload.isAnonymous===true) throw Error();
       const publicName=payload.name??payload.preferred_username;
       const name=typeof publicName==='string' && publicName.trim() ? publicName.trim() : 'Creator';

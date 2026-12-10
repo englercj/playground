@@ -3,38 +3,39 @@ import {execFileSync} from 'node:child_process';
 import {mkdtemp,readFile,writeFile,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
+import {workerConfig,deployWorker,verifyActiveEdge} from './edge.mjs';
 import './verify.mjs';
 
 const target=process.argv[2];
+const scope=process.argv[3]??'full';
 const environments=JSON.parse(await readFile('config/environments.json','utf8'));
 const config=environments[target];
 assert.ok(config && ['production','staging'].includes(target),'Choose staging or production');
+assert.ok(scope==='full'||(scope==='edge-only'&&target==='staging'),'Edge bootstrap requires staging');
 const manifest=JSON.parse(await readFile('release/manifest.json','utf8'));
 const env=process.env;
 function required(key) {
     if (!env[key]) throw Error('Missing binding '+key);
     return env[key];
 }
-for (const key of ['NEON_API_KEY','CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID','AUTH_ISSUER','AUTH_JWKS_URL','AUTH_ALGORITHM','CF_ZONE_ID','CF_PURGE_TOKEN','AWS_ENDPOINT_URL_S3','AWS_REGION','SNAPSHOT_BUCKET','MEDIA_BUCKET','NEON_AUTH_BASE_URL']) required(key);
-assert.equal(env.NEON_PROJECT_ID,config.project);
-assert.equal(env.NEON_BRANCH_ID,config.branch);
-assert.equal(env.APP_ORIGIN,config.app);
-assert.equal(env.MEDIA_ORIGIN,config.media);
-assert.equal(env.ALTERNATE_ORIGIN,config.alternate);
-assert.equal(env.SNAPSHOT_BUCKET,'pixi-snapshots');
-assert.equal(env.MEDIA_BUCKET,'pixi-media');
+required('CLOUDFLARE_API_TOKEN');
+required('CLOUDFLARE_ACCOUNT_ID');
 const dir=await mkdtemp(join(tmpdir(),'pixi-deploy-'));
 const branch=['--project-id',config.project,'--branch',config.branch];
 const neonEntry=resolve('node_modules/neon/dist/cli.js');
-const wranglerEntry=resolve('node_modules/wrangler/bin/wrangler.js');
 function neon(args,json=false) {
     const result=execFileSync(process.execPath,[neonEntry,...args,...(json?['-o','json']:[])],{encoding:'utf8',stdio:['ignore',json?'pipe':'inherit','inherit']});
     return json ? JSON.parse(result) : undefined;
 }
-function wrangler(args) {
-    execFileSync(process.execPath,[wranglerEntry,...args],{stdio:'inherit'});
-}
-try {
+async function deployFull() {
+    for (const key of ['NEON_API_KEY','AUTH_ISSUER','AUTH_JWKS_URL','AUTH_ALGORITHM','CF_ZONE_ID','CF_PURGE_TOKEN','AWS_ENDPOINT_URL_S3','AWS_REGION','SNAPSHOT_BUCKET','MEDIA_BUCKET','NEON_AUTH_BASE_URL']) required(key);
+    assert.equal(env.NEON_PROJECT_ID,config.project);
+    assert.equal(env.NEON_BRANCH_ID,config.branch);
+    assert.equal(env.APP_ORIGIN,config.app);
+    assert.equal(env.MEDIA_ORIGIN,config.media);
+    assert.equal(env.ALTERNATE_ORIGIN,config.alternate);
+    assert.equal(env.SNAPSHOT_BUCKET,'pixi-snapshots');
+    assert.equal(env.MEDIA_BUCKET,'pixi-media');
     const live=neon(['branches','get',config.branch,'--project-id',config.project],true);
     assert.equal(live.id,config.branch);assert.equal(live.project_id,config.project);
     const endpoints=neon(['api','/projects/'+config.project+'/endpoints'],true).endpoints;
@@ -70,21 +71,8 @@ try {
     neon(['deploy',...branch,'--env',envFile,'--no-env-pull',...(target==='production'?['--allow-protected']:[])]);
     const fn=neon(['api','/projects/'+config.project+'/branches/'+config.branch+'/functions/playground'],true).function;
     assert.ok(fn.invocation_url && fn.active_deployment?.id,'No active Function deployment');
-    const vars=Object.fromEntries(['APP_ORIGIN','MEDIA_ORIGIN','ALTERNATE_ORIGIN','AWS_ENDPOINT_URL_S3','AWS_REGION','SNAPSHOT_BUCKET','MEDIA_BUCKET','NEON_AUTH_BASE_URL','RELEASE_ID'].map(k=>[k,required(k)]));
-    vars.NEON_FUNCTION_URL=fn.invocation_url;
-    if(target==='production'){
-        vars.CANDIDATE_ORIGIN='https://candidate.pixiplayground.com';
-        vars.CANDIDATE_MEDIA_ORIGIN='https://candidate-media.pixiplayground.com';
-    }
-    // On production updates leave owner-managed public DNS and routes in place.
-    const publicNames=[config.app,config.media,config.alternate];
-    const hostnames=target==='staging'?publicNames:[vars.CANDIDATE_ORIGIN,vars.CANDIDATE_MEDIA_ORIGIN,...(env.PUBLIC_ROUTING_ENABLED==='true'?publicNames:[])];
-    const cf=join(dir,'wrangler.json');
-    await writeFile(cf,JSON.stringify({name:config.worker,account_id:env.CLOUDFLARE_ACCOUNT_ID,main:resolve('release/edge/index.mjs'),
-        compatibility_date:'2026-12-10',workers_dev:false,preview_urls:false,observability:{enabled:true,logs:{invocation_logs:false},traces:{enabled:true,head_sampling_rate:0}},
-        assets:{directory:resolve('release/web'),binding:'ASSETS',html_handling:'none',run_worker_first:['/*','!/assets/*','!/packs/*','!/runner/*','!/legacy/pixi/*']},
-        routes:hostnames.map(url=>({pattern:new URL(url).hostname,custom_domain:true})),vars}));
-    wrangler(['deploy','--config',cf,'--no-bundle','--secrets-file',secrets]);
+    const worker=workerConfig(target,config,manifest.commit,{scope,env,functionUrl:fn.invocation_url});
+    await deployWorker(dir,worker,scope,secrets);
     if (target==='staging') {
         const publishers=neon(['credentials','list',...branch],true);
         const existing=publishers.find(c=>c.name==='pixi-staging-publisher');
@@ -94,19 +82,22 @@ try {
         execFileSync(process.execPath,['release/seed/fixtures.mjs'],{stdio:'inherit',
             env:{...env,AWS_ACCESS_KEY_ID:publisher.token_id,AWS_SECRET_ACCESS_KEY:publisher.s3_secret_access_key}});
     }
-    const releaseOrigin=target==='staging'?config.app:vars.CANDIDATE_ORIGIN;
-    let active=false;
-    for (let i=0;i<30 && !active;i++) {
-        try {
-            const response=await fetch(releaseOrigin+'/environment.json',{cache:'no-store',signal:AbortSignal.timeout(8000)});
-            active=response.ok && (await response.json()).release===manifest.commit;
-        } catch { /* A new custom hostname can take time to resolve. */ }
-        if(!active)await new Promise(done=>setTimeout(done,3000));
-    }
-    assert.ok(active,'Candidate did not become reachable on '+releaseOrigin);
+    return {migration:manifest.migration,branch:live.id,functionId:fn.id??fn.slug,functionDeploymentId:fn.active_deployment.id,
+        origin:target==='staging'?config.app:worker.vars.CANDIDATE_ORIGIN};
+}
+try {
+    let deployment;
+    if(scope==='edge-only'){
+        const worker=workerConfig(target,config,manifest.commit,{scope,env,functionUrl:env.NEON_FUNCTION_URL});
+        await deployWorker(dir,worker,scope);
+        deployment={origin:config.app};
+    }else deployment=await deployFull();
+    await verifyActiveEdge(deployment.origin,manifest);
     await mkdir('.local',{recursive:true});
-    await writeFile('.local/deployment.json',JSON.stringify({commit:manifest.commit,migration:manifest.migration,
-        branch:live.id,functionId:fn.id??fn.slug,functionDeploymentId:fn.active_deployment.id,worker:config.worker,origin:releaseOrigin},null,2));
+    const receipt=scope==='edge-only'?'.local/edge-only-deployment.json':'.local/deployment.json';
+    await writeFile(receipt,JSON.stringify({scope,target,commit:manifest.commit,worker:config.worker,sourceRun:env.SOURCE_RUN,
+        sha256:Object.fromEntries(['edge/index.mjs','web/index.html','web/preview.html'].map(path=>[path,manifest.sha256[path]])),
+        ...deployment},null,2));
 } finally {
     await rm(dir,{recursive:true,force:true});
 }

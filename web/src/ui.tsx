@@ -2,9 +2,9 @@ import type {ComponentChildren} from 'preact';
 import {useEffect,useId,useRef,useState} from 'preact/hooks';
 import {MoreHorizontal,X,Plus} from 'lucide-preact';
 
-export function Brand(){return <a class="brand" href="/" aria-label="Pixi Playground, Discover"><img src="/pixel-bunny.png" alt=""/><span>Pixi Playground</span></a>;}
+export function Brand(){return <a class="brand" href="/" aria-label="Pixi Playground, Discover"><img src="/bunny-64.png" alt=""/><span>Pixi Playground</span></a>;}
 export function Header(){return <header class="top"><Brand/><nav><a href="/">Discover</a><a href="/me">My playgrounds</a></nav><span class="grow"/><a class="button primary" href="/new"><Plus size={16}/> New playground</a></header>;}
-export function Missing({detail='This playground is unavailable.'}:{detail?:string}){return <><Header/><main class="page missing"><img src="/pixel-bunny.png" alt="" width="70"/><h1>Playground unavailable</h1><p>{detail}</p><a href="/">Discover playgrounds</a> · <a href="/new">Start a new playground</a></main></>;}
+export function Missing({detail='This playground is unavailable.'}:{detail?:string}){return <><Header/><main class="page missing"><img src="/bunny-64.png" alt="" width="70"/><h1>Playground unavailable</h1><p>{detail}</p><a href="/">Discover playgrounds</a> · <a href="/new">Start a new playground</a></main></>;}
 export function Modal({title,children,close}:{title:string;children:ComponentChildren;close:()=>void}){
   const ref=useRef<HTMLDialogElement>(null),id=useId();
   useEffect(()=>{const dialog=ref.current!;const origin=document.activeElement as HTMLElement;dialog.showModal();return()=>{dialog.close();origin?.focus();};},[]);

@@ -135,9 +135,13 @@ function run(port:MessagePort,id:string) {
         };
       }
     } else {
-      if(data.pixi instanceof ArrayBuffer) await classic(asBlob(data.pixi));
-      else if(data.runtime) await classic(check(data.runtime));
-      else throw Error('The original Pixi runtime could not be resolved.');
+      try {
+        if(data.pixi instanceof ArrayBuffer) await classic(asBlob(data.pixi));
+        else if(data.runtime) await classic(check(data.runtime));
+        else throw Error('The original Pixi runtime could not be resolved.');
+      } catch(error) {
+        report('error',String(error));
+      }
     }
     for(const script of data.scripts) {
       try{await classic(check(script));}
@@ -159,7 +163,7 @@ function run(port:MessagePort,id:string) {
   };
   send('connected');
 }
-if(parent!==window) {
+if(parent!==window && location.hash!=='#offline-host') {
   const connect=(event:MessageEvent)=>{
     if(event.source!==parent || event.origin!==location.origin || event.data?.type!=='connect' ||
        typeof event.data.id!=='string' || !/^[a-f0-9-]{36}$/.test(event.data.id) || event.ports.length!==1) return;

@@ -1,6 +1,10 @@
 import {digest} from './accounting.js';
 import {getSnapshot,listPublic,type Db} from './queries.js';
-import type {Store} from './storage.js';
+import {discard,type Store} from './storage.js';
+
+async function discardPublication(store:Store,key:string,url:string) {
+  return {published:false,etag:null,cleanup:await discard(store,'snapshots',key,url)};
+}
 
 async function publish(store:Store,key:string,url:string,value:unknown) {
   try {
@@ -12,32 +16,28 @@ async function publish(store:Store,key:string,url:string,value:unknown) {
       await store.put('snapshots',key,bytes,'application/json');
     }
     await store.purge(url);
-    return {published:true,etag};
+    return {published:true,etag,cleanup:null};
   } catch {
-    await store.delete('snapshots',key).catch(()=>{});
-    await store.purge(url).catch(()=>{});
-    return {published:false,etag:null};
+    return discardPublication(store,key,url);
   }
 }
 export async function publishFeed(db:Db,store:Store,origin:string) {
   const key='feeds/v1/discover.json', url=origin+'/api/v2/playgrounds';
   try { return await publish(store,key,url,await listPublic(db)); }
   catch {
-    await store.delete('snapshots',key).catch(()=>{});
-    await store.purge(url).catch(()=>{});
-    return {published:false,etag:null};
+    return discardPublication(store,key,url);
   }
 }
 export async function publishChange(db:Db,store:Store,origin:string,slug:string,gallery:boolean) {
   const encoded=encodeURIComponent(slug), key='snapshots/v1/'+encoded+'.json', url=origin+'/api/v2/playgrounds/'+encoded;
-  let snapshot=null, published=false, etag:string|null=null;
+  let snapshot=null, snapshotResult;
   try {
     snapshot=await getSnapshot(db,slug);
-    ({etag,published}=await publish(store,key,url,snapshot));
+    snapshotResult=await publish(store,key,url,snapshot);
   } catch {
-    await store.delete('snapshots',key).catch(()=>{});
-    await store.purge(url).catch(()=>{});
+    snapshotResult=await discardPublication(store,key,url);
   }
-  const feedPublished=gallery ? (await publishFeed(db,store,origin)).published : true;
-  return {slug,snapshot,published,etag,feedPublished};
+  const feed=gallery ? await publishFeed(db,store,origin) : null;
+  return {slug,snapshot,published:snapshotResult.published,etag:snapshotResult.etag,feedPublished:feed?.published??true,
+    snapshotCleanup:snapshotResult.cleanup,feedCleanup:feed?.cleanup??null};
 }

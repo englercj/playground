@@ -57,7 +57,7 @@ async function browserSlice(page,pool,receipt) {
   const source=page.getByRole('textbox',{name:'Source editor',exact:true});
   const text=await source.inputValue();
   // Change the imported helper's actual render color; a run-scoped rendered-frame mark confirms the rebuild drew.
-  const edited=text.replace('0x95ffd0','0xee5599')+'\n'+marker+'\n';
+  const edited=text.replace(/^export const color = 0x[0-9a-f]{6};/m,'export const color = 0x24c890;')+'\n'+marker+'\n';
   assert.notEqual(edited.split('\n')[0],text.split('\n')[0]);
   await source.fill(edited);
   await page.getByRole('button',{name:'Preview',exact:true}).click();

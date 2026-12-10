@@ -117,6 +117,8 @@ export async function transfer(source, db, inventory, reportDir, mode) {
     and not exists(select 1 from tag) and not exists(select 1 from asset) empty`);
   check(empty.rows[0].empty,'Migration requires an empty target');
   check(inventory.stats.exactSlugCollisions===0, 'Exact source slug collision');
+  check(inventory.unroutableSlugs.length===0 && inventory.incompatibleSources.length===0 &&
+    inventory.missingTimestamps.length===0,'Unrepresentable v1 field. Inspect source IDs in the restricted inventory.');
   await importRows(db,source,links);
   timings.importMs=elapsed();
   const {rows:[totals]}=await db.query(`select count(*)::int projects,

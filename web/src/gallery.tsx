@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
 import {Header,Missing,Modal,Menu,Meters} from './ui';
-import {api,ApiError,projectPath,signIn,signedIn,consumeReturn,type List,type Library,type Summary} from './client';
+import {api,ApiError,projectPath,publicationNotice,signIn,signedIn,consumeReturn,type List,type Library,type Summary,type Mutation} from './client';
 import {Search} from 'lucide-preact';
 const title=(p:Summary)=>p.title||'Untitled playground';
 function Art({p}:{p:Summary}){
@@ -12,7 +12,8 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
   const [query,setQuery]=useState(initial.get('q')??''),[sort,setSort]=useState(false);
   const [params,setParams]=useState(initial.toString()),[data,setData]=useState<List|null>(null);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[missing,setMissing]=useState(false);
-  const [action,setAction]=useState<{kind:string;item?:Summary}|null>(null),[notice,setNotice]=useState('');
+  const [action,setAction]=useState<{kind:string;item?:Summary}|null>(null),[notice,setNotice]=useState(()=>sessionStorage.getItem('pixi.publicationNotice')??'');
+  useEffect(()=>{sessionStorage.removeItem('pixi.publicationNotice');},[]);
   const generation=useRef(0);
   function filter(q:string,tag:string){
     const p=new URLSearchParams();if(q.trim())p.set('q',q.trim());if(tag)p.set('tag',tag);
@@ -51,8 +52,8 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
         if(!(await signedIn())){await signIn('claim:'+p.slug);return;}
         await api(url+'/claim','POST',{});location.assign('/p/'+encodeURIComponent(p.slug));return;
       }
-      if(action.kind==='delete')await api(url,'DELETE');
-      else await api(url+'/visibility','PATCH',{visibility:p.visibility==='public'?'unlisted':'public'});
+      const result=action.kind==='delete'?await api<Mutation>(url,'DELETE'):await api<Mutation>(url+'/visibility','PATCH',{visibility:p.visibility==='public'?'unlisted':'public'});
+      setNotice(publicationNotice(result));
       setAction(null);await load();
     }catch(err){setNotice(String(err));}finally{setBusy(false);}
   }
@@ -68,6 +69,8 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
       {[...new Set([p.get('tag'),...(data?.items??[]).flatMap(row=>row.tags??[])].filter(Boolean))].slice(0,6).map(tag=><button type="button" class="chip" aria-pressed={p.get('tag')===tag} onClick={()=>filter(p.get('q')??'',p.get('tag')===tag?'':tag!)}>{tag}</button>)}</>}
     </form>}
     {error&&<p role="alert">{error} <button onClick={()=>load()}>Retry</button></p>}
+    {!action&&notice&&<p role="alert">{notice}</p>}
+    {privateList&&!data&&!busy&&!action&&<button onClick={()=>setAction({kind:'login'})}>Sign in to My playgrounds</button>}
     {!data&&busy&&<p role="status">Loading playgrounds…</p>}
     {data&&!items.length&&<p>{creator?'No public playgrounds yet':privateList?'No matching playgrounds':'No playgrounds found'} {params&&<button onClick={()=>filter('','')}>Clear filters</button>}</p>}
     <section class={privateList?'library':'gallery'}>{items.map(item=><article key={item.id} class={privateList?'library-row':'card'}>
