@@ -60,5 +60,6 @@ jobs:
         with:
           name: playground-release
           path: release/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 60
