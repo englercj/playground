@@ -23,6 +23,9 @@ test('cold, warm and purged snapshot reads use only the fixed private object',as
     assert.equal(cold.headers.get('x-playground-cache'),'MISS');
     assert.equal(await cold.text(),'before');
     assert.equal((await send(url)).headers.get('x-playground-cache'),'HIT');
+    const conditional=await send(url,{headers:{'if-none-match':'W/'+cold.headers.get('etag')}});
+    assert.equal(conditional.status,304);
+    assert.equal(conditional.headers.get('x-playground-cache'),'HIT');
     assert.equal(requests.length,1);
     assert.equal(requests[0].url,'https://storage.example.test/snapshots/snapshots/v1/AbC.json');
     assert.match(requests[0].headers.get('authorization'),/^AWS4-HMAC-SHA256 /);

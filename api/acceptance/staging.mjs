@@ -133,7 +133,10 @@ export async function runStagingChecks(page,{commit,receipt,pool}) {
     const replacement=await api('PUT',route,{document:draft,title});
     assert.equal(replacement.data?.published,true);
     const replaced=await read(publicUrl);
-    assert.equal(replaced.cache,'MISS');assert.notEqual(replaced.etag,first.etag);assert.equal(replaced.etag,replacement.data.etag);
+    assert.equal(replaced.cache,'MISS');assert.notEqual(replaced.etag,first.etag);
+    // Cloudflare marks the tag weak when it compresses the published representation.
+    assert.equal(replaced.etag?.replace(/^W\//,''),replacement.data.etag);
+    assert.equal('"'+hash(replaced.bytes)+'"',replacement.data.etag);
     assertCheck(JSON.parse(replaced.bytes).document.files['src/orbit.ts']===draft.files['src/orbit.ts'],'Replacement missing');
     receipt.afterSave=deliveryMetric(replaced);
     receipt.visibility=await verifyVisibility({api,slug,title,owner:snapshot.owner.id});

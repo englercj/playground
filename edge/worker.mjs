@@ -66,7 +66,9 @@ async function readObject(request, env, route, cache, upstream) {
     headers.set('cache-control', route.private ? 'public, max-age=0, must-revalidate' : 'public, max-age=86400');
     headers.set('x-playground-cache', cached ? 'HIT' : 'MISS');
     headers.set('x-playground-origin', cached ? 'edge' : 'object-storage');
-    if (headers.has('etag') && request.headers.get('if-none-match') === headers.get('etag')) return new Response(null,{status:304,headers});
+    const tag=headers.get('etag')?.replace(/^W\//,'');
+    const validators=request.headers.get('if-none-match')?.split(',').map(value=>value.trim().replace(/^W\//,''));
+    if (validators?.includes('*') || (tag && validators?.includes(tag))) return new Response(null,{status:304,headers});
     return new Response(request.method === 'HEAD' ? null : object.body,{headers});
 }
 
