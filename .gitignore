@@ -33,3 +33,9 @@ server.env
 !.env.example
 node_modules/
 dist/
+.local/
+.neon
+.wrangler/
+/release/
+test-results/
+playwright-report/

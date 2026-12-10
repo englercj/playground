@@ -1,0 +1,18 @@
+{
+  "staging": {
+    "project": "cold-union-61997334",
+    "branch": "br-silent-shadow-bdllvhiu",
+    "worker": "pixi-playground-staging",
+    "app": "https://staging.pixiplayground.com",
+    "media": "https://staging-media.pixiplayground.com",
+    "alternate": "https://staging-legacy.pixiplayground.com"
+  },
+  "production": {
+    "project": "cold-union-61997334",
+    "branch": "br-odd-meadow-bdct06hu",
+    "worker": "pixi-playground-production",
+    "app": "https://www.pixiplayground.com",
+    "media": "https://media.pixiplayground.com",
+    "alternate": "https://pixiplayground.com"
+  }
+}
