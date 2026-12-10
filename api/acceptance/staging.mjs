@@ -224,7 +224,11 @@ async function main(){
   const receipt={environment:'hosted staging',commit,branch:staging.branch,started:new Date().toISOString()};
   let browser;
   try {
-    browser=await chromium.launch({headless:false,channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
+    const browserEnv={...process.env};
+    for(const key of Object.keys(browserEnv)){
+      if (/^(NEON_|AWS_|CLOUDFLARE_|CF_|DATABASE_URL$|RUNTIME_DATABASE_URL$|MIGRATION_DATABASE_URL$|GH_TOKEN$|GITHUB_TOKEN$)/i.test(key)) delete browserEnv[key];
+    }
+    browser=await chromium.launch({headless:false,channel:process.env.PLAYWRIGHT_CHANNEL || undefined,env:browserEnv});
     const context=await browser.newContext({viewport:{width:412,height:870},hasTouch:true,isMobile:true});
     await runStagingChecks(await context.newPage(),{pool,commit,receipt});
     receipt.status='pass';
