@@ -1,0 +1,57 @@
+name: V2 checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres@sha256:06cad38a5d9f5d24b4d83d86def30795d5e4b757fedbf5281172b576dedcd941
+        env:
+          POSTGRES_PASSWORD: disposable
+          POSTGRES_DB: playground
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 2s --health-retries 45
+    env:
+      TEST_DATABASE_URL: postgres://postgres:disposable@127.0.0.1:5432/playground
+      LOCAL_DATABASE_URL: postgres://postgres:disposable@127.0.0.1:5432/playground
+      MIGRATION_DATABASE_URL: postgres://postgres:disposable@127.0.0.1:5432/playground
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm install --global npm@11.21.3
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run lint && npm run typecheck && npm test
+      - run: npm run migrate && npm run test:integration -w api
+      - name: Rehearse synthetic import
+        shell: pwsh
+        run: |
+          docker pull mysql@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+          ./migration/test/integration.ps1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: test-results/
+      - run: node migration/src/legacy-artifacts.mjs provision web/dist/legacy/pixi
+      - run: npm run release:pack && npm run release:verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playground-release
+          path: release/
+          if-no-files-found: error
+          retention-days: 60

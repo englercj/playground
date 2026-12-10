@@ -1,0 +1,25 @@
+{
+  "name": "@pixi-playground/api",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "node dist/server.js",
+    "migrate": "node dist/migrate.js",
+    "test": "node --test test/unit.test.mjs",
+    "test:integration": "node --test test/integration.test.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@pixi-playground/shared": "*",
+    "jose": "6.3.1",
+    "pg": "8.23.1",
+    "pngjs": "7.0.0"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "@types/pngjs": "6.0.5"
+  }
+}

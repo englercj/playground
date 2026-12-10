@@ -1,0 +1,78 @@
+import type {ProjectDocument} from '@pixi-playground/shared';
+export interface Account {id:string;displayName:string}
+export type Visibility='public'|'unlisted';
+export interface Summary {
+  id:string;slug:string;title:string|null;description:string|null;visibility:Visibility;owner:Account|null;
+  createdAt:string;updatedAt:string;tags:string[];stillUrl:string|null;
+}
+export interface Snapshot extends Summary {document:ProjectDocument}
+export interface List {items:Summary[];total:number;nextCursor:string|null;creator?:Account}
+export interface Library extends List {
+  account:Account;usage:{projects:number;dbBytes:number;uploadBytes:number};
+  limits:{projects:number;bytes:number;uploadBytes:number};
+}
+export interface Mutation {slug:string;snapshot:Snapshot;etag:string;published:boolean;feedPublished:boolean}
+type Environment={authUrl:string|null;mediaOrigin:string|null};
+let config:Promise<Environment>|undefined;
+export function environment() {
+  return config??=fetch('/environment.json',{credentials:'omit',cache:'no-cache'}).then(async r=>{
+    if(!r.ok) throw Error('Environment configuration unavailable.');
+    return r.json();
+  });
+}
+async function createAuth() {
+  const {authUrl}=await environment();
+  if(!authUrl) return null;
+  const {createAuthClient}=await import('@neon/auth');
+  return createAuthClient(authUrl);
+}
+let client:ReturnType<typeof createAuth>|undefined;
+function auth(){return client??=createAuth();}
+export async function signedIn() {
+  if (!localStorage.getItem('pixi.sessionExpected') && !new URLSearchParams(location.search).has('auth_return')) return false;
+  const sdk=await auth();
+  return !!(await sdk?.getSession())?.data?.session;
+}
+export async function signIn(action:string){
+  const sdk=await auth();
+  if(!sdk) throw Error('GitHub sign-in is unavailable in this environment.');
+  const returnURL=new URL(location.href);
+  localStorage.setItem('pixi.sessionExpected','1');
+  returnURL.searchParams.set('auth_return','1');
+  sessionStorage.setItem('pixi.authAction',JSON.stringify({action,path:location.pathname,time:Date.now()}));
+  const result=await sdk.signIn.social({provider:'github',callbackURL:returnURL.href});
+  if(result.error) {sessionStorage.removeItem('pixi.authAction');throw Error(result.error.message||'Sign-in failed.');}
+}
+export function consumeReturn() {
+  const params=new URL(location.href);
+  if(!params.searchParams.has('auth_return')) return null;
+  const state=sessionStorage.getItem('pixi.authAction');sessionStorage.removeItem('pixi.authAction');
+  params.searchParams.delete('auth_return');history.replaceState(null,'',params);
+  if(!state) return null;
+  const item=JSON.parse(state);
+  return item.path===location.pathname && Date.now()-item.time<15*60000?String(item.action):null;
+}
+export async function signOut(){
+  const sdk=await auth();
+  const result=await sdk?.signOut();
+  if(result?.error) throw Error(result.error.message||'Sign-out failed.');
+  sessionStorage.removeItem('pixi.authAction');localStorage.removeItem('pixi.sessionExpected');location.reload();
+}
+export class ApiError extends Error {constructor(public status:number,message:string,public code?:string){super(message)}}
+export async function api<T>(path:string,method='GET',body?:unknown,privateRead=false):Promise<T>{
+  const headers=new Headers();
+  if(method!=='GET'||privateRead){
+    const sdk=await auth();const token=(await sdk?.getSession())?.data?.session?.token;
+    if(!token)throw new ApiError(401,'Sign in with GitHub to continue.');
+    headers.set('Authorization','Bearer '+token);
+  }
+  const binary=body instanceof Blob;
+  if(body!==undefined&&!binary)headers.set('Content-Type','application/json');
+  let res:Response;
+  try{res=await fetch('/api/v2'+path,{method,headers,body:binary?body:JSON.stringify(body),credentials:'omit'});}
+  catch{throw Error(method==='GET'?'Connection failed. Check your network and retry.':'The server has not confirmed the change. Check My playgrounds before trying again.');}
+  const data=await res.json().catch(()=>null);
+  if(!res.ok)throw new ApiError(res.status,data?.error||'Request failed ('+res.status+').',data?.code);
+  return data;
+}
+export const projectPath=(slug:string)=>'/playgrounds/'+encodeURIComponent(slug);

@@ -1,0 +1,16 @@
+{
+  "name": "@pixi-playground/migration",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/cli.mjs --bundle --platform=node --format=esm --packages=external --external:../../api/dist/* --outfile=dist/import.mjs",
+    "test": "node --test test/*.test.mjs",
+    "rehearse": "node dist/import.mjs rehearse"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
+    "mysql2": "3.26.6",
+    "pg": "8.23.1"
+  }
+}

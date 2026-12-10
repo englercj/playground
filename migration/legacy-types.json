@@ -1,0 +1,212 @@
+[
+  {
+    "selector": "v4.1.1",
+    "path": "client/definitions/v4.1.1/pixi.d.ts",
+    "sha256": "a8a982faa33f00c08127ebeaf89551ab61af020f7621bc1da3b0a4b6e1d5c3f7",
+    "bytes": 95200
+  },
+  {
+    "selector": "v4.2.2",
+    "path": "client/definitions/v4.2.2/pixi.d.ts",
+    "sha256": "b58cf12b939f4b889ff6d8ebca9f10179a2dddce513d1772543c1a02b52ce7bc",
+    "bytes": 95937
+  },
+  {
+    "selector": "v4.2.3",
+    "path": "client/definitions/v4.2.3/pixi.d.ts",
+    "sha256": "c35d1fd3e874fc4ae6b829a024f2f148f04f2e0d82d199a9d668769445527189",
+    "bytes": 96194
+  },
+  {
+    "selector": "v4.3.0",
+    "path": "client/definitions/v4.3.0/pixi.d.ts",
+    "sha256": "eb852f91704b6648f1a0fa43691923c8e8115ebcd1e207ae5ea0eb983386d615",
+    "bytes": 103190
+  },
+  {
+    "selector": "v4.3.2",
+    "path": "client/definitions/v4.3.2/pixi.d.ts",
+    "sha256": "34eec7a72807cae3834e80e31532f58725afc1a0638d71564e9cd053daad44f4",
+    "bytes": 107747
+  },
+  {
+    "selector": "v4.3.3",
+    "path": "client/definitions/v4.3.3/pixi.d.ts",
+    "sha256": "d8c14f4f1dc905835055dfdad7a0b6e25c8895692b3a85ab2e7f33637c48950d",
+    "bytes": 108001
+  },
+  {
+    "selector": "v4.3.4",
+    "path": "client/definitions/v4.3.4/pixi.d.ts",
+    "sha256": "3f4e861c3e19e1ac23446ca60ace1d96f7bac2efe15128c6c0c24c8692cc5159",
+    "bytes": 108102
+  },
+  {
+    "selector": "v4.3.5",
+    "path": "client/definitions/v4.3.5/pixi.d.ts",
+    "sha256": "cf111dd6bd50bd12781951cf1c593a5dccb8928bb254c6c7e8aefd29edb1da0b",
+    "bytes": 110504
+  },
+  {
+    "selector": "v4.4.0",
+    "path": "client/definitions/v4.4.0/pixi.d.ts",
+    "sha256": "a0d372914f3e39f1695e6e35d5694962659a65eeace4f9132e0b24729f09b0ff",
+    "bytes": 111184
+  },
+  {
+    "selector": "v4.4.1",
+    "path": "client/definitions/v4.4.1/pixi.d.ts",
+    "sha256": "2662abdd03b020021e983699a7c4aaff61825813b6880e762efd6237352e64d0",
+    "bytes": 111831
+  },
+  {
+    "selector": "v4.4.2",
+    "path": "client/definitions/v4.4.2/pixi.d.ts",
+    "sha256": "7e514d5936077c33274616c1374e781caa1aeff279e4cb59ec644685d30e1e9c",
+    "bytes": 115846
+  },
+  {
+    "selector": "v4.4.3",
+    "path": "client/definitions/v4.4.3/pixi.d.ts",
+    "sha256": "9b4a7356e3e943d2a99df97b9303bddfaf414af0d6ce351667cc0a54d60b1721",
+    "bytes": 116422
+  },
+  {
+    "selector": "v4.4.4",
+    "path": "client/definitions/v4.4.4/pixi.d.ts",
+    "sha256": "de7a215949352862e251c8b5ed39a3c95c35064cc94e06b6474c2cbacfc77eb6",
+    "bytes": 117638
+  },
+  {
+    "selector": "v4.5.0",
+    "path": "client/definitions/v4.5.0/pixi.d.ts",
+    "sha256": "bc205c330bcb8eb037b4897aba17f88490c653ba14746959a1ca47069abe3570",
+    "bytes": 119041
+  },
+  {
+    "selector": "v4.5.1",
+    "path": "client/definitions/v4.5.1/pixi.d.ts",
+    "sha256": "22a9045df284dc8dccc525eab44954a646a707f19e00253579c20b9407a48a06",
+    "bytes": 120013
+  },
+  {
+    "selector": "v4.5.2",
+    "path": "client/definitions/v4.5.2/pixi.d.ts",
+    "sha256": "12831eb46ba6994b0a53a59c9c390b82b3463e8313d3be8cfc7bca54d98e3d56",
+    "bytes": 120662
+  },
+  {
+    "selector": "v4.5.3",
+    "path": "client/definitions/v4.5.3/pixi.d.ts",
+    "sha256": "0612f432bb6648f4967a5d5df181733151cb2fd246c562c6775261ea2fe23253",
+    "bytes": 122857
+  },
+  {
+    "selector": "v4.5.4",
+    "path": "client/definitions/v4.5.4/pixi.d.ts",
+    "sha256": "5c797a29165fc1220063cb332cf89faec4788d34a20e351bda67725b8aaa02aa",
+    "bytes": 124710
+  },
+  {
+    "selector": "v4.5.5",
+    "path": "client/definitions/v4.5.5/pixi.d.ts",
+    "sha256": "013e1123ebfc5317adbe7153e348cab84f4a2891a88dd07a57babbbaf44773d0",
+    "bytes": 125389
+  },
+  {
+    "selector": "v4.5.6",
+    "path": "client/definitions/v4.5.6/pixi.d.ts",
+    "sha256": "4d8f2bed124924a9d5cf8a5a4c2fa6ccc587602de27bf7fb8795d32ea5894094",
+    "bytes": 125655
+  },
+  {
+    "selector": "v4.6.0",
+    "path": "client/definitions/v4.6.0/pixi.d.ts",
+    "sha256": "0f92cd258648782c65760c023663550ca78262a5cdd8eb4fdeb62ca651013e00",
+    "bytes": 127026
+  },
+  {
+    "selector": "v4.6.2",
+    "path": "client/definitions/v4.6.2/pixi.d.ts",
+    "sha256": "dc653b3605488719d4d23a6e81f8a528260ca2add9f05aac6fa2c9924c9e2f74",
+    "bytes": 126911
+  },
+  {
+    "selector": "v4.7.0",
+    "path": "client/definitions/v4.7.0/pixi.d.ts",
+    "sha256": "c65245df0c1805b9e9fbdb01188bfe414d9acc310679bd00dfad086918e2e501",
+    "bytes": 127510
+  },
+  {
+    "selector": "v4.7.1",
+    "path": "client/definitions/v4.7.1/pixi.d.ts",
+    "sha256": "7a361a6d9c6eb8d7fbea1e3a925fc9194f29b825b45de46d155d4eeee89c4d07",
+    "bytes": 128004
+  },
+  {
+    "selector": "v4.7.3",
+    "path": "client/definitions/v4.7.3/pixi.d.ts",
+    "sha256": "7a361a6d9c6eb8d7fbea1e3a925fc9194f29b825b45de46d155d4eeee89c4d07",
+    "bytes": 128004
+  },
+  {
+    "selector": "v4.8.1",
+    "path": "client/definitions/v4.8.1/pixi.d.ts",
+    "sha256": "23cb155d6c3987984a5d8f1d145b006f0acb9607fde5cdc32cccfbe52bc13d4e",
+    "bytes": 129969
+  },
+  {
+    "selector": "v4.8.2",
+    "path": "client/definitions/v4.8.2/pixi.d.ts",
+    "sha256": "86aab47741cae348ce88c2a75f7c75f97ef09ecb2db1de58d68479280a62e819",
+    "bytes": 130367
+  },
+  {
+    "selector": "v4.8.3",
+    "path": "client/definitions/v4.8.3/pixi.d.ts",
+    "sha256": "2c9944cc1f144c924db01fdff7219016eabf0951fbbc53911106b1d4016d30b9",
+    "bytes": 133205
+  },
+  {
+    "selector": "v4.8.7",
+    "path": "client/definitions/v4.8.7/pixi.d.ts",
+    "sha256": "1c316465e1dd4ae6f8f3561660131c23e5c5294aadfad726d020a1797fe65292",
+    "bytes": 130825
+  },
+  {
+    "selector": "v4.8.8",
+    "path": "client/definitions/v4.8.8/pixi.d.ts",
+    "sha256": "f404ca440bccdcb6539eee749565ffd8fa641c78e429563c16e5a2294f5c424e",
+    "bytes": 130913
+  },
+  {
+    "selector": "v5.0.0",
+    "path": "client/definitions/v5.0.0/pixi.js.d.ts",
+    "sha256": "a6d24c26b424295693fb4fc4b0cd808edb767f7ba712bfc7cc2794d03e9ff4d0",
+    "bytes": 881948
+  },
+  {
+    "selector": "v5.0.1",
+    "path": "client/definitions/v5.0.1/pixi.js.d.ts",
+    "sha256": "7ff92c75e02dc34f0f2e1766ee4b94331a510f43e573729fa36f22054b0a567a",
+    "bytes": 885957
+  },
+  {
+    "selector": "v5.0.2",
+    "path": "client/definitions/v5.0.2/pixi.js.d.ts",
+    "sha256": "7ff92c75e02dc34f0f2e1766ee4b94331a510f43e573729fa36f22054b0a567a",
+    "bytes": 885957
+  },
+  {
+    "selector": "v5.0.3",
+    "path": "client/definitions/v5.0.3/pixi.js.d.ts",
+    "sha256": "d611beec5f915c1760b3338f9b5502ba875d6f2b4f3b831bbf2aa3361621e4bf",
+    "bytes": 888027
+  },
+  {
+    "selector": "v5.0.4",
+    "path": "client/definitions/v5.0.4/pixi.js.d.ts",
+    "sha256": "2a90df1537673a0b3a206e55a383b0df78070845993eef02f3d1863ec2075bc5",
+    "bytes": 889628
+  }
+]

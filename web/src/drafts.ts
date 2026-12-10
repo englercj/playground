@@ -1,0 +1,26 @@
+import type {ProjectDocument} from '@pixi-playground/shared';
+import type {Visibility} from './client';
+export interface Draft {document:ProjectDocument;title:string;description:string;tags:string[];visibility:Visibility;active:string;line:number;dirty:boolean}
+let connection:Promise<IDBDatabase>|undefined;
+function database(){
+  return connection??=new Promise<IDBDatabase>((resolve,reject)=>{
+    const req=indexedDB.open('pixi-playground-v2',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('drafts');
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+}
+export async function loadDraft(key:string){
+  const db=await database();
+  return new Promise<Draft|undefined>((resolve,reject)=>{
+    const req=db.transaction('drafts').objectStore('drafts').get(key);
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+}
+export async function saveDraft(key:string,draft:Draft|null){
+  const db=await database();
+  return new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction('drafts','readwrite');
+    const store=tx.objectStore('drafts');if(draft)store.put(draft,key);else store.delete(key);
+    tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
+  });
+}

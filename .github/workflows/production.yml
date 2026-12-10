@@ -1,0 +1,20 @@
+name: Promote tested staging candidate
+on:
+  workflow_dispatch:
+    inputs:
+      staging_run:
+        description: Successful staging deployment run for the owner-approved candidate
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release.yml
+    with:
+      target: production
+      source_run: ${{ inputs.staging_run }}
+    secrets: inherit

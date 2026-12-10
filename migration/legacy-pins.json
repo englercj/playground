@@ -1,0 +1,1586 @@
+[
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/release/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.23.0/pixi.js",
+    "sha256": "3e363943770e90a438c876dda1ef50e885d1e4c4f2f0932b98ee59bd801055a5",
+    "bytes": 2616579
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.3.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.3.1/pixi.js",
+    "sha256": "04b5e23d897ee252bad9cd61fed4e4d5793af292d959f209fb7bc415be8cf9f3",
+    "bytes": 1167672
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.3.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.3.5/pixi.js",
+    "sha256": "599d304932f2b69383bf16e3c9be3fb3ff9981224d639dc8919d3c4ad94a2df0",
+    "bytes": 1170777
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.4.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.4.4/pixi.js",
+    "sha256": "d80e34a5085006366ac0c543c24880671bdb439b16cb0bed25307d1bc1f20494",
+    "bytes": 1693423
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.5.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.5.3/pixi.js",
+    "sha256": "287b4032842e74312181d6f30459b94b2e9649d168f8423813032abdb5d2d094",
+    "bytes": 1281846
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.5.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.5.4/pixi.js",
+    "sha256": "0116c9d3a67a12374da45ef339042d0bfee28280b327909dd887ef1e8ba5b1ff",
+    "bytes": 1285747
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.5.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.5.5/pixi.js",
+    "sha256": "5d057f2afde87514c422252391b8e6a0d62360ff1c1fdd494bbe10e84ad4be13",
+    "bytes": 1294077
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.5.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.5.6/pixi.js",
+    "sha256": "399f8695b8322873c7b7a7930140cd8587bc2bce39bcf39266cff9df66de37d6",
+    "bytes": 1297683
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.6.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.6.0/pixi.js",
+    "sha256": "3adb37fe8ffc71d6bdc0acf8047d4fff2af77530e27890ace088cb24ac11ee44",
+    "bytes": 1303130
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.6.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.6.1/pixi.js",
+    "sha256": "35931ab2b53e46dff179e595e5cf6f710acd02e2cbfe80f3b1724d57c27d5a98",
+    "bytes": 1304740
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.6.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.6.2/pixi.js",
+    "sha256": "041aee7dea876df44f904d5b0ad5ad3018244711dcf4e6861f268c5fba3cdeee",
+    "bytes": 1306222
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.7.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.7.0/pixi.js",
+    "sha256": "189219bd94c19d0df048b7600e547477d2b88fee4e7e49c4c3f36745d52e04a6",
+    "bytes": 1311167
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.7.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.7.1/pixi.js",
+    "sha256": "774ae909c1a2b24f5049a102a79c09c80d387d4235631f72faa7c7b6973988cc",
+    "bytes": 1316727
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.7.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.7.2/pixi.js",
+    "sha256": "f4696f872ad43019e94b842df5559aca6bf1ab47142111348a0c347b064bfe83",
+    "bytes": 1317544
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.7.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.7.3/pixi.js",
+    "sha256": "8ca68f949ed3e6c2757a5bf9a147256cd799ea20df1887da5fd4e122e1e0d8af",
+    "bytes": 1317466
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.0/pixi.js",
+    "sha256": "f5fca91776c858bfbc23da5f01c2f2c1921fd1ccbf278e05a6d749965f3c74c6",
+    "bytes": 1342540
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.1/pixi.js",
+    "sha256": "c6d302c63cbfc2b8284b61cc8183b892d719221c0eccf05656bbf4a3c47ed0eb",
+    "bytes": 1343269
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.2/pixi.js",
+    "sha256": "d388c7e01c0a2d83a15b34d6f2a18b1d7e9c3ce5eec249e69499247fc9c83c40",
+    "bytes": 1350355
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.3/pixi.js",
+    "sha256": "d508b4ffefcc93968117a377656f34bbba53cd509124ec52fe7e8f98a5b2442d",
+    "bytes": 1356288
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.4/pixi.js",
+    "sha256": "dd7b0a999d6e1655f6d1328f322e0f473d53f48e746321ba1922416fe6998385",
+    "bytes": 1356604
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.5/pixi.js",
+    "sha256": "c3654f8f1ebe8d6e0af464e4daf01a8546a8779c2826f74782c395ef797a31f3",
+    "bytes": 1357955
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.6/pixi.js",
+    "sha256": "aecb50efde5d8625902fec1ceba0ef5186c50ab707fbd3670ce84a6a94bbcd2d",
+    "bytes": 1358850
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.7/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.7/pixi.js",
+    "sha256": "fd3e892c8d303dc51dc02f845caab6f5ff2d742484c22e76883d3ec63ea113df",
+    "bytes": 1358671
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.8/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.8/pixi.js",
+    "sha256": "18b1e9fb147ee5854973d68c5d1ea7d04be2e946e5dea35ba279383182f942b3",
+    "bytes": 1359205
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.9/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v4.8.9/pixi.js",
+    "sha256": "8877740355b737a9b71c5c3dcab72b8d496ed7370a5216bda7be5277e50d566b",
+    "bytes": 1359657
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-alpha.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-alpha.2/pixi.js",
+    "sha256": "f064b9b60b33a4e69c135570ae9c474a74362468632325c4c345f496ecb79da7",
+    "bytes": 1114384
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-alpha.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-alpha.3/pixi.js",
+    "sha256": "c70f7b75a427289beee277f1cf549677faec74967632ab588d1c5cae84f85b3d",
+    "bytes": 1164062
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-alpha/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-alpha/pixi.js",
+    "sha256": "4eb9754e2b82ba7c756dba9f10c34c3ab04113318f49fe4ac2e3c5d719b38f0a",
+    "bytes": 1336970
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-rc.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-rc.2/pixi.js",
+    "sha256": "259ddcbe44bdb92cd7f79efc11eb9173f4c61741492dc5cd7ca2b7b0002314a9",
+    "bytes": 1275630
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-rc.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-rc.3/pixi.js",
+    "sha256": "36aecb8760a48214e684a73ed942318a27d1414a2f64244bc5d11a1da5ce1ddf",
+    "bytes": 1299543
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-rc/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0-rc/pixi.js",
+    "sha256": "c2dd2b4e2d19192a417307493feeb19d5a9ac2c21a7b10b75e5b614a08c6eef5",
+    "bytes": 1273446
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.0/pixi.js",
+    "sha256": "e37ab0a607b5a30b76d6d06cceb632c3c4bbe49908ba234f89b9507dc51bd7aa",
+    "bytes": 1310143
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.1/pixi.js",
+    "sha256": "cc4876f7284706e39b6d9a363bd466d92ee535b92565d57c3e6f2844adbfa675",
+    "bytes": 1313526
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.2/pixi.js",
+    "sha256": "13441519c2d64fb244d31df11da9c6ed1ca7896b6e5f54d5bb7ed4bb8454d505",
+    "bytes": 1313844
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.3/pixi.js",
+    "sha256": "98a9ee2ddd17444b5b62c9cd0fa3fdb07827740d8a837f84b934c1ccba9b144a",
+    "bytes": 1315450
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.0.4/pixi.js",
+    "sha256": "1c63ebf041849063bb49cff7850168c1af2c1aca5089abd570bfdaeaaa2605b4",
+    "bytes": 1315058
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.0/pixi.js",
+    "sha256": "380cc6c5a7fcdca7fa1e57fa85b917940687a2cfab97911397f6ed07c3d5ab6b",
+    "bytes": 1288490
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.1/pixi.js",
+    "sha256": "ee47972643824549e38073815d2bc10e3d286e10e128b0a50d57776b0fa10075",
+    "bytes": 1294091
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.2/pixi.js",
+    "sha256": "9c65909cc4a1feabaf24945061bfe04d86e95a9fb4f1cc2980abbafea2907e9d",
+    "bytes": 1297533
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.3/pixi.js",
+    "sha256": "45b519132e4b0888383082e7e759059d5209077b054297c07b0ca8bbb6922993",
+    "bytes": 1300583
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.4/pixi.js",
+    "sha256": "80b8cdd543d6a033738487d34bebca576b118ff4519ebcbef09a9d3a9d93fdc2",
+    "bytes": 1303799
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.5/pixi.js",
+    "sha256": "b135d2a425ed411c67b6472eb6ee9c467eb403fb584004db45be8a98ead32244",
+    "bytes": 1303788
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.1.6/pixi.js",
+    "sha256": "fce809b3010052ed38472a6d362a40e1be06ad8f8d67468511db236145aac23a",
+    "bytes": 1303891
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.0/pixi.js",
+    "sha256": "44d442a3328108c9a2e4a7646e8cf7663d63e9a02b888376446125d4a1cb6595",
+    "bytes": 1360468
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.1/pixi.js",
+    "sha256": "0686e4d5627306fa7ee0ddc483c1585707e196c2f3457117f0610a2bf1bbd919",
+    "bytes": 1375651
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.2/pixi.js",
+    "sha256": "4b045c64cd6be3d194f6ce4653bd6e96f98ed6a2bb4ad91a08c12fa3dcdcd78a",
+    "bytes": 1384424
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.3/pixi.js",
+    "sha256": "bf3d165af9d7d31d93c5cb9f30d8fc2bda72030390d680fbb53dc7b1808cc279",
+    "bytes": 1384730
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.4/pixi.js",
+    "sha256": "fa29078deba67f80fcaefd617ca11a0f3b4f351bebc10c64c06b7d96233bdb04",
+    "bytes": 1384730
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.2.5/pixi.js",
+    "sha256": "a4f94f5acaa17c12251b948c3888bd4dfe046113c35d86667e15a94f448f0165",
+    "bytes": 1384881
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.0/pixi.js",
+    "sha256": "4d9cfcad5d7698f4373b09905e8d852fb10c878bb77ea890d4aa64940b07735a",
+    "bytes": 1538767
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.1/pixi.js",
+    "sha256": "5d994c0fc45c328463f429921de4ef13995bd9e0f4b6c38894cfbc1aca043a56",
+    "bytes": 1539210
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.10/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.10/pixi.js",
+    "sha256": "543705dc7d9b81263fc768eb40dd309534fc9bf4229799586eef29db0abdc9b0",
+    "bytes": 1547746
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.11/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.11/pixi.js",
+    "sha256": "10c9adc4ec0aca5e18cf707880b8747e7df5b2f38156ca11d09e4c05f023f94c",
+    "bytes": 1547944
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.12/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.12/pixi.js",
+    "sha256": "9cf328099f50e4ceca874d875abd3065e8189133e01e5f054bf7627eb6a960e6",
+    "bytes": 1547800
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.2/pixi.js",
+    "sha256": "6aec23ab64a316dc11a3307612b48f8ea81b5c625cb0d73285609200ead12813",
+    "bytes": 1539209
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.3/pixi.js",
+    "sha256": "1599b07cb79aee9d23fa271e281afc11ed13894f872306b821467c9c6094edb9",
+    "bytes": 1540370
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.4/pixi.js",
+    "sha256": "c833fadaaa53a43e03167f6087e5e3c49d334ecb5cff2b0ffebcb463cedcd653",
+    "bytes": 1540521
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.5/pixi.js",
+    "sha256": "5bd2391ed7ece90fa36750369231a1fd6abf8fc8493ffc4f5d58c28c9249b540",
+    "bytes": 1546431
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.6/pixi.js",
+    "sha256": "3c0c39007da87995b282733f4d44e0168247ff68041edab56722e74b989d6af5",
+    "bytes": 1546239
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.7/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.7/pixi.js",
+    "sha256": "8b2128834840276f949da7a710e360d18b1e959123c62086bbef28af8701ce5a",
+    "bytes": 1546534
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.8/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.8/pixi.js",
+    "sha256": "01a1f8d188ad91133555d46c33a49f341c3213761dec316b19e2f81bf1bf427e",
+    "bytes": 1546596
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.9/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.3.9/pixi.js",
+    "sha256": "dbfb9f35efd13c2aedc8d47e7b19fce8cf15b4424c3cb9746ccb47b79ba615cb",
+    "bytes": 1547321
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.4.0-rc.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.4.0-rc.1/pixi.js",
+    "sha256": "a9417d4032377faa7e7802b9d0057ef59b599a6764337d1c4ed04f3b8b87f867",
+    "bytes": 1697402
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.4.0-rc.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.4.0-rc.2/pixi.js",
+    "sha256": "30809e3697d947d41100567a995219cb84f795704bce1fafb0f5fc0536990284",
+    "bytes": 1697402
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v5.4.0-rc.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v5.4.0-rc.3/pixi.js",
+    "sha256": "83a8d620ee90e1905f2255c9fef9cd154d64501c11832bfb28e92558ec1e144d",
+    "bytes": 1699388
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.0-rc.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.0-rc.2/pixi.js",
+    "sha256": "486c8ed5bbf42a0a26f31fb6d78a35a8c035498c9e2cf67760096a632b798b33",
+    "bytes": 1646847
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.0-rc.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.0-rc.3/pixi.js",
+    "sha256": "b99c7014b571488191f9ca965e18807cf57fad525b16fbbb128af5dc0af1b4e8",
+    "bytes": 1643312
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.0-rc/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.0-rc/pixi.js",
+    "sha256": "3f5568da07254e8a9d66cbe453c5b093fcff5b62e93b9f074d787706d970088b",
+    "bytes": 1649031
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.0/pixi.js",
+    "sha256": "9fff5c6f8e93f1973f106852479352293dec42e1919e7d70b206da31fb0de982",
+    "bytes": 1642716
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.1/pixi.js",
+    "sha256": "139bedccf093e6fdfdfb7ee2645791584c35ecb5fbab026e4932f1f85fda3bbb",
+    "bytes": 1643435
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.2/pixi.js",
+    "sha256": "e70e5a482b791ba4a50bcb03131d092fe3f116e4bd16584f2a032402016e0a5c",
+    "bytes": 1715978
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.3/pixi.js",
+    "sha256": "f4c3b9d65990f4130c8559e6c685b16200ef976e8311152f6e57c8ed82f6ae40",
+    "bytes": 1667333
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.0.4/pixi.js",
+    "sha256": "ba7fd017005c42e58e9bde642cae78561a001065188cabfe37684ed9b58af6ae",
+    "bytes": 1667333
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0-rc.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0-rc.2/pixi.js",
+    "sha256": "b24099b8bfd964d42590fee92497e06da949d5e53b8db43c912318481eb9bf4c",
+    "bytes": 1715671
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0-rc.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0-rc.3/pixi.js",
+    "sha256": "9da234b56e65a255a66cbe33352ae399753b70db6c85726e526e9b0ebae625b7",
+    "bytes": 1715693
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0-rc.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0-rc.4/pixi.js",
+    "sha256": "8a3a8b68393e34218afc9c68f5252298a42edd0e08789321c7e71746e134614d",
+    "bytes": 1715693
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0-rc.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0-rc.5/pixi.js",
+    "sha256": "be7a9ec7738b0bf9e47c2af3451f26fec713949543a315402224608b4e76ea3f",
+    "bytes": 1726892
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0-rc.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0-rc.6/pixi.js",
+    "sha256": "fddce1117bdcbd861fe6c31fea8d9248c76f1902e062cf9a4f3314c4173844f3",
+    "bytes": 1726860
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.0/pixi.js",
+    "sha256": "c851c8c5d064d36e954172e19319a8a17c75a3a9e726d02a40b5016a635f91d3",
+    "bytes": 1725469
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.1/pixi.js",
+    "sha256": "5761e7296cfa50f301dfee14841518892baab1811dfd96c2b9e05f057e5eb5be",
+    "bytes": 1725469
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.2/pixi.js",
+    "sha256": "9410580e669f9abd0a08802d81288b166a6f6411e1611e49d3e28028aec74ecd",
+    "bytes": 1725469
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.1.3/pixi.js",
+    "sha256": "e6644eb28961fbbad61ab4684eafa60ce96642e6f3849b98062af6d2f6033275",
+    "bytes": 1726399
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.2.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.2.0/pixi.js",
+    "sha256": "5b20e5613e832de4e54bdf4a0e6455125b1b6dec3c3cc879e933496629c815c8",
+    "bytes": 1711083
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.2.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.2.1/pixi.js",
+    "sha256": "31d5ee85b741f83085662c360346c30206f67f0d60e94eca24c3204cd244da90",
+    "bytes": 1684692
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.2.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.2.2/pixi.js",
+    "sha256": "0225c3616b7baea0bb26e3812c8bcbd86b911a38c4d66bd87a91f9e9ac9c4cf7",
+    "bytes": 1681796
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.3.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.3.0/pixi.js",
+    "sha256": "ad2680d0049d858e2c6c4ca090443ea400fac00db0e4eccff644bca4b578513f",
+    "bytes": 1652887
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.3.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.3.1/pixi.js",
+    "sha256": "0c0fb2ba03a7f6b79ccab9ee756e5225b598261510d245ad0f2b23d650f241c9",
+    "bytes": 1655888
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.3.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.3.2/pixi.js",
+    "sha256": "04ad4d8e2bc5e2af7e008987f5f50072be3827470a52b945975ca010b82d2810",
+    "bytes": 1655940
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.4.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.4.0/pixi.js",
+    "sha256": "2f79b41fd656507cb6cf2d5d136a5020564e54c520bf1f782c1e37812e137e21",
+    "bytes": 1787090
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.4.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.4.2/pixi.js",
+    "sha256": "91e771908c3b5c1ba63c5aae091ca5aea974f8155f0c602e64b871d2609b8cd4",
+    "bytes": 1787508
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.0-rc.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.0-rc.2/pixi.js",
+    "sha256": "c3e79d3a9b6772be0736cbfe9893bc560124318b4a810e500fbf91603cfb508d",
+    "bytes": 2355463
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.0-rc.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.0-rc.4/pixi.js",
+    "sha256": "2a4400a815ce3638a2e6c081cb77e82d802d6e5b0f0cbbb6a8e85194519b611e",
+    "bytes": 2355465
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.0/pixi.js",
+    "sha256": "d38503ba1844752b1e6e52aa42258af785a4661bdb7a9035e2586c7ddcf57e1e",
+    "bytes": 2355059
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.1/pixi.js",
+    "sha256": "1d2d92612c975412062ecd5be19ad20f882af806630ecad1eaa46e2b499e3191",
+    "bytes": 1768869
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.10/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.10/pixi.js",
+    "sha256": "765d3f7b4ef2dbeda2650369a8e9d57e5a129f4aa57c1e6d108d7b2df629abef",
+    "bytes": 1615549
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.2/pixi.js",
+    "sha256": "880a0e3117f109df11924f9f9daef4e6d07ee5df3a30698c06ce9fc2257d62fb",
+    "bytes": 1788728
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.3/pixi.js",
+    "sha256": "cf35ec4a5ed9861d8bf6ceaba32f4bb2019b0544f3714e1d4f8d43bf3841f9e8",
+    "bytes": 1789477
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.4/pixi.js",
+    "sha256": "3390ef106c5c5ece6f47c395baf6aed9a38d6942b8d9946535c2cbcf3b1cf831",
+    "bytes": 1789911
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.5/pixi.js",
+    "sha256": "d738d5a3e0eb21d98a9e3f26d409c6449c3e3bab430ebaafe14c4077920b403b",
+    "bytes": 1789911
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.6/pixi.js",
+    "sha256": "275ece8fb7d0444df117e2ab9b338b10a300bb189e85b722489a3b192829648b",
+    "bytes": 1791147
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.7/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.7/pixi.js",
+    "sha256": "0c945ca345560495a02c87b828ffd2cf00704cca1a0d95f5f373c0467301b3bb",
+    "bytes": 1792850
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.8/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.8/pixi.js",
+    "sha256": "1514bd77fcc1769b586d249b675b57dfef050137ce6d16e6c99386fb16537759",
+    "bytes": 1609967
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.9/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v6.5.9/pixi.js",
+    "sha256": "e9bc75256c960232cb8e0c826109086dfb801e6c4a3b67ea1933a6a9febfb710",
+    "bytes": 1610314
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-alpha.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-alpha.2/pixi.js",
+    "sha256": "016b1d99391829b735ea76e9bea46238401339ac0b4f9320df67261777327435",
+    "bytes": 809403
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-alpha.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-alpha.3/pixi.js",
+    "sha256": "57c8ecc9d5c2c17efbb8b80f5e55b803b3b8aa90eafb27018a32882c0703c178",
+    "bytes": 809559
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-alpha/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-alpha/pixi.js",
+    "sha256": "c812350756d28195975471b6b0ab66ae4ad35d63aadf35f2d46097e0c5e83f2c",
+    "bytes": 808551
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-beta.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-beta.3/pixi.js",
+    "sha256": "1bd895ef0b026725f9667b9285b1441aea6a1e9907049f816b4efe760eea5066",
+    "bytes": 814966
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-beta.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-beta.4/pixi.js",
+    "sha256": "66a52da2f0e0aeff15165ad0b9eb271da97e6feab1742c2e430c7791c59caa4e",
+    "bytes": 818025
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-beta.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-beta.5/pixi.js",
+    "sha256": "28d44f1d49304c273c3b2a8d3f899811bd3a5d33f0636f7f63d324f337ceb5a4",
+    "bytes": 819379
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-beta.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-beta.6/pixi.js",
+    "sha256": "90087cc0bc32e2ad065f1294f075de485bd1415bb910921e1cec534da590e16f",
+    "bytes": 819419
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-beta/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0-beta/pixi.js",
+    "sha256": "9381fddf5cd35593147d5b1cc4d92d5bac04c8563dc4c8ca1aafa1deef10eb5e",
+    "bytes": 815364
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.0/pixi.js",
+    "sha256": "a7f46494fe5e7745f20c37ffa837c55865658766bacb3d8ce732f39c0cc7c253",
+    "bytes": 819385
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.1/pixi.js",
+    "sha256": "a579a40002626c3678c5e374a962ca49e06b6f5f34d6a6b5f4fc8ee4683e47e7",
+    "bytes": 819385
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.2/pixi.js",
+    "sha256": "c7445ebe3890eeb076a20f1c3f6b8386bf0ffad0b3bafa158df82927d0e5399e",
+    "bytes": 819385
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.3/pixi.js",
+    "sha256": "6987cde8def78c1c68cc40cbad04282e5050daa1f6cca1c0a50e321dbac8affa",
+    "bytes": 819477
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.4/pixi.js",
+    "sha256": "3a455dea92bb9406d7e7fc4884f89e5d3d1a1de2f63f0f3e23bcd83e8c771fb9",
+    "bytes": 819477
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.0.5/pixi.js",
+    "sha256": "420b6e4e87c56e0639c1fe57541c5d2a7b22c01fd0a5ef3bd0799c512cb485dc",
+    "bytes": 825736
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.0-alpha/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.0-alpha/pixi.js",
+    "sha256": "419ca33c6d5724a25dd20888a1d270cc5ba5b94ec85273f382f4e3c86c302744",
+    "bytes": 820086
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.0/pixi.js",
+    "sha256": "ee5c1d9de164322e3973ba698b0d4a0a4645c492ebdbd6299e45d71ce5b86a93",
+    "bytes": 839827
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.1/pixi.js",
+    "sha256": "c145f5091d7f94a99461b1eda2f0567bc484e6cdbee3ffd46edbbcc1200da36e",
+    "bytes": 840535
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.2/pixi.js",
+    "sha256": "c69503c370bf7f6aefe76fa1ef38f99a6bcc701ed1b70c268362d631aacb9ccf",
+    "bytes": 840625
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.3/pixi.js",
+    "sha256": "4d8c4e0f50e395ec470c0da681cba8b15f2bf0094b0dd8a34781a905e9d29872",
+    "bytes": 841058
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.1.4/pixi.js",
+    "sha256": "b60fa2f2ebb67e17eb5cd89e2ef6171f594a24752d95da02c0908ce0203dd545",
+    "bytes": 840945
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-beta.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-beta.2/pixi.js",
+    "sha256": "e7847d7ab28de971c5630540f240888fc0c4f8feeb97f45c34830a30c2dc5098",
+    "bytes": 870275
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-beta.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-beta.3/pixi.js",
+    "sha256": "303f504aea41d7aa49c4baa8735483712d6e6ba0d4c00ff7f552fd1714695f2c",
+    "bytes": 870334
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-beta.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-beta.4/pixi.js",
+    "sha256": "8ba8528dd0f441f5e6c2dc24af70cff89ca711aded6ee8ad3fea9843d2bffa08",
+    "bytes": 870089
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-beta/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-beta/pixi.js",
+    "sha256": "f9af72b30c30d50724aa52f33b383236ce9bd5fd3ed7aa290f7dfa7f32b656a1",
+    "bytes": 868588
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-rc.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-rc.2/pixi.js",
+    "sha256": "69f8e54fb54b6ff5505ece99b997755fe675d5e00caef6dd6f4b79d36ccc3a1a",
+    "bytes": 873695
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-rc.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-rc.3/pixi.js",
+    "sha256": "830c6a65444364dff1f6158945c50db4c3272e42cd0c00d88bab5918a1ca3098",
+    "bytes": 873837
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-rc/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0-rc/pixi.js",
+    "sha256": "91583b357d20bfc919e9fbdbc68ea334c3f9cf002ee486ab8ce74991041fdfd8",
+    "bytes": 871514
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.0/pixi.js",
+    "sha256": "a7941d7992ea67d6f56cff2b4783934beb45a93f3b473a9a06a1d3f1284350b4",
+    "bytes": 874350
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.1/pixi.js",
+    "sha256": "bec2accd6679cc2f391c6843159fd7f978cec66f264df906c94cfc8611e70324",
+    "bytes": 874318
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.2/pixi.js",
+    "sha256": "ee09be8114bba7778669b5e3b0ddfc56fd4b92b15135739d5bfbd7e45f127d20",
+    "bytes": 875761
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.3/pixi.js",
+    "sha256": "2b5b6b5ed87cb2fbbb240799d0de2ee1c8912f5c6f3423a8bbe5a6ab5bae23e7",
+    "bytes": 877292
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.2.4/pixi.js",
+    "sha256": "91bc277438dfd14667a8254c95890634abf4985652aff2ecc1187684409715d9",
+    "bytes": 879108
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.0-rc.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.0-rc.2/pixi.js",
+    "sha256": "394177da8e2315021b6d60ee62810ee6c508f8b591bbb50da8e27e50da7ce808",
+    "bytes": 1094619
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.0-rc/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.0-rc/pixi.js",
+    "sha256": "1266976de507b43cd45a6c56494dec20e50488ef8173df6ee4f5d84e696b1720",
+    "bytes": 1093532
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.0/pixi.js",
+    "sha256": "65d9aeb06cffea28653638de3a52d7b089f199bd964acd84405599718b95ccf0",
+    "bytes": 1095262
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.1/pixi.js",
+    "sha256": "a9c4a5c8d0bc957968bd0568e76434ce8c152a34a026a222b5e49986728ab969",
+    "bytes": 1096352
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.2/pixi.js",
+    "sha256": "a4e2403698d96eb5ba98a83ca1aa6626a7f400304af2d5511a28c518f19868ed",
+    "bytes": 1093652
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.3.3/pixi.js",
+    "sha256": "9b17b27467e4b39019fbeb88ef6397d929bf0ff8e40a1e13810e2df18dcf6dfb",
+    "bytes": 1093810
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.4.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.4.0/pixi.js",
+    "sha256": "ccf09e7c649f2b0d437283a97648c47a025d797f05cbff09528478edcd083ed8",
+    "bytes": 1097580
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.4.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.4.2/pixi.js",
+    "sha256": "0f37b29783efcb9dc1162cdb7504b82c0c9c81f777c075ecb2ad8362d283c279",
+    "bytes": 1097653
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v7.4.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v7.4.3/pixi.js",
+    "sha256": "8cb8905b9756ca9c8f1da97afcac8d3775cb986162cfa2a430f9ab4ad638ec05",
+    "bytes": 1097720
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-alpha.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-alpha.0/pixi.js",
+    "sha256": "bf47263785066db78bf2d3b388aaf58f579708b46de8ff128d5e611888f99a72",
+    "bytes": 1127654
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-alpha.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-alpha.3/pixi.js",
+    "sha256": "c3f503d79453bdf4a9ec9f4d3de6175522cae45284ef257507862c86bcd97609",
+    "bytes": 1231710
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.1/pixi.js",
+    "sha256": "34716a17c5965e7605f3f74eb79d51743f9eb74bf39cc4e76ddfc4d21f3c0788",
+    "bytes": 1268630
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.10/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.10/pixi.js",
+    "sha256": "1be7eb0432715d4a37d72c6140e025de6615c46aaee803996e4b28b9c3e5c186",
+    "bytes": 1579540
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.11/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.11/pixi.js",
+    "sha256": "f35a0b2ae51c6f8cb05eed7bdb1132bce2695aa25aa712994e3cace4bc84b5f2",
+    "bytes": 1612713
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.12/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.12/pixi.js",
+    "sha256": "7f1f342e90783fced037c4443b40dc6b88a43b0356bdc848330e7d4744514f94",
+    "bytes": 1656403
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.3/pixi.js",
+    "sha256": "d438735bdca767a61643ccca2220354200692a4fa377cf6cd008b94e7955144e",
+    "bytes": 1295754
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.4/pixi.js",
+    "sha256": "b5c22cd117d45933b9b6f069b43d0115e673ce868fc245661e85918472ab6a8b",
+    "bytes": 1301555
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.5/pixi.js",
+    "sha256": "1b246761420b34898586c49eeed7f67945f244be8eaa63bbf097491b7b9bc30c",
+    "bytes": 1301534
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.6/pixi.js",
+    "sha256": "68ef4f8a1bac3cf2138fcfdd13986f840ce14d332b5a8afaec96d2e98a2d3859",
+    "bytes": 1524701
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.7/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.7/pixi.js",
+    "sha256": "73e319c4083745af84ed01e4f3919a4c101c9ea01bb2616d9a6218cdcdd0142d",
+    "bytes": 1537162
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.8/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-beta.8/pixi.js",
+    "sha256": "31401d8d2c9c6ac0b1f4e8313d9bda7f8b5c6f695bd4eab56040c364c319882a",
+    "bytes": 1542883
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.1/pixi.js",
+    "sha256": "d0e3d94bfc6edc4132ae5ace3beed021ecf89360bf7965afd0e2f63a23d1a160",
+    "bytes": 1439799
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.10/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.10/pixi.js",
+    "sha256": "cb2beb8be277f2035f73ce05096f7607adc88cf0861157e521a8aed67c98d76a",
+    "bytes": 1477439
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.11/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.11/pixi.js",
+    "sha256": "27435056a9e66584049f033b82297a38d065ebedbdfcf6ecd648cd3ff80f02a4",
+    "bytes": 1478396
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.2/pixi.js",
+    "sha256": "7899f93293039d7008aefdd199fc33b6743abd6142fa71d26e3a428bfd4d35f5",
+    "bytes": 1445449
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.3/pixi.js",
+    "sha256": "aa546b227796632ced8dafbd9cf5ee114cad34f1049a4e3b707c15065bff1993",
+    "bytes": 1456359
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.4/pixi.js",
+    "sha256": "733c4ccb5a7e91b64ceab95ac051fd443dc74da28f446fa58c2465df8cf33f5a",
+    "bytes": 1461596
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.5/pixi.js",
+    "sha256": "78626819e232e0f404459c02d6e6b4a557732b57005298304c40da1e8426f808",
+    "bytes": 1454306
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.6/pixi.js",
+    "sha256": "46c54c56a5cfc732ab7b1dd85985a5be4d1a3cada821b03291099d6c59b5c394",
+    "bytes": 1466759
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.7/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.7/pixi.js",
+    "sha256": "1be2a9dd3ab095af17be172c6dc9beef898611398e74103d879eca03d05c7ffa",
+    "bytes": 1468237
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.8/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.8/pixi.js",
+    "sha256": "062d69fa8919388d18588aec4a28517a565032ce4fd128e12be5ee1778ddf27e",
+    "bytes": 1474995
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.9/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc.9/pixi.js",
+    "sha256": "bf83556c25791a995db63dfbd5980f3ea8f1691e9fc4dfab1fd998285b8efb4d",
+    "bytes": 1476002
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0-rc/pixi.js",
+    "sha256": "f579af19e4fb242f945f4573619d9a837818107e254bf6a9b744ea4a62730cfe",
+    "bytes": 1657323
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.0/pixi.js",
+    "sha256": "a818e5ff6d37fff3434d54c3fddea5a7a16fee72ac7dfca7612ab784aa38d8b5",
+    "bytes": 1587660
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.1/pixi.js",
+    "sha256": "cf308cc04b3ca94b34ea623ed9dca992d11205341f5b3a3c19d4d08dd9098877",
+    "bytes": 1589522
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.2/pixi.js",
+    "sha256": "8245deb9a46285633f09de56a4689591c57ac9e8b25f19750ef70073802903cc",
+    "bytes": 1592251
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.3/pixi.js",
+    "sha256": "f4c7cbb6295adb02c481e0969a1c592dacf440fcb387ee7cf9a4b40422b324bb",
+    "bytes": 1592964
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.4/pixi.js",
+    "sha256": "f344e1ccefe2fb72040705d1b8d69f486094181b645ecc47f180aa3b4a09d286",
+    "bytes": 1593148
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.0.5/pixi.js",
+    "sha256": "844966a619811d8fc722a3dbcd48a454e1f6f1b35633befc6fad44e501a4dbbe",
+    "bytes": 1595463
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.0/pixi.js",
+    "sha256": "4bf048d0f7b148b2d8ffd5820f1dcae02ddd55f3136310ef458e9e62bb387a8a",
+    "bytes": 1597223
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.1/pixi.js",
+    "sha256": "16e1677110cc55e06e30dc4c321bdfcd6efd519528e959206c007c48e984fd4a",
+    "bytes": 1602106
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.2/pixi.js",
+    "sha256": "a844904c4d8f4ed5e5bb27f3d1c72d1a1684a5a3d8e8dea971b227203718d2cd",
+    "bytes": 1601297
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.3/pixi.js",
+    "sha256": "b6486135534e2849de270d2b7b1a755f13faeb5a3473a801c4d296e5cad5f2f4",
+    "bytes": 1601332
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.4/pixi.js",
+    "sha256": "8c2e9f24dc1b4c353866834c3d51a7c3167b6866e96b8457dd46e799c15c8c06",
+    "bytes": 1601796
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.5/pixi.js",
+    "sha256": "587900a8bca581e18ffb8ae070a3790e9e01b71da4001a789e67dc5323ac6d9f",
+    "bytes": 1603222
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.6/pixi.js",
+    "sha256": "2a7a4b28c715efc111ce802f60da796803c620bdfce3995d0df5e79a0e1b5a00",
+    "bytes": 1611535
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.7/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.7/pixi.js",
+    "sha256": "7489627413115f4f9737f92ae439cb76217ab800e1c66d545758d216b211281d",
+    "bytes": 1615193
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.8/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.1.8/pixi.js",
+    "sha256": "68e609491404e376feafe824c3edce735f6b8246d37d74146c7a8ce093de8516",
+    "bytes": 1615193
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.10.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.10.0/pixi.js",
+    "sha256": "4a4d31a4ea5e82dc29bccdbfe94c5b450d51648d9e7d0c0091fad8bd1a659f81",
+    "bytes": 1997535
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.10.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.10.1/pixi.js",
+    "sha256": "454969a7c8f4752ad2c193d59c2f4d4dec6a83100682e00a32c163c7c3015406",
+    "bytes": 1997586
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.10.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.10.2/pixi.js",
+    "sha256": "073f223d68ea717ebbf884d485845bd7b46a6e49c4eec3ea1a85b8be9cf085e1",
+    "bytes": 2001504
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.11.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.11.0/pixi.js",
+    "sha256": "b8a4b67571e865f0645f2c0e6dc15d6e80d1c3c830f476f69d10ad13ce8da059",
+    "bytes": 2029597
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.12.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.12.0/pixi.js",
+    "sha256": "a26d831117625dd5c02f9f436fd65ad4382085225172c55f116435ed76145d36",
+    "bytes": 2047739
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.13.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.13.0/pixi.js",
+    "sha256": "e702222cad91644096083b84b8f952ee1d5b36f9f184cab0e0e344ace374bc7d",
+    "bytes": 2085637
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.13.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.13.1/pixi.js",
+    "sha256": "d5aecdc63b14df4a72dcdd8ab0c592a482342b3b49d703b4c5012a39da2edac9",
+    "bytes": 2086378
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.13.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.13.2/pixi.js",
+    "sha256": "1cfebd95685bfb64203868bdd9f02fdcd177dcf57569c1af533666307c50fc8f",
+    "bytes": 2086755
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.14.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.14.0/pixi.js",
+    "sha256": "91a3803b2e4f4d138f7d8f5558d4ad48fdf394e0164ae13f8485ac1310098599",
+    "bytes": 2102649
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.14.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.14.1/pixi.js",
+    "sha256": "6a7e01258c394d9b825076c2abc2a75c499bcd35f29791673c9a5194fc07efe3",
+    "bytes": 2102999
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.14.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.14.2/pixi.js",
+    "sha256": "a07d4fb780c0b5cafba15cb24979f563fe2e8b0a52a1fb4883866738c0d03c33",
+    "bytes": 2105010
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.14.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.14.3/pixi.js",
+    "sha256": "530ee43129e2a621ddba715fc96da28cd8cec647daa5788b858b56b5ef327b02",
+    "bytes": 2105026
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.15.0-rc/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.15.0-rc/pixi.js",
+    "sha256": "91413cac06d2990c6261bce02e50e529b2850e6322c7c275a5a0014123c92a7e",
+    "bytes": 2123154
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.15.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.15.0/pixi.js",
+    "sha256": "018213e6b65493a33cf3a3bb702e9dc1a7e4300449e964424db025c290f0178b",
+    "bytes": 2124346
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.16.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.16.0/pixi.js",
+    "sha256": "1a5d128cec534f1603943e7a2318003b300e5921bcfc2d78c69b3edd2a03bae4",
+    "bytes": 2290736
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.17.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.17.0/pixi.js",
+    "sha256": "f244e9596200075ed40eb3c6209d98ab55594c299209f1c8f47f11afec5729e1",
+    "bytes": 2314518
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.17.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.17.1/pixi.js",
+    "sha256": "9d79b94f02650fcbce06f7bacb690311a1784b28032854d51bb2d301ec3db4b7",
+    "bytes": 2319219
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.18.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.18.1/pixi.js",
+    "sha256": "6959c9dd7fd877d59e282114cf25a5efb4e157b453823da70d0fe779891e21a7",
+    "bytes": 2340107
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.19.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.19.0/pixi.js",
+    "sha256": "989dfcfc8be2dc92d6fb0e75077689d8095605ddfbf5e380a460c8bcbd1bb1cc",
+    "bytes": 2344191
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.0/pixi.js",
+    "sha256": "71a7d4b0fc28f019d3c6fd1caa81e0f277d7a612e63abf78b27d8dc34251fc1b",
+    "bytes": 1621387
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.1/pixi.js",
+    "sha256": "02ee8881c10187ecd5b8271605c5778ea0a69851641374e02b10af2cc108aa30",
+    "bytes": 1622819
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.2/pixi.js",
+    "sha256": "1af50a597c5570284ca35f12c031f7cb26aff84649b42fdeb6d582d941da8b69",
+    "bytes": 1623141
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.3/pixi.js",
+    "sha256": "7deb732db0906dc6cb5e18964318ce27d4aa001e0a31a85675984d03082818ad",
+    "bytes": 1623257
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.4/pixi.js",
+    "sha256": "3f2356651ab577a7773d2557d667f7f9e1368a8bf5515862e78cb05be0a793a8",
+    "bytes": 1623316
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.5/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.5/pixi.js",
+    "sha256": "e8e47e9319bd9bbcd7088d069c5dcd49d6d3452ce8d639462c81a9747d3f3b70",
+    "bytes": 1623695
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.2.6/pixi.js",
+    "sha256": "5369e3cc206550f2cc2963babb311d8a98c4405021dd4e02f242f5de7728cf74",
+    "bytes": 1624505
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.20.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.20.1/pixi.js",
+    "sha256": "310bcf4b3c959ee8e75bae070172f87137992522da1c631206b251f47b8e6b20",
+    "bytes": 2400280
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.21.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.21.0/pixi.js",
+    "sha256": "8469becea82047a67fb0af69e0c0bd8b6a4bc25ccec3e4adc427aa84f0dd24ca",
+    "bytes": 2435192
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.22.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.22.0/pixi.js",
+    "sha256": "27bcdad5c17f86a95832670a27242a250f98b093231538e3c6f66dc20ff5de49",
+    "bytes": 2467375
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.3.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.3.0/pixi.js",
+    "sha256": "b3bea88c71898fc3cde1b53e20155d2469ef9dfe120ec50fb7f97c85e2ea44fc",
+    "bytes": 1650138
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.3.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.3.1/pixi.js",
+    "sha256": "5b7d5219bd9fea2c110847dfd59e81c41e9b60e8e56c699d5c799f4fc7ad4eae",
+    "bytes": 1650431
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.3.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.3.3/pixi.js",
+    "sha256": "fb1aa2ab4cf6450d1a8510662dfd96d62dd26564a8d2fd2ee225747e642df3b9",
+    "bytes": 1650507
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.3.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.3.4/pixi.js",
+    "sha256": "6daf0332e699fd185cf75056c7b8b62c88786e29f6848205624f8eff60b4510c",
+    "bytes": 1654289
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.4.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.4.0/pixi.js",
+    "sha256": "8248d1d4ca9b81434a988e374aee74607802db1baa5f7d61d8f28df6441d9a0c",
+    "bytes": 1661668
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.4.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.4.1/pixi.js",
+    "sha256": "5c8c0bd793bee6d8f69ae5bc7b1cf496f6eac13976a1cb42ed1f5c5de314508a",
+    "bytes": 1661700
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.5.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.5.0/pixi.js",
+    "sha256": "74a3a5f8e4db5cbbd2cdf596a232df86efc907d194b232265cc39bd759527653",
+    "bytes": 1705384
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.5.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.5.1/pixi.js",
+    "sha256": "7a1abd3f0e1b5d9c8a6a90b6d5447055e683a8b39657674bfd91e03eee968a8e",
+    "bytes": 1705368
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.5.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.5.2/pixi.js",
+    "sha256": "c274589d7625c05bca13c7ba62171db39d55abd4bdea94644c0a7f0abcd5a6b6",
+    "bytes": 1705480
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.0/pixi.js",
+    "sha256": "f7e7ab85de57d14fd74a13cee2e2f03cd477382ec99c151c5d4ebee2992ef032",
+    "bytes": 1722732
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.1/pixi.js",
+    "sha256": "5740e7b0234b700157c4c2ea04c72fab9d39302ec20967ca06d3ee5bbed740ad",
+    "bytes": 1722813
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.2/pixi.js",
+    "sha256": "19d687444fcf98a4c2ebaeadf45e2e668b7195a9c5dfaa42d386894991826c51",
+    "bytes": 1721920
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.3/pixi.js",
+    "sha256": "f6ce468b157a774b9944136a7af9bc286edf668ac75f0ae0712f0437bf019a96",
+    "bytes": 1721608
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.4/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.4/pixi.js",
+    "sha256": "9d5f6b955b5cd23b9c6858252ac27a6129db607cf27af8bdf88b320923ccdf84",
+    "bytes": 1721711
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.6/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.6.6/pixi.js",
+    "sha256": "b698b7af3ed0b81dbcf2825e9ab6642005cfb2ac8aaf38952faa9435684c092f",
+    "bytes": 1726252
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.7.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.7.0/pixi.js",
+    "sha256": "18cb877510b8af0c3dd9d5d957e66c469dd091ebf8fb2ea4ba927c41b9b9384a",
+    "bytes": 1743644
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.7.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.7.1/pixi.js",
+    "sha256": "be4937f3732afeb0a989f0b974411b6cf303f01b0441e289f4b41255888e3ef1",
+    "bytes": 1743644
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.7.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.7.2/pixi.js",
+    "sha256": "3ffacd78fed78562dc42978c633bc63b43b31b7767f60a96325a076d03743be1",
+    "bytes": 1743518
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.7.3/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.7.3/pixi.js",
+    "sha256": "d4443dfcd019188e2cbdea4167042cc89a0b12e3ae39e9a9cf0fc1d2221bd20d",
+    "bytes": 1744827
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.8.0-rc.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.8.0-rc.1/pixi.js",
+    "sha256": "0fc37f6953f2bb19fea76d29e8b1620a2fb1887cef922971512fd640464301e2",
+    "bytes": 1766814
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.8.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.8.0/pixi.js",
+    "sha256": "05906277f0e6fcdbb71cbc67b12ee71bd2ede8b79b9a31965116ba6e16e580ee",
+    "bytes": 1768790
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.8.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.8.1/pixi.js",
+    "sha256": "e93139658d05808e0cceb25d297c5cc58af4ecd38575c2b80ab7784d124e1a25",
+    "bytes": 1768790
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.9.0/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.9.0/pixi.js",
+    "sha256": "91a392cefa05e35353037b7f14c471d76b0b62c4997f423127ed767607b41209",
+    "bytes": 1777731
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.9.1/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.9.1/pixi.js",
+    "sha256": "2a2586d36132a424984e073ab6567b254a9d654d346e795a0dcf4014700da393",
+    "bytes": 1779022
+  },
+  {
+    "url": "https://d157l7jdn8e5sf.cloudfront.net/v8.9.2/pixi.js",
+    "pinned": "https://d157l7jdn8e5sf.cloudfront.net/v8.9.2/pixi.js",
+    "sha256": "e451658352880e9dd575f53f9fd14db16b022175370c0413269f13c234712485",
+    "bytes": 1780430
+  },
+  {
+    "url": "https://pixijs.download/release/pixi.min.js",
+    "pinned": "https://pixijs.download/v8.23.0/pixi.min.js",
+    "sha256": "a2c8ff6d25df3c712e87c7e4a2ddd9e2e2387e2fba01ee9f26d935ed183c0a3b",
+    "bytes": 912519
+  },
+  {
+    "url": "https://pixijs.download/v4.5.4/pixi.js",
+    "pinned": "https://pixijs.download/v4.5.4/pixi.js",
+    "sha256": "0116c9d3a67a12374da45ef339042d0bfee28280b327909dd887ef1e8ba5b1ff",
+    "bytes": 1285747
+  },
+  {
+    "url": "https://pixijs.download/v4.6.2/pixi.js",
+    "pinned": "https://pixijs.download/v4.6.2/pixi.js",
+    "sha256": "041aee7dea876df44f904d5b0ad5ad3018244711dcf4e6861f268c5fba3cdeee",
+    "bytes": 1306222
+  },
+  {
+    "url": "https://pixijs.download/v4.8.3/pixi.js",
+    "pinned": "https://pixijs.download/v4.8.3/pixi.js",
+    "sha256": "d508b4ffefcc93968117a377656f34bbba53cd509124ec52fe7e8f98a5b2442d",
+    "bytes": 1356288
+  },
+  {
+    "url": "https://pixijs.download/v4.8.3/pixi.min.js",
+    "pinned": "https://pixijs.download/v4.8.3/pixi.min.js",
+    "sha256": "6e78e06f8884482c7509e46e63af2f92fd716af1e2c9cdb1b2e2b46ae9f64f26",
+    "bytes": 435802
+  },
+  {
+    "url": "https://pixijs.download/v4.8.5/pixi.js",
+    "pinned": "https://pixijs.download/v4.8.5/pixi.js",
+    "sha256": "c3654f8f1ebe8d6e0af464e4daf01a8546a8779c2826f74782c395ef797a31f3",
+    "bytes": 1357955
+  },
+  {
+    "url": "https://pixijs.download/v4.8.9/pixi.js",
+    "pinned": "https://pixijs.download/v4.8.9/pixi.js",
+    "sha256": "8877740355b737a9b71c5c3dcab72b8d496ed7370a5216bda7be5277e50d566b",
+    "bytes": 1359657
+  },
+  {
+    "url": "https://pixijs.download/v5.0.0-alpha.3/pixi.js",
+    "pinned": "https://pixijs.download/v5.0.0-alpha.3/pixi.js",
+    "sha256": "c70f7b75a427289beee277f1cf549677faec74967632ab588d1c5cae84f85b3d",
+    "bytes": 1164062
+  },
+  {
+    "url": "https://pixijs.download/v5.0.0-rc.2/pixi.js",
+    "pinned": "https://pixijs.download/v5.0.0-rc.2/pixi.js",
+    "sha256": "259ddcbe44bdb92cd7f79efc11eb9173f4c61741492dc5cd7ca2b7b0002314a9",
+    "bytes": 1275630
+  },
+  {
+    "url": "https://pixijs.download/v5.0.0-rc.3/pixi.min.js",
+    "pinned": "https://pixijs.download/v5.0.0-rc.3/pixi.min.js",
+    "sha256": "043dda33c35ab00b960b7979ff3441a9a59a823e411362ad5e6911cda93213ba",
+    "bytes": 357870
+  },
+  {
+    "url": "https://pixijs.download/v5.3.0/pixi.min.js",
+    "pinned": "https://pixijs.download/v5.3.0/pixi.min.js",
+    "sha256": "2f634ec9fe0570aa5b2db976619a963c96e07e7fcf73a06bab4fae7d2f02af53",
+    "bytes": 401290
+  },
+  {
+    "url": "https://pixijs.download/v5.3.12/pixi.js",
+    "pinned": "https://pixijs.download/v5.3.12/pixi.js",
+    "sha256": "9cf328099f50e4ceca874d875abd3065e8189133e01e5f054bf7627eb6a960e6",
+    "bytes": 1547800
+  },
+  {
+    "url": "https://pixijs.download/v5.3.3/pixi.js",
+    "pinned": "https://pixijs.download/v5.3.3/pixi.js",
+    "sha256": "1599b07cb79aee9d23fa271e281afc11ed13894f872306b821467c9c6094edb9",
+    "bytes": 1540370
+  },
+  {
+    "url": "https://pixijs.download/v5.3.6/pixi.min.js",
+    "pinned": "https://pixijs.download/v5.3.6/pixi.min.js",
+    "sha256": "35128613cb1d48704968772595f3ac34365d6e740effc79d88206162a3ebc48e",
+    "bytes": 402884
+  },
+  {
+    "url": "https://pixijs.download/v5.3.8/pixi.min.js",
+    "pinned": "https://pixijs.download/v5.3.8/pixi.min.js",
+    "sha256": "fa111c4ba4b358e1ad26cba4d2823f243a0aae27a756ff93b3657c1dea9be36d",
+    "bytes": 402902
+  },
+  {
+    "url": "https://pixijs.download/v6.0.0-rc/pixi.min.js",
+    "pinned": "https://pixijs.download/v6.0.0-rc/pixi.min.js",
+    "sha256": "a373fc6e20d5da349a9df3241b64dd35648c6f330ee98018b4071fb3a8a613c9",
+    "bytes": 415453
+  },
+  {
+    "url": "https://pixijs.download/v6.2.1/pixi.js",
+    "pinned": "https://pixijs.download/v6.2.1/pixi.js",
+    "sha256": "31d5ee85b741f83085662c360346c30206f67f0d60e94eca24c3204cd244da90",
+    "bytes": 1684692
+  },
+  {
+    "url": "https://pixijs.download/v6.2.2/pixi.js",
+    "pinned": "https://pixijs.download/v6.2.2/pixi.js",
+    "sha256": "0225c3616b7baea0bb26e3812c8bcbd86b911a38c4d66bd87a91f9e9ac9c4cf7",
+    "bytes": 1681796
+  },
+  {
+    "url": "https://pixijs.download/v6.2.2/pixi.min.js",
+    "pinned": "https://pixijs.download/v6.2.2/pixi.min.js",
+    "sha256": "9de67a0799a41775c70ee6a5ecc54536904ae5db13d10439bdcd4e68bd9a61e1",
+    "bytes": 460450
+  },
+  {
+    "url": "https://pixijs.download/v6.3.0/pixi.js",
+    "pinned": "https://pixijs.download/v6.3.0/pixi.js",
+    "sha256": "ad2680d0049d858e2c6c4ca090443ea400fac00db0e4eccff644bca4b578513f",
+    "bytes": 1652887
+  },
+  {
+    "url": "https://pixijs.download/v6.5.10/pixi.js",
+    "pinned": "https://pixijs.download/v6.5.10/pixi.js",
+    "sha256": "765d3f7b4ef2dbeda2650369a8e9d57e5a129f4aa57c1e6d108d7b2df629abef",
+    "bytes": 1615549
+  },
+  {
+    "url": "https://pixijs.download/v6.5.10/pixi.min.js",
+    "pinned": "https://pixijs.download/v6.5.10/pixi.min.js",
+    "sha256": "403f2f2ee8145fa17f60c5c89403056efe2680e5096ec2762036486914ed19c5",
+    "bytes": 460333
+  },
+  {
+    "url": "https://pixijs.download/v6.5.6/pixi.min.js",
+    "pinned": "https://pixijs.download/v6.5.6/pixi.min.js",
+    "sha256": "9a57afacc3f4ef996d25d014f7af6612a17a1a48690bb601bda3bab05d9f2478",
+    "bytes": 478075
+  },
+  {
+    "url": "https://pixijs.download/v6.5.9/pixi.js",
+    "pinned": "https://pixijs.download/v6.5.9/pixi.js",
+    "sha256": "e9bc75256c960232cb8e0c826109086dfb801e6c4a3b67ea1933a6a9febfb710",
+    "bytes": 1610314
+  },
+  {
+    "url": "https://pixijs.download/v6.5.9/pixi.min.js",
+    "pinned": "https://pixijs.download/v6.5.9/pixi.min.js",
+    "sha256": "1b5f0b098d45e707f637cae17085e2d0b08231b05e0bdef38efae827c031883a",
+    "bytes": 460302
+  },
+  {
+    "url": "https://pixijs.download/v7.0.5/pixi.js",
+    "pinned": "https://pixijs.download/v7.0.5/pixi.js",
+    "sha256": "420b6e4e87c56e0639c1fe57541c5d2a7b22c01fd0a5ef3bd0799c512cb485dc",
+    "bytes": 825736
+  },
+  {
+    "url": "https://pixijs.download/v8.0.0-beta.8/pixi.min.js",
+    "pinned": "https://pixijs.download/v8.0.0-beta.8/pixi.min.js",
+    "sha256": "92390be8cbadcab3977bfb64ef794d4ae85d2601d05347fd329e256e0e798ec8",
+    "bytes": 720607
+  }
+]

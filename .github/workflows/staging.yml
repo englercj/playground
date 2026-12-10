@@ -1,0 +1,19 @@
+name: Deploy staging candidate
+on:
+  workflow_dispatch:
+    inputs:
+      checks_run:
+        description: Successful V2 checks run on main
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release.yml
+    with:
+      target: staging
+      source_run: ${{ inputs.checks_run }}
+    secrets: inherit

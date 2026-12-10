@@ -1,0 +1,104 @@
+name: Release verified artifacts
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+      source_run:
+        required: true
+        type: string
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.target }}
+    concurrency:
+      group: playground-deploy-${{ inputs.target }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: ${{ inputs.target }}
+      SOURCE_RUN: ${{ inputs.source_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Verify source workflow and main ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          if [[ "$TARGET" = staging ]]; then
+            expected='.github/workflows/checks.yml'
+          elif [[ "$TARGET" = production ]]; then
+            expected='.github/workflows/staging.yml'
+            gh api "repos/$GITHUB_REPOSITORY/environments/production" | jq -e 'any(.protection_rules[]; .type == "required_reviewers")'
+          else
+            exit 2
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/source.json"
+          jq -e --arg path "$expected" --arg repo "$GITHUB_REPOSITORY" '.conclusion=="success" and .head_branch=="main" and .path==$path and .head_repository.full_name==$repo and (.event=="push" or .event=="workflow_dispatch")' "$RUNNER_TEMP/source.json"
+      - uses: actions/download-artifact@v4
+        with:
+          name: playground-release
+          path: release
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run }}
+      - name: Check out candidate tooling and verify every artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha=$(jq -er .commit release/manifest.json)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$TARGET" = staging ]]; then
+            test "$sha" = "$(jq -r .head_sha "$RUNNER_TEMP/source.json")"
+          fi
+          git merge-base --is-ancestor "$sha" origin/main
+          git checkout --detach "$sha"
+          npm install --global npm@11.21.3
+          npm ci --ignore-scripts
+          npm run release:verify
+      - name: Deploy verified bytes with target bindings
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_PURGE_TOKEN: ${{ secrets.CF_PURGE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CF_ZONE_ID: ${{ vars.CF_ZONE_ID }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          NEON_BRANCH_ID: ${{ vars.NEON_BRANCH_ID }}
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+          MEDIA_ORIGIN: ${{ vars.MEDIA_ORIGIN }}
+          ALTERNATE_ORIGIN: ${{ vars.ALTERNATE_ORIGIN }}
+          NEON_AUTH_BASE_URL: ${{ vars.NEON_AUTH_BASE_URL }}
+          AUTH_ISSUER: ${{ vars.AUTH_ISSUER }}
+          AUTH_JWKS_URL: ${{ vars.AUTH_JWKS_URL }}
+          AUTH_ALGORITHM: ${{ vars.AUTH_ALGORITHM }}
+          AUTH_AUDIENCE: ${{ vars.AUTH_AUDIENCE }}
+          AWS_ENDPOINT_URL_S3: ${{ vars.AWS_ENDPOINT_URL_S3 }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          SNAPSHOT_BUCKET: ${{ vars.SNAPSHOT_BUCKET }}
+          MEDIA_BUCKET: ${{ vars.MEDIA_BUCKET }}
+          APPROVED_SMOKE_SUBJECT: ${{ secrets.APPROVED_SMOKE_SUBJECT }}
+          PUBLIC_WRITES_ENABLED: ${{ vars.PUBLIC_WRITES_ENABLED }}
+          PUBLIC_ROUTING_ENABLED: ${{ vars.PUBLIC_ROUTING_ENABLED }}
+        run: node scripts/release/deploy.mjs "$TARGET"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deployment-receipt
+          path: .local/deployment.json
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: inputs.target == 'staging'
+        with:
+          name: playground-release
+          path: release/
+          if-no-files-found: error
+          retention-days: 60

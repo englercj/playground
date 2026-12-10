@@ -1,0 +1,85 @@
+import {useEffect,useRef,useState} from 'preact/hooks';
+import {Header,Missing,Modal,Menu,Meters} from './ui';
+import {api,ApiError,projectPath,signIn,signedIn,consumeReturn,type List,type Library,type Summary} from './client';
+import {Search} from 'lucide-preact';
+const title=(p:Summary)=>p.title||'Untitled playground';
+function Art({p}:{p:Summary}){
+  const hue=Array.from(p.slug).reduce((n,c)=>(n*31+c.charCodeAt(0))%360,0);
+  return <div class="art" style={{'--hue':hue} as Record<string,number>}>{p.stillUrl&&<img loading="lazy" src={p.stillUrl} alt="" onError={e=>e.currentTarget.hidden=true}/>}</div>;
+}
+export function Gallery({creator,privateList}:{creator?:string;privateList:boolean}){
+  const initial=new URLSearchParams(location.search);
+  const [query,setQuery]=useState(initial.get('q')??''),[sort,setSort]=useState(false);
+  const [params,setParams]=useState(initial.toString()),[data,setData]=useState<List|null>(null);
+  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[missing,setMissing]=useState(false);
+  const [action,setAction]=useState<{kind:string;item?:Summary}|null>(null),[notice,setNotice]=useState('');
+  const generation=useRef(0);
+  function filter(q:string,tag:string){
+    const p=new URLSearchParams();if(q.trim())p.set('q',q.trim());if(tag)p.set('tag',tag);
+    history.pushState(null,'',location.pathname+(p.size?'?'+p:''));setParams(p.toString());setQuery(q);
+  }
+  async function load(append=false){
+    const gen=++generation.current;
+    setBusy(true);setError('');
+    try{
+      const p=new URLSearchParams(params),cursor=append&&data?.nextCursor;
+      if(cursor)p.set('cursor',cursor);
+      if(privateList&&!(await signedIn())){setAction({kind:'login'});return;}
+      const endpoint=privateList?'/me/playgrounds':creator?'/creators/'+encodeURIComponent(creator)+'/playgrounds':'/playgrounds';
+      const result=await api<List>(endpoint+(p.size?'?'+p:''),'GET',undefined,privateList);
+      if(gen!==generation.current)return;
+      setData(append&&data?{...result,items:[...data.items,...result.items]}:result);
+      const resumed=consumeReturn();
+      if(resumed?.startsWith('claim:')){
+        const slug=resumed.slice(6);
+        await api(projectPath(slug)+'/claim','POST',{});
+        location.assign('/p/'+encodeURIComponent(slug));return;
+      }
+    }catch(err){if(gen===generation.current){if(err instanceof ApiError&&err.status===404)setMissing(true);else setError(String(err));}}
+    finally{if(gen===generation.current)setBusy(false);}
+  }
+  useEffect(()=>{void load();return()=>{generation.current++;};},[params]);
+  useEffect(()=>{const back=()=>{setParams(location.search.slice(1));setQuery(new URLSearchParams(location.search).get('q')??'');};addEventListener('popstate',back);return()=>removeEventListener('popstate',back);},[]);
+  useEffect(()=>{document.title=(privateList?'My playgrounds':creator?'Creator gallery':'Discover')+' · Pixi Playground';},[]);
+  async function confirm(){
+    if(!action)return;
+    try{
+      setBusy(true);setNotice('');
+      if(action.kind==='login'){await signIn('library');return;}
+      const p=action.item!,url=projectPath(p.slug);
+      if(action.kind==='claim'){
+        if(!(await signedIn())){await signIn('claim:'+p.slug);return;}
+        await api(url+'/claim','POST',{});location.assign('/p/'+encodeURIComponent(p.slug));return;
+      }
+      if(action.kind==='delete')await api(url,'DELETE');
+      else await api(url+'/visibility','PATCH',{visibility:p.visibility==='public'?'unlisted':'public'});
+      setAction(null);await load();
+    }catch(err){setNotice(String(err));}finally{setBusy(false);}
+  }
+  if(missing)return <Missing detail="This creator is unavailable."/>;
+  const list=data as Library|null,p=new URLSearchParams(params);
+  let items=data?.items??[];
+  if(privateList)items=items.filter(x=>title(x).toLocaleLowerCase().includes(query.toLocaleLowerCase())).sort((a,b)=>(sort?title(a).localeCompare(title(b)):b.updatedAt.localeCompare(a.updatedAt))||a.id.localeCompare(b.id));
+  return <><Header/><main class="page"><h1>{privateList?'My playgrounds':creator?'Playgrounds by '+(data?.creator?.displayName??'…'):'Recent playgrounds'}</h1>
+    {privateList&&list&&<Meters used={list.usage.dbBytes+list.usage.uploadBytes} count={list.usage.projects} maxBytes={list.limits.bytes} maxProjects={list.limits.projects}/>}
+    {!creator&&<form class="filters" onSubmit={e=>{e.preventDefault();if(!privateList)filter(query,p.get('tag')??'');}}>
+      <label class="search"><Search size={17}/><input type="search" aria-label="Search playgrounds" placeholder={privateList?'Filter by title':'Search playgrounds'} value={query} onInput={e=>setQuery(e.currentTarget.value)}/></label>
+      {privateList?<select aria-label="Sort playgrounds" value={sort?'title':'recent'} onChange={e=>setSort(e.currentTarget.value==='title')}><option value="recent">Last saved</option><option value="title">Title A–Z</option></select>:<><button>Search</button>
+      {[...new Set([p.get('tag'),...(data?.items??[]).flatMap(row=>row.tags??[])].filter(Boolean))].slice(0,6).map(tag=><button type="button" class="chip" aria-pressed={p.get('tag')===tag} onClick={()=>filter(p.get('q')??'',p.get('tag')===tag?'':tag!)}>{tag}</button>)}</>}
+    </form>}
+    {error&&<p role="alert">{error} <button onClick={()=>load()}>Retry</button></p>}
+    {!data&&busy&&<p role="status">Loading playgrounds…</p>}
+    {data&&!items.length&&<p>{creator?'No public playgrounds yet':privateList?'No matching playgrounds':'No playgrounds found'} {params&&<button onClick={()=>filter('','')}>Clear filters</button>}</p>}
+    <section class={privateList?'library':'gallery'}>{items.map(item=><article key={item.id} class={privateList?'library-row':'card'}>
+      <a class="project-link" href={'/p/'+encodeURIComponent(item.slug)+(privateList?'?owner=1':'')}><Art p={item}/><h2>{title(item)}</h2></a>
+      {privateList?<><span class="chip">{item.visibility}</span><time>{new Date(item.updatedAt).toLocaleDateString()}</time><Menu label={'Actions for '+title(item)} items={[
+        ['Change visibility',()=>setAction({kind:'visibility',item})],['Delete',()=>setAction({kind:'delete',item})]
+      ]}/></>:item.owner?<a class="byline" href={'/u/'+encodeURIComponent(item.owner.id)}>{item.owner.displayName}</a>:<button class="byline" onClick={()=>setAction({kind:'claim',item})}>Unclaimed</button>}
+    </article>)}</section>
+    {data&&<footer>{items.length} of {data.total} playgrounds {data.nextCursor&&<button disabled={busy} onClick={()=>load(true)}>Load more</button>}</footer>}
+  </main>
+  {action&&<Modal title={action.kind==='login'?'Sign in to My playgrounds':action.kind==='claim'?'Claim playground':action.kind==='delete'?'Delete playground?':'Change visibility'} close={()=>{setAction(null);setNotice('');}}>
+    <p>{action.kind==='claim'?'Claim “'+title(action.item!)+'” to become its owner at this link.':action.kind==='delete'?'Remove “'+title(action.item!)+'” and its shared link?':action.kind==='visibility'?'Make this playground '+(action.item?.visibility==='public'?'unlisted':'public')+'?':'Sign in with GitHub to open your library.'}</p>
+    {notice&&<p role="alert">{notice}</p>}<div class="actions"><button onClick={()=>setAction(null)}>Cancel</button><button class="primary" disabled={busy} onClick={confirm}>{action.kind==='login'?'Continue with GitHub':action.kind==='claim'?'Claim playground':action.kind==='delete'?'Delete playground':'Apply'}</button></div>
+  </Modal>}</>;
+}

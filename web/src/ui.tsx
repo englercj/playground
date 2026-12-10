@@ -1,0 +1,34 @@
+import type {ComponentChildren} from 'preact';
+import {useEffect,useId,useRef,useState} from 'preact/hooks';
+import {MoreHorizontal,X,Plus} from 'lucide-preact';
+
+export function Brand(){return <a class="brand" href="/" aria-label="Pixi Playground, Discover"><img src="/pixel-bunny.png" alt=""/><span>Pixi Playground</span></a>;}
+export function Header(){return <header class="top"><Brand/><nav><a href="/">Discover</a><a href="/me">My playgrounds</a></nav><span class="grow"/><a class="button primary" href="/new"><Plus size={16}/> New playground</a></header>;}
+export function Missing({detail='This playground is unavailable.'}:{detail?:string}){return <><Header/><main class="page missing"><img src="/pixel-bunny.png" alt="" width="70"/><h1>Playground unavailable</h1><p>{detail}</p><a href="/">Discover playgrounds</a> · <a href="/new">Start a new playground</a></main></>;}
+export function Modal({title,children,close}:{title:string;children:ComponentChildren;close:()=>void}){
+  const ref=useRef<HTMLDialogElement>(null),id=useId();
+  useEffect(()=>{const dialog=ref.current!;const origin=document.activeElement as HTMLElement;dialog.showModal();return()=>{dialog.close();origin?.focus();};},[]);
+  return <dialog ref={ref} aria-labelledby={id} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===ref.current){const b=ref.current!.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close();}}}>
+    <div class="dialog-title"><h2 id={id}>{title}</h2><button class="tool" aria-label="Close dialog" onClick={close}><X size={18}/></button></div>{children}</dialog>;
+}
+export function Menu({label,items,children}:{label:string;items:[string,()=>void][];children?:ComponentChildren}){
+  const [open,setOpen]=useState(false),anchor=useRef<HTMLButtonElement>(null),ref=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!open)return;
+    const a=anchor.current!,m=ref.current!,box=a.getBoundingClientRect();
+    m.style.left=Math.max(5,Math.min(innerWidth-m.offsetWidth-5,box.right-m.offsetWidth))+'px';
+    m.style.top=(box.bottom+m.offsetHeight+5>innerHeight?Math.max(5,box.top-m.offsetHeight-4):box.bottom+4)+'px';
+    m.querySelector('button')?.focus();
+    const outside=(e:Event)=>{if(!m.contains(e.target as Node)&&!a.contains(e.target as Node))setOpen(false);};
+    document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);
+  },[open]);
+  return <><button ref={anchor} class="tool" aria-label={label} aria-haspopup="menu" aria-expanded={open} title={label} onClick={()=>setOpen(!open)}>{children??<MoreHorizontal size={20}/>}</button>
+    {open&&<div class="popup" ref={ref} role="menu" onKeyDown={e=>{
+      if(e.key==='Escape'){setOpen(false);anchor.current?.focus();}
+      if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const btns=Array.from(ref.current!.querySelectorAll('button'));const next=(btns.indexOf(document.activeElement as HTMLButtonElement)+(e.key==='ArrowDown'?1:-1)+btns.length)%btns.length;btns[next]?.focus();}
+    }}>{items.map(([name,action])=><button role="menuitem" key={name} onClick={()=>{setOpen(false);anchor.current?.focus();action();}}>{name}</button>)}</div>}</>;
+}
+export function Meters({used,count,maxBytes=50*1024*1024,maxProjects=200}:{used:number;count:number;maxBytes?:number;maxProjects?:number}){
+  return <div class="meters"><label>Playgrounds <b>{count} / {maxProjects}</b><meter max={maxProjects} value={count}/></label>
+    <label>Storage <b>{(used/1048576).toFixed(2)} / {maxBytes/1048576} MiB</b><meter max={maxBytes} value={used}/></label></div>;
+}

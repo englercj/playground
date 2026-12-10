@@ -1,0 +1,38 @@
+import {test,expect} from '@playwright/test';
+import '../../web/browser-checks.mjs';
+
+test('Discover submits search explicitly and excludes editor resources',async({page},info)=>{
+    const resources=[];
+    page.on('request',req=>resources.push(req.url()));
+    await page.goto('/');
+    await expect(page.getByRole('link',{name:'Synthetic · other owner',exact:false}).first()).toBeVisible();
+    const search=page.getByRole('searchbox').or(page.getByPlaceholder(/search/i)).first();
+    const requests=resources.filter(url=>url.includes('/api/v2/playgrounds')).length;
+    await search.fill('Synthetic');
+    await page.waitForTimeout(450);
+    expect(resources.filter(url=>url.includes('/api/v2/playgrounds')).length).toBe(requests);
+    await search.press('Enter');
+    await expect.poll(()=>resources.some(url=>url.includes('q=Synthetic'))).toBe(true);
+    expect(resources.filter(url=>/monaco|esbuild|\.wasm|\/packs\/pixi|compiler\.worker/i.test(url))).toEqual([]);
+    await info.attach('discover',{body:await page.screenshot(),contentType:'image/png'});
+});
+
+test('two-file starter runs Pixi inside a scripts-only frame',async({page},info)=>{
+    const writes=[];
+    page.on('request',req=>{if(req.url().includes('/api/v2/') && req.method()!=='GET')writes.push(req.method());});
+    await page.goto('/new');
+    const frame=page.frameLocator('iframe[title="Sketch preview"]');
+    await expect(frame.locator('canvas').first()).toBeVisible({timeout:60000});
+    await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:navigation-to-frame').length)).toBeGreaterThan(0);
+    expect(await page.locator('iframe[title="Sketch preview"]').getAttribute('sandbox')).toBe('allow-scripts');
+    expect(writes).toEqual([]);
+    await info.attach('editor',{body:await page.screenshot(),contentType:'image/png'});
+});
+
+test('signed-out legacy share resolves the exact slug and renders the saved sketch',async({page})=>{
+    await page.goto('/index.html#/edit/SyntheticUnlistedV2');
+    await expect(page).toHaveURL(/\/p\/SyntheticUnlistedV2$/);
+    await expect(page.frameLocator('iframe[title="Sketch preview"]').locator('canvas').first()).toBeVisible({timeout:60000});
+    await page.reload();
+    await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:navigation-to-frame').length)).toBeGreaterThan(0);
+});

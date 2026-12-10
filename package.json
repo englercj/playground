@@ -1,0 +1,43 @@
+{
+  "name": "pixi-playground",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.21.3",
+  "engines": {
+    "node": ">=24.24.0 <27"
+  },
+  "workspaces": [
+    "shared",
+    "runner",
+    "web",
+    "api",
+    "migration"
+  ],
+  "scripts": {
+    "dev": "npm run build -w shared && npm run build -w runner && npm run dev -w web",
+    "build": "npm run build -w shared -w runner -w web -w api -w migration",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint edge scripts/release tests",
+    "test": "npm run test --workspaces --if-present && node --test edge/*.test.mjs",
+    "migrate": "node api/dist/migrate.js",
+    "test:browser": "playwright test",
+    "release:pack": "node scripts/release/pack.mjs",
+    "release:verify": "node scripts/release/verify.mjs"
+  },
+  "dependencies": {
+    "aws4fetch": "1.0.20"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@neon/config": "1.14.19",
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "globals": "17.7.0",
+    "neon": "9.15.3",
+    "typescript": "5.9.3",
+    "wrangler": "4.173.1"
+  }
+}
