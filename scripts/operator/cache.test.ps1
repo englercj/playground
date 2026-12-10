@@ -13,6 +13,18 @@ function op {
     if (!$failRead) { 'synthetic-pixi-test-value' }
 }
 try {
+    foreach ($providerProfile in 'neon-project','neon-staging') {
+        Sync-CachedProfile $config $providerProfile $directory
+    }
+    $projectKeys = (Read-CachedProfile $config 'neon-project' $directory).values.Keys
+    $stagingKeys = (Read-CachedProfile $config 'neon-staging' $directory).values.Keys
+    if (($projectKeys -join ',') -cne 'NEON_API_KEY' -or ($stagingKeys | Sort-Object) -join ',' -cne 'NEON_BRANCH_ID,NEON_PROJECT_ID') {
+        throw 'Project credential and staging target fields must have separate cache contracts.'
+    }
+    $probe = 'if ($env:NEON_API_KEY -ceq "synthetic-pixi-test-value" -and $env:NEON_BRANCH_ID -ceq "synthetic-pixi-test-value" -and $env:NEON_PROJECT_ID -ceq "synthetic-pixi-test-value") { exit 0 }; exit 2'
+    if ((Invoke-CachedCommand $config @('neon-project','neon-staging') $directory 'pwsh' @('-NoProfile','-Command',$probe)) -ne 0) {
+        throw 'Composed project and staging profiles did not reach child.'
+    }
     foreach ($dbProfile in 'database-staging','database-production') {
         $before = $script:vaultReads
         Sync-CachedProfile $config $dbProfile $directory
@@ -42,7 +54,7 @@ try {
 } finally {
     if (Test-Path -LiteralPath $directory) {
         Assert-PrivateOperatorPath $directory
-        foreach ($name in 'database-staging','database-production') {
+        foreach ($name in 'database-staging','database-production','neon-project','neon-staging') {
             $file = Join-Path $directory "$name.dpapi"
             if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
         }

@@ -4,7 +4,8 @@
 
 | 1Password item | Local profiles | Purpose |
 | --- | --- | --- |
-| Neon Staging | `neon-staging`, `endpoints-staging`, `storage-staging` | Staging project and branch IDs, deployment credential, Auth and Function endpoints, and staging bucket bindings. |
+| Neon Project Deployment | `neon-project` | Project-wide Neon API key in the concealed `api_key` field. Supplies `NEON_API_KEY` for authorized deployment and telemetry access. |
+| Neon Staging | `neon-staging`, `endpoints-staging`, `storage-staging` | Staging project and branch IDs, Auth and Function endpoints, and staging bucket bindings. |
 | Neon Staging | `database-staging` | Pooled runtime login `pixi_app_staging` on staging. |
 | Neon Production | `database-production` | Pooled runtime login `pixi_app_production` on production. |
 | Neon Staging | `migration-staging` | Separate direct schema-owner connection for the migration CLI, which reads `MIGRATION_DATABASE_URL`. |
@@ -15,7 +16,9 @@ Both runtime items have a concealed `runtime_database_url` field. Choose one dat
 
 The SQL roles have read/write access to application tables and sequences in `neondb.public`. Neon's default grants cover future objects created by `neondb_owner`. If migrations later run under a different owner, grant the runtime role the required privileges on that owner's current and future application objects as part of the migration setup. The runtime roles cannot create tables in `public` or administer roles. After rotating one role, update its vault field and sync that single profile.
 
-Keep the two Neon items. The runtime fields are populated. Fill the remaining Neon fields as their services are provisioned and sync only the profiles a local consumer needs. Use the connected Cloudflare account for interactive provisioning. Set public origins and IDs in deployment configuration. Put the scoped Cloudflare deploy token directly in the GitHub staging environment and the separate cache-purge token in the staging Function's secrets. Testers sign in directly with GitHub. See the [staging ownership procedure](../planning/implementation.md#verify-ownership-and-github-sign-in). The rehearsal SQL file and checksum are ordinary local files. See the [verified dump and importer inputs](../planning/migration.md#local-rehearsal-input). Cache status measures local availability only.
+The project deployment key can operate across branches. Bind the intended project and branch IDs explicitly for each deployment or telemetry query. For staging, sync `neon-project` and `neon-staging` under the operator Windows account. An older cached `neon-staging` profile needs a fresh sync because its field set changed. The database profiles keep their existing field contracts.
+
+Fill the remaining branch fields as their services are provisioned and sync the profiles a local consumer needs. Use the connected Cloudflare account for interactive provisioning. Set public origins and IDs in deployment configuration. Put the scoped Cloudflare deploy token directly in the GitHub staging environment and the separate cache-purge token in the staging Function's secrets. Testers sign in directly with GitHub. See the [staging ownership procedure](../planning/implementation.md#verify-ownership-and-github-sign-in). The rehearsal SQL file and checksum are ordinary local files. See the [verified dump and importer inputs](../planning/migration.md#local-rehearsal-input). Cache status measures local availability only.
 
 ```powershell
 $ops = 'C:/Users/engle/source/repos/playground/scripts/operator-secrets.ps1'

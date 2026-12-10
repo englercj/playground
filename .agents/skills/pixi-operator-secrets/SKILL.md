@@ -12,6 +12,6 @@ Use PowerShell 7.3+ and the [operator script](../../../scripts/operator-secrets.
 
 Choose one runtime profile per process: `database-staging` or `database-production`. Both set `RUNTIME_DATABASE_URL` and its `DATABASE_URL` alias from the selected branch. Use a separate migration profile for DDL.
 
-The vault profiles use only `Neon Staging` and `Neon Production`. Interactive Cloudflare provisioning uses the connected account. Hosted releases use GitHub environment secrets.
+The `neon-project` profile reads the project-wide `NEON_API_KEY` from `Neon Project Deployment/api_key`. Combine it with `neon-staging` when the tool needs the staging project and branch IDs. Sync both profiles after this profile split. The `Neon Staging` and `Neon Production` items hold their branch credentials. Interactive Cloudflare provisioning uses the connected account. Hosted releases use GitHub environment secrets.
 
 See the [operations guide](../../../docs/operations/operator-secrets.md) for the profile map and commands.

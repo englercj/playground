@@ -12,7 +12,7 @@ Run in a quiet staging window. The provider probes bracket the exact-slug reads 
 $env:AWS_REGION = 'us-east-2'
 $sha = git rev-parse HEAD
 $receipt = Join-Path $env:LOCALAPPDATA "PixiPlayground/acceptance/staging-$sha-$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')).json"
-& ./scripts/operator-secrets.ps1 -Action Run -Profile @('database-staging','neon-staging','storage-staging') -Command node -ArgumentList @('api/acceptance/staging.mjs',$sha,$receipt)
+& ./scripts/operator-secrets.ps1 -Action Run -Profile @('database-staging','neon-project','neon-staging','storage-staging') -Command node -ArgumentList @('api/acceptance/staging.mjs',$sha,$receipt)
 ```
 
 The CLI uses the installed Playwright Chromium build. Install it with `npx playwright install chromium` if necessary. The tester has ten minutes for the attended sign-in.
