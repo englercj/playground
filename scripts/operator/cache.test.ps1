@@ -1,0 +1,51 @@
+#requires -Version 7.3
+# Uses synthetic values and a temporary cache. No vault access.
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/cache.ps1"
+$config = Get-Content -Raw "$PSScriptRoot/../../config/operator-secrets.json" | ConvertFrom-Json -AsHashtable
+$directory = Join-Path ([IO.Path]::GetTempPath()) ('pixi-cache-test-' + [guid]::NewGuid().ToString('N'))
+$failRead = $false
+$script:vaultReads = 0
+function op {
+    $script:vaultReads++
+    $global:LASTEXITCODE = [int]$failRead
+    if (!$failRead) { 'synthetic-pixi-test-value' }
+}
+try {
+    foreach ($dbProfile in 'database-staging','database-production') {
+        $before = $script:vaultReads
+        Sync-CachedProfile $config $dbProfile $directory
+        $values = (Read-CachedProfile $config $dbProfile $directory).values
+        if ($script:vaultReads -ne $before + 1 -or $values.RUNTIME_DATABASE_URL -cne $values.DATABASE_URL) { throw 'Database alias mismatch or duplicate vault read.' }
+    }
+    $rejected = $false
+    try { $null = Invoke-CachedCommand $config @('database-staging','database-production') $directory 'pwsh' @('-NoProfile','-Command','exit 0') }
+    catch { $rejected = $_.Exception.Message -like 'Selected profiles both supply*' }
+    if (!$rejected) { throw 'Mixed staging/production profiles accepted.' }
+    $file = Join-Path $directory 'database-staging.dpapi'
+    $hash = (Get-FileHash -LiteralPath $file).Hash
+    if ([Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($file)).Contains('synthetic-pixi-test-value')) { throw 'Plaintext in snapshot.' }
+    $previous = [Environment]::GetEnvironmentVariable('RUNTIME_DATABASE_URL')
+    $check = 'if ($env:RUNTIME_DATABASE_URL -ceq "synthetic-pixi-test-value") { exit 17 }; exit 3'
+    if ((Invoke-CachedCommand $config @('database-staging') $directory 'pwsh' @('-NoProfile','-Command',$check)) -ne 17) { throw 'Child injection or exit propagation failed.' }
+    if ([Environment]::GetEnvironmentVariable('RUNTIME_DATABASE_URL') -cne $previous) { throw 'Parent environment changed.' }
+    $failRead = $true
+    $failed = $false
+    try { Sync-CachedProfile $config 'database-staging' $directory } catch { $failed = $true }
+    if (!$failed -or (Get-FileHash -LiteralPath $file).Hash -cne $hash) { throw 'Failed refresh lost the old cache.' }
+    $config.profiles['database-staging'].item = 'Different item'
+    $failed = $false
+    try { $null = Read-CachedProfile $config 'database-staging' $directory } catch { $failed = $true }
+    if (!$failed) { throw 'Changed contract accepted.' }
+    Write-Output 'DPAPI, ACL, cache-only child, exit code, failed refresh and contract checks passed.'
+} finally {
+    if (Test-Path -LiteralPath $directory) {
+        Assert-PrivateOperatorPath $directory
+        foreach ($name in 'database-staging','database-production') {
+            $file = Join-Path $directory "$name.dpapi"
+            if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+        }
+        [IO.Directory]::Delete($directory)
+    }
+}

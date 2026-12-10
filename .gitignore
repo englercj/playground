@@ -19,11 +19,6 @@ npm-debug.log
 *~
 \#*#
 
-# Elastic Beanstalk Files
-.elasticbeanstalk/*
-!.elasticbeanstalk/*.cfg.yml
-!.elasticbeanstalk/*.global.yml
-
 # project ignores
 !.gitkeep
 *__temp
@@ -33,5 +28,8 @@ npm-debug.log
 .commit
 .records
 server.env
+.env
+.env.*
+!.env.example
 node_modules/
 dist/
