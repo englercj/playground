@@ -12,6 +12,28 @@ import {jwtVerifier} from '../dist/auth.js';
 import {dbBytes} from '../dist/accounting.js';
 import {stillBytes,readBounded,uploadedType} from '../dist/media.js';
 import {starterDocument} from '@pixi-playground/shared';
+import {functionEvidence} from '../acceptance/provider.mjs';
+
+test('delivery evidence brackets provider clocks and detects additional invocations',()=>{
+  const entries=[
+    ['1000000000000000000','invoke begin'],
+    ['1000000000000000001','{"requestId":"before-control"}'],
+    ['1000000000000000002','invoke end'],
+    ['1000000000000000007','invoke begin'],
+    ['1000000000000000008','{"requestId":"after-control"}'],
+    ['1000000000000000009','invoke end']
+  ];
+  const evidence=functionEvidence(entries,'before-control','after-control');
+  assert.equal(evidence.status,'pass');
+  assert.equal(evidence.loggedApiRequests,0);
+  assert.deepEqual(evidence.controlBoundaryRecords,{begins:1,ends:1});
+  const extra=[...entries,['1000000000000000003','invoke begin'],
+    ['1000000000000000004','{"requestId":"unexpected"}'],['1000000000000000005','invoke end']];
+  assert.equal(functionEvidence(extra,'before-control','after-control').status,'fail');
+  assert.equal(functionEvidence(extra,'before-control','after-control').loggedApiRequests,1);
+  assert.equal(functionEvidence(entries.filter(([,line])=>line!=='invoke end'),'before-control','after-control').status,'fail');
+  assert.throws(()=>functionEvidence(entries,'missing-control','after-control'),/timestamps unavailable/);
+});
 
 test('logical database size charges duplicate UTF-8 text once plus paths and metadata',()=>{
   const doc=starterDocument(),text='é😀';

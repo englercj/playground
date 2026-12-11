@@ -30,6 +30,8 @@ The job uses `NEON_API_KEY` and `CLOUDFLARE_API_TOKEN` from the GitHub environme
 
 Configure the environment variables `NEON_PROJECT_ID`, `NEON_BRANCH_ID`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ZONE_ID`, `APP_ORIGIN`, `MEDIA_ORIGIN`, `ALTERNATE_ORIGIN`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `SNAPSHOT_BUCKET`, `MEDIA_BUCKET`, `NEON_AUTH_BASE_URL`, `AUTH_ISSUER`, `AUTH_JWKS_URL`, `AUTH_ALGORITHM` and the issuer's `AUTH_AUDIENCE` if issued. The deployment verifies DB endpoint membership, TLS, app origin and storage endpoint against the live target. Branch-scoped storage credentials and a project-scoped Neon deployment key grant different capabilities. Restrict GitHub staging to `main`. The staging deploy and purge credentials created December 10 expire January 9, 2027 at 23:59:59 UTC.
 
+The staging GitHub OAuth app's exact redirect URI is `https://ep-broad-wildflower-bderrqs9.neonauth.c-8.us-east-2.aws.neon.tech/neondb/auth/callback/github`. Keep wildcard matching disabled. The registered URL must include `/callback/github` after the Auth base path. This callback completed the attended staging save on December 11, 2026.
+
 ## Acceptance
 
 Run the [attended harness](../../api/acceptance/README.md) once for a deployed candidate. Its positive controls establish that the Function-log and SQL observers can detect a real API read. Retain the signed-out MISS/HIT results, ETags, origin reads, SQL counters, ownership denials, attachment reads, save replacement, visibility transitions and cleanup outcomes. Watch for quota, capacity, cold start and origin errors. Compare the resulting host receipts with the candidate SHA.
