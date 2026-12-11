@@ -185,7 +185,7 @@ export async function runStagingChecks(page,{commit,receipt,pool}) {
     const textureSave=await api('PUT',route,{document:textured});
     assert.equal(textureSave.data?.published,true);
     await anonymous.goto(staging.app+'/p/'+slug);
-    const textureBody=anonymous.frameLocator('iframe[title="Sketch preview"]').locator('body[data-acceptance-texture="2x2"]');
+    const textureBody=anonymous.frameLocator('iframe[title="Playground preview"]').locator('body[data-acceptance-texture="2x2"]');
     await textureBody.waitFor({state:'attached',timeout:90000});
     const browserTexture=await textureBody.evaluate(async(_body,url)=>{
       const resource=await fetch(url,{credentials:'omit'}),blob=await resource.blob(),bitmap=await createImageBitmap(blob);

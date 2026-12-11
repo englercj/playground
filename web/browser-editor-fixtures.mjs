@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 import {starterDocument} from '@pixi-playground/shared';
 
 for(const mode of ['module','classic']){
-  test('select and reopen pinned Pixi releases in a '+mode+' sketch',async({page},info)=>{
+  test('select and reopen pinned Pixi releases in a '+mode+' playground',async({page},info)=>{
     const doc=starterDocument();
     doc.mode=mode;
     if(mode==='classic')doc.runtime={kind:'classic',selector:'original',url:null};
@@ -87,7 +87,7 @@ test('a saved nested file link places the real cursor on its line and reuses the
   if(info.project.use.hasTouch){
     await page.getByRole('button',{name:'Close dialog'}).tap();
     const pane=page.locator('section.preview');
-    const frame=pane.locator('iframe[title="Sketch preview"]');
+    const frame=pane.locator('iframe[title="Playground preview"]');
     await expect(pane).toBeHidden();
     await expect(pane).toHaveJSProperty('inert',true);
     await expect(frame).toBeAttached();
@@ -96,7 +96,7 @@ test('a saved nested file link places the real cursor on its line and reuses the
     await expect(pane).toBeVisible();
     await expect(pane).toHaveJSProperty('inert',false);
     expect(await frame.evaluate((node,original)=>node===original,initial)).toBe(true);
-    await expect(page.frameLocator('iframe[title="Sketch preview"]').locator('canvas')).toBeVisible();
+    await expect(page.frameLocator('iframe[title="Playground preview"]').locator('canvas')).toBeVisible();
     await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:navigation-to-frame').length)).toBe(1);
   }
   await page.goto('about:blank');await page.goto('/p/SourceLink');

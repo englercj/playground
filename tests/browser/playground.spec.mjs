@@ -10,11 +10,10 @@ test('policy pages and GitHub sign-in are connected from the footer',async({page
         await expect(page.getByRole('heading',{name:heading,level:1})).toBeVisible();
         expect(await page.locator('html').evaluate(root=>root.scrollWidth<=root.clientWidth)).toBe(true);
     }
-    await page.getByRole('link',{name:'get in touch'}).click();
-    await expect(page).toHaveURL(/\/terms#contact$/);
     await expect(page.getByRole('link',{name:'info@pixiplayground.com'})).toHaveAttribute('href','mailto:info@pixiplayground.com');
     await page.goto('/contact');
     await expect(page).toHaveURL(/\/terms#contact$/);
+    await expect(page.getByRole('link',{name:'info@pixiplayground.com'})).toHaveAttribute('href','mailto:info@pixiplayground.com');
     for(const path of ['/me','/new']){
         await page.goto(path);
         if(path==='/new')await page.getByRole('button',{name:'Save',exact:true}).click();
@@ -32,6 +31,8 @@ test('signed-out report prepares an email with the clean playground link and sel
     await page.getByRole('button',{name:'Playground actions'}).click();
     await page.getByRole('menuitem',{name:'Report playground'}).click();
     const report=page.getByRole('dialog',{name:'Report playground'});
+    await expect(report.getByText(/Reports are sent by email/)).toBeVisible();
+    await expect(report.getByText(/info@pixiplayground\.com/)).toBeVisible();
     const expected=new URL('/p/SyntheticUnlistedV2',page.url()).href;
     await report.getByLabel('Reason for report').selectOption('Copyright infringement');
     const draft=new URL(await report.getByRole('link',{name:'Open email draft'}).getAttribute('href'));
@@ -60,18 +61,18 @@ test('two-file starter runs Pixi inside a scripts-only frame',async({page},info)
     const writes=[];
     page.on('request',req=>{if(req.url().includes('/api/v2/') && req.method()!=='GET')writes.push(req.method());});
     await page.goto('/new');
-    const frame=page.frameLocator('iframe[title="Sketch preview"]');
+    const frame=page.frameLocator('iframe[title="Playground preview"]');
     await expect(frame.locator('canvas').first()).toBeVisible({timeout:60000});
     await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:navigation-to-frame').length)).toBeGreaterThan(0);
-    expect(await page.locator('iframe[title="Sketch preview"]').getAttribute('sandbox')).toBe('allow-scripts');
+    expect(await page.locator('iframe[title="Playground preview"]').getAttribute('sandbox')).toBe('allow-scripts');
     expect(writes).toEqual([]);
     await info.attach('editor',{body:await page.screenshot(),contentType:'image/png'});
 });
 
-test('signed-out legacy share resolves the exact slug and renders the saved sketch',async({page})=>{
+test('signed-out legacy share resolves the exact slug and renders the saved playground',async({page})=>{
     await page.goto('/index.html#/edit/SyntheticUnlistedV2');
     await expect(page).toHaveURL(/\/p\/SyntheticUnlistedV2$/);
-    await expect(page.frameLocator('iframe[title="Sketch preview"]').locator('canvas').first()).toBeVisible({timeout:60000});
+    await expect(page.frameLocator('iframe[title="Playground preview"]').locator('canvas').first()).toBeVisible({timeout:60000});
     await page.reload();
     await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:navigation-to-frame').length)).toBeGreaterThan(0);
 });

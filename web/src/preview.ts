@@ -101,7 +101,7 @@ export class Preview {
     this.release();
     this.map=map?new TraceMap(map):undefined;
     this.events.reset();this.events.state('Starting preview…');
-    const frame=document.createElement('iframe');frame.title='Sketch preview';
+    const frame=document.createElement('iframe');frame.title='Playground preview';
     frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('credentialless','');
     frame.referrerPolicy='no-referrer';frame.src='/preview.html';
     const id=crypto.randomUUID();this.id=id;

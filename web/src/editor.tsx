@@ -17,7 +17,8 @@ function ReportPlayground({url}:{url:string}){
     const body='Playground URL: '+url+'\r\nReason: '+reason+'\r\nDetails: ';
     return <>
         <label>Reason for report<select value={reason} onChange={e=>setReason(e.currentTarget.value)}>{reasons.map(value=><option key={value}>{value}</option>)}</select></label>
-        <p>Your email draft will include the sketch link. Add a brief description before sending.</p>
+        <p>Reports are sent by email. Open a draft with the playground link and your selected reason, then add a brief description and send it.</p>
+        <p>If your email app doesn’t open, write to {contactEmail} and include the playground link.</p>
         <a class="button primary" href={'mailto:'+contactEmail+'?subject=Pixi%20Playground%20report&body='+encodeURIComponent(body)}>Open email draft</a>
     </>;
 }
@@ -272,7 +273,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       ...(owner?[['Delete playground',()=>show('Delete'),Trash2,'danger'] as MenuItem]:[])
     ]}/>
     </header>
-    {!slug&&<p class="fork-notice">Saving shares your sketch and permits <a href="/terms#forks" target="_blank" rel="noopener">credited forks within Pixi Playground</a>.</p>}
+    {!slug&&<p class="fork-notice">Saving shares your playground and permits <a href="/terms#forks" target="_blank" rel="noopener">credited forks within Pixi Playground</a>.</p>}
     <div class="mobile-tabs">{['Preview','Code','Files'].map(t=><button aria-pressed={t===tab} onClick={()=>chooseTab(t)}>{t}</button>)}</div>
     {loadError&&<p role="alert">{loadError} <button onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
     {error&&!panel&&<div class="notice" role="alert">{error}<button class="tool" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></button></div>}
@@ -338,7 +339,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       {panel==='Delete'&&<><p>Remove “{draft?.title}” and its shared link?</p><div class="actions"><button onClick={close}>Cancel</button><button class="destructive" onClick={async()=>{try{const res=await api<Mutation>(projectPath(slug!),'DELETE');sessionStorage.setItem('pixi.publicationNotice',publicationNotice(res));await saveDraft(key(),null);leaving.current=true;location.assign('/me');}catch(e){fail(e);}}}>Delete playground</button></div></>}
       {panel==='Share'&&<>{slug&&published?<><p>{saved?.visibility==='unlisted'?'Unlisted · Anyone with the link':'Public playground'}</p><ShareLink title="Copy playground link" url={shareURL}/>
       <ShareLink title="Copy link to file and line" url={lineURL} disabled={!canShareLine}/>
-      <p>See the <a href="/terms#forks" target="_blank" rel="noopener">fork permissions</a> for shared and legacy sketches.</p>
+      <p>See the <a href="/terms#forks" target="_blank" rel="noopener">fork permissions</a> for shared and legacy playgrounds.</p>
       {!canShareLine&&<p>{active?'Save or fork this file to share its location.':'Open a file to share its location.'}</p>}</>:<><p>{slug?'The shared snapshot is unavailable.':'Save to create a shared link.'}</p><button onClick={()=>mutate('Save')}>Save playground</button></>}</>}
       {panel==='Project details'&&draft&&doc&&<><label>Visibility<select disabled={!!slug&&!owner||titleBusy} value={draft.visibility} onChange={e=>metadata('visibility',e.currentTarget.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option></select></label>
         <label>Description<textarea value={draft.description} onInput={e=>change({description:e.currentTarget.value})}/></label><label>Tags<input value={draft.tags.join(', ')} onChange={e=>change({tags:e.currentTarget.value.split(',').map(t=>t.trim()).filter(Boolean)})}/></label>

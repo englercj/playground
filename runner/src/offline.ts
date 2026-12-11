@@ -8,7 +8,7 @@ if(parent!==window && location.hash==='#offline-host'){
     if(event.data?.type!=='offline-run'||typeof event.data.id!=='string'||
        !/^[a-f0-9-]{36}$/.test(event.data.id)||event.ports.length!==1)return;
     const frame=document.createElement('iframe');
-    frame.title='Offline sketch';
+    frame.title='Offline playground';
     frame.setAttribute('sandbox','allow-scripts');
     frame.style.cssText='width:100%;height:100%;border:0;display:block';
     frame.srcdoc=OFFLINE_DOCUMENT;

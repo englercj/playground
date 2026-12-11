@@ -53,7 +53,7 @@ test('missing objects never populate a positive cache entry',async()=>{
     const {send,store}=setup(()=>new Response(null,{status:404}));
     assert.equal((await send(app+'/api/v2/playgrounds/Gone')).status,404);assert.equal(store.size,0);
 });
-test('only preview admits sketch execution, with opaque sandbox',async()=>{
+test('only preview admits playground execution, with opaque sandbox',async()=>{
     const {send}=setup();
     const preview=await send(app+'/preview.html'), shell=await send(app+'/p/AbC');
     assert.match(preview.headers.get('content-security-policy'),/sandbox allow-scripts/);

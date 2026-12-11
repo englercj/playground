@@ -2,7 +2,7 @@
 
 **Neon selected for v2 · December 7, 2026 · visual direction accepted, editor refinements in review**
 
-Open a link, see a Pixi scene, change a line, see what happens. That short loop is the part of v1 to keep. V2 adds a project behind the canvas so a sketch can grow into several files and belong to the person who saves it. Visitors can still experiment before creating an account.
+Open a link, see a Pixi scene, change a line, see what happens. That short loop is the part of v1 to keep. V2 adds a project behind the canvas so a playground can grow into several files and belong to the person who saves it. Visitors can still experiment before creating an account.
 
 | Review first | What to look for |
 | --- | --- |
@@ -21,11 +21,11 @@ Open a link, see a Pixi scene, change a line, see what happens. That short loop 
 
 | Journey | Launch behavior | Acceptance example |
 | --- | --- | --- |
-| Try a sketch | Both new and shared projects start their preview automatically. Typing updates the preview. Preview FPS and its recent graph sit above the canvas. An expandable console links errors to source. Guest source files and settings use best-effort browser storage. Uploads prompts guests to sign in. | Create a second source file without signing in, run it and edit it locally. |
+| Try a playground | Both new and shared projects start their preview automatically. Typing updates the preview. Preview FPS and its recent graph sit above the canvas. An expandable console links errors to source. Guest source files and settings use best-effort browser storage. Uploads prompts guests to sign in. | Create a second source file without signing in, run it and edit it locally. |
 | Build a small app | A Pixi-only launch catalog with one pinned modern runtime, JS/TS files, JSON, CSS, relative imports, browser-compatible npm or external URL dependencies, managed assets and available Monaco declarations. | Import a helper and uploaded texture, navigate to its definition, reopen the saved link and see the same scene. |
 | Own and share | New projects default to Public. Visibility is editable in settings before and after Save. Sign in with GitHub to save. An owner can update, change listing status or delete. Public and unlisted links both open without signing in. Share can link directly to a saved file and line. | A second account edits a local copy, forks it and shares a new URL. Both projects show the permitted lineage. |
 | Manage an account | My playgrounds filters and sorts its summaries in the browser and always shows the owned playground count and combined project-data and upload storage against the launch limits of 200 playgrounds and 50 MiB total per account. | A creator with spare slots sees the actual byte limit when a texture would take their account over budget. |
-| Discover work | Homepage shows recent public projects, titles, stills and bylines. Submitting a search, selecting a tag or paging requests listed projects using simple SQL. My playgrounds filters locally while typing. | A new public sketch appears once saved. An unlisted sketch opens by link and never appears in discovery. |
+| Discover work | Homepage shows recent public projects, titles, stills and bylines. Submitting a search, selecting a tag or paging requests listed projects using simple SQL. My playgrounds filters locally while typing. | A new public playground appears once saved. An unlisted playground opens by link and never appears in discovery. |
 | Return to an old demo | Redirect old `/#/edit/<slug>` links on both hostnames to the canonical `/p/<slug>` editor. Retain source, visibility, settings and dependency information. Any signed-in user can claim an active ownerless import from its Unclaimed byline. | Open a v1 bookmark, verify its new address and content, then claim it. Reopening the bookmark still reaches that project. |
 
 ## Architecture in brief
@@ -38,7 +38,7 @@ The two local checkouts resolved to `fda63c9` during planning. The reference bra
 
 ## Delivery order and exit criteria
 
-1. **Prototype and verify provider usage.** Start from the [measured archive and traffic](production-sizing.md). On the staging branch prove a two-file Pixi sketch, cross-origin texture upload, matching completions, cold open and successful Save. Compare actual Neon meters with the free-tier budgets.
+1. **Prototype and verify provider usage.** Start from the [measured archive and traffic](production-sizing.md). On the staging branch prove a two-file Pixi playground, cross-origin texture upload, matching completions, cold open and successful Save. Compare actual Neon meters with the free-tier budgets.
 2. **Ship a vertical slice to staging.** New → edit → sign in → save → anonymous reopen. Pass cross-account authorization, interrupted publication, sandbox isolation and local draft tests. Deliver independent preview startup and incremental builds, instrument both [phone timings](launch-scope.md#first-implementation-slice) for the USB Pixel check at final staging acceptance.
 3. **Complete the community flows.** Ship forks, lineage, shared links, library, gallery/search and managed assets. Pass keyboard and narrow-screen reviews against the mockups. A missing still must never block saving.
 4. **Rehearse the archive.** Time a full import and snapshot publication from a frozen dump, reconcile every row, exercise legacy links and claim races, and perform a timed rollback rehearsal. Collect exceptions with reasons and owner disposition.

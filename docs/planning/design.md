@@ -39,7 +39,7 @@ Open directly into a version-matched starter. The new and shared mockups use the
 
 ## Shared editor
 
-![Desktop editor with a file tree, two code tabs and an orbital sketch on the right](mockups/editor.png)
+![Desktop editor with a file tree, two code tabs and an orbit animation on the right](mockups/editor.png)
 
 Start with an approximately even split. The left side includes a collapsible 176–208 px tree, tab strip and code. The right side reserves its full drawing area for output, with run state, canvas size and expand above. The divider supports dragging, arrow keys and reset. The collapsed console spans the bottom, and errors reveal a count and a link to the relevant file/line. File switching remains available during a build. The preview toolbar owns Refresh and Fullscreen. Refresh rebuilds the current draft and resets the scene. Fullscreen expands the preview and keeps an exit control available.
 
@@ -77,7 +77,7 @@ Open an owned project from My playgrounds and select its title. The input takes 
 | Row | Where it comes from | What the author can do |
 | --- | --- | --- |
 | Run started / stopped, build diagnostic | Editor and build worker | Identify the run, or jump to the file, line and column for a build error. |
-| Log, info, debug, warning or error | The sketch's console calls and its dependencies | Inspect bounded object previews, filter by severity or message text, and read the repetition count on collapsed rows. |
+| Log, info, debug, warning or error | The playground's console calls and its dependencies | Inspect bounded object previews, filter by severity or message text, and read the repetition count on collapsed rows. |
 | Exception or rejected promise | Preview frame | Expand a trimmed stack and select a source-mapped project frame. Show an external filename as plain text when source is unavailable. |
 | Missing script, texture or asset | Loader or runner | See the resource name and reason; select the related project file when known. |
 

@@ -1,6 +1,6 @@
 # Pixi Playground
 
-Pixi Playground runs editable JavaScript and TypeScript sketches in a browser sandbox. Guests can edit a two-file Pixi starter locally. GitHub sign-in enables Save, Fork, Claim and uploads. Shared links and the first Discover page read published JSON through Cloudflare.
+Pixi Playground runs editable JavaScript and TypeScript playgrounds in a browser sandbox. Guests can edit a two-file Pixi starter locally. GitHub sign-in enables Save, Fork, Claim and uploads. Shared links and the first Discover page read published JSON through Cloudflare.
 
 ## Run locally
 

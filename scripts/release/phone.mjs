@@ -60,7 +60,7 @@ try {
         await editPage.getByRole('button',{name:'Preview',exact:true}).click();
         await waitFrame(editPage,'edit',i+1);
         const entry=await editPage.evaluate(()=>{const last=performance.getEntriesByName('pixi:edit-to-frame').at(-1);return {ms:last.duration,generation:last.detail.generation};});
-        const image=PNG.sync.read(await editPage.frameLocator('iframe[title="Sketch preview"]').locator('canvas').first().screenshot());
+        const image=PNG.sync.read(await editPage.frameLocator('iframe[title="Playground preview"]').locator('canvas').first().screenshot());
         const rgb=[0,2,4].map(n=>parseInt(color.slice(n,n+2),16));
         let matching=0;
         for(let j=0;j<image.data.length;j+=4)if(rgb.every((v,k)=>Math.abs(image.data[j+k]-v)<25))matching++;

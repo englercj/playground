@@ -1,6 +1,6 @@
 # Implementing Pixi Playground v2
 
-Use this guide to build v2 from the consolidated planning baseline on local `main` and deliver a staging-tested release candidate for the owner's cutover. The first deliverable is a working two-file sketch that a guest can edit, an owner can save, and another browser can reopen through the CDN. Build outward from that path. The [launch scope](launch-scope.md) records settled decisions, the [architecture](architecture.md) defines data and API contracts, and the [design](design.md) and [editor interactions](editor-interactions.md) define what the user sees.
+Use this guide to build v2 from the consolidated planning baseline on local `main` and deliver a staging-tested release candidate for the owner's cutover. The first deliverable is a working two-file playground that a guest can edit, an owner can save, and another browser can reopen through the CDN. Build outward from that path. The [launch scope](launch-scope.md) records settled decisions, the [architecture](architecture.md) defines data and API contracts, and the [design](design.md) and [editor interactions](editor-interactions.md) define what the user sees.
 
 ## Start in the right checkout
 
@@ -60,7 +60,7 @@ Use two synthetic users with the local test issuer for deterministic two-user AP
 
 ## 3. Complete the editor on desktop and phone
 
-- Implement the Files, Code and Preview layouts against the mockups. Cover file/folder creation, inline rename, confirmed deletion, entry selection, tabs, keyboard focus and the touch editing fallback. Use the bunny master and Lucide controls. Wire Refresh, Fullscreen, Live, the rendered FPS graph and the bounded console with source-linked errors. Check that switching phone tabs preserves the running sketch and editing state.
+- Implement the Files, Code and Preview layouts against the mockups. Cover file/folder creation, inline rename, confirmed deletion, entry selection, tabs, keyboard focus and the touch editing fallback. Use the bunny master and Lucide controls. Wire Refresh, Fullscreen, Live, the rendered FPS graph and the bounded console with source-linked errors. Check that switching phone tabs preserves the running playground and editing state.
 - Ship one pinned modern Pixi preset with matching declarations. Implement exact-version npm, external ES modules and ordered classic scripts. Preserve the legacy loader. Test package failure, cancellation and reopening a saved pin. Exercise future catalog additions with a test fixture. [Catalog contribution and compatibility checks](catalog.md)
 - Implement canonical Share and **Copy link to file and line**. Open a nested saved path at its one-based line on desktop and in Code on mobile. Both links fetch the same snapshot. Verify fallback for renamed or removed files and distinguish saved locations from unsaved changes. Finish the owner Uploads manager and account meters using the same accounting rules as the API. Treat JSON as an ordinary upload.
 
@@ -95,7 +95,7 @@ Implement Pixi Playground v2 from scratch in C:\Users\engle\source\repos\playgro
 
 Work and commit directly on main by default. Use temporary branches or worktrees when useful for parallel work. Merge each one into main, run the relevant checks on the integrated commit, remove the temporary worktree and delete its merged branch. A milestone is complete when its implementation and fixes are on main, its acceptance checks pass and its temporary worktrees and branches are cleaned up. Deploy and identify the staging candidate by its integrated main commit.
 
-Prove the first end-to-end slice on https://staging.pixiplayground.com early. A guest edits a two-file Pixi sketch and sees it run, signs in with GitHub, saves it, and opens its shared link in a fresh signed-out browser. Verify that a cold snapshot read uses neither Neon Functions nor SQL, a repeat read hits the CDN, and saving again serves the updated snapshot. Build preview timing instrumentation in this slice. Continue through the remaining milestones.
+Prove the first end-to-end slice on https://staging.pixiplayground.com early. A guest edits a two-file Pixi playground and sees it run, signs in with GitHub, saves it, and opens its shared link in a fresh signed-out browser. Verify that a cold snapshot read uses neither Neon Functions nor SQL, a repeat read hits the CDN, and saving again serves the updated snapshot. Build preview timing instrumentation in this slice. Continue through the remaining milestones.
 
 You may provision staging Neon services, the Free Cloudflare Worker and staging hostnames, the GitHub staging environment and its scoped deployment bindings. Follow docs/operations/operator-secrets.md for the branch credentials, project-wide deployment credential and local encrypted cache. Use synthetic data on hosted staging. Test ownership with one attended GitHub sign-in and a fixture owned by a different app user. Ask me for specific account-holder actions when needed, and for my USB-connected Pixel 10 Pro XL at final device acceptance. Continue independent work while waiting.
 

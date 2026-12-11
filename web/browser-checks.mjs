@@ -68,7 +68,7 @@ test('a warm guest can edit and draw in fresh frames while disconnected',async({
       await source(page,helper.replace(/0x[0-9a-f]{6}/,color));
       await preview(page);
       await expect.poll(()=>timing(page,'edit')).toHaveLength(index+1);
-      await expect(page.frameLocator('iframe[title="Offline runner host"]').frameLocator('iframe[title="Offline sketch"]').locator('canvas')).toBeVisible();
+      await expect(page.frameLocator('iframe[title="Offline runner host"]').frameLocator('iframe[title="Offline playground"]').locator('canvas')).toBeVisible();
       await openFile(page,'src/orbit.ts');
     }
   }finally{await context.setOffline(false);}
@@ -81,7 +81,7 @@ test('editing an imported helper keeps a failed build recoverable and records th
   await preview(page);
   await expect.poll(()=>timing(page,'edit')).toHaveLength(1);
   const first=(await timing(page,'edit'))[0];expect(first.ms).toBeGreaterThanOrEqual(300);
-  const sandbox=page.frameLocator('iframe[title="Sketch preview"]');
+  const sandbox=page.frameLocator('iframe[title="Playground preview"]');
   await expect(sandbox.locator('canvas')).toBeVisible();
   await openFile(page,'src/orbit.ts');await source(page,'export const invalid = ;');await preview(page);
   await expect(page.getByText('Last successful run',{exact:true})).toBeVisible();

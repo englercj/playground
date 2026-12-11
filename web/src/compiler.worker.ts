@@ -27,7 +27,7 @@ async function build() {
         const externals=new Set(['pixi.js',...project.packages.flatMap(dep=>'name' in dep?[dep.name]:[])]);
         context=await esbuild.context({
           entryPoints:[project.entry],bundle:true,write:false,format:'esm',target:'es2022',platform:'browser',
-          outfile:'sketch.js',sourcemap:'external',sourcesContent:false,logLevel:'silent',
+          outfile:'playground.js',sourcemap:'external',sourcesContent:false,logLevel:'silent',
           plugins:[{name:'project',setup(build){
             build.onResolve({filter:/.*/},args=>{
               if(externals.has(args.path)) return {path:args.path,external:true};

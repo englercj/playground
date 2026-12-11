@@ -1,6 +1,6 @@
 # A smaller v2 launch
 
-**Design review · December 7, 2026.** I would spend the first implementation effort on the editor, the isolated preview and opening someone else’s sketch. One Neon project with staging and production branches is settled, and ZIP export is deferred in full. Inline JSONB is the launch storage model. Revision history is deferred. Browser-side library filtering and sorting, SQL-backed public discovery queries, and migration from a frozen dump are settled.
+**Design review · December 7, 2026.** I would spend the first implementation effort on the editor, the isolated preview and opening someone else’s playground. One Neon project with staging and production branches is settled, and ZIP export is deferred in full. Inline JSONB is the launch storage model. Revision history is deferred. Browser-side library filtering and sorting, SQL-backed public discovery queries, and migration from a frozen dump are settled.
 
 The November 30–December 6 trace had **166 origin responses eligible for a DB lookup**. The November 7–December 6 database check showed **12 creations**. The measured archive contained **17,675 projects**. That combination favors simple writes and a verifiable bulk import while giving frequently opened public links a cheap read path. The trace predates v2 accounts, uploads and Discover. [Traffic and archive measurements](production-sizing.md)
 
@@ -42,17 +42,17 @@ Runtime pins, settings and dependency declarations belong in the document too. U
 
 **File-and-line links are settled.** Share can copy the canonical playground URL with a fragment identifying the saved file and one-based line. A phone opens Code at that location. Every location in a project uses the same cached snapshot. [Link behavior](editor-interactions.md#file-and-line-links)
 
-**FPS, console and mobile.** Ship actual rendered FPS for the supported modern Pixi runtime. Use the existing clearly labeled fallback for custom or legacy runtimes until a second adapter is justified. Keep the graph and bounded, source-linked console. Use one file tree and editor state across desktop and mobile, with the planned plain-text editing fallback where needed. Traffic has little bearing on whether one sketch floods the console or whether unsaved text survives switching tabs. [Preview instrumentation](architecture.md#preview-fps-and-console-transport) · [Mobile editor](design.md#mobile-editor)
+**FPS, console and mobile.** Ship actual rendered FPS for the supported modern Pixi runtime. Use the existing clearly labeled fallback for custom or legacy runtimes until a second adapter is justified. Keep the graph and bounded, source-linked console. Use one file tree and editor state across desktop and mobile, with the planned plain-text editing fallback where needed. Traffic has little bearing on whether one playground floods the console or whether unsaved text survives switching tabs. [Preview instrumentation](architecture.md#preview-fps-and-console-transport) · [Mobile editor](design.md#mobile-editor)
 
 **Uploads and stills.** Accept each allowlisted file independently up to 5 MiB. A JSON upload is an opaque file. Authors supply any image references themselves. For gallery art, keep thumbnail capture on an explicit owner save and the planned placeholder for imports or failed captures. Live hover and a thumbnail backfill can wait. [Uploads](editor-interactions.md#uploads) · [Gallery design](design.md#discover)
 
 ## First implementation slice
 
-Prove one multi-file guest sketch can run, sign in, save and reopen anonymously through the CDN. Then fork it, edit one copy, and delete the parent while a fork still uses its texture. Use that slice to check ownership, the 200-project and 50 MiB limits, independent fork contents and credential-free reads. Keep guest upload gating, sandbox isolation, first-come claims and exact legacy redirects. Each protects a promise made to an individual user regardless of traffic.
+Prove one multi-file guest playground can run, sign in, save and reopen anonymously through the CDN. Then fork it, edit one copy, and delete the parent while a fork still uses its texture. Use that slice to check ownership, the 200-project and 50 MiB limits, independent fork contents and credential-free reads. Keep guest upload gating, sandbox isolation, first-come claims and exact legacy redirects. Each protects a promise made to an individual user regardless of traffic.
 
 Deliver the preview performance changes in this slice. Start fetching the snapshot and preparing the build worker in parallel. Let the preview run independently of Monaco, load the mobile editor on opening Code, and keep the editor, compiler and Pixi out of Discover and creator-page downloads. Reuse the modern project's esbuild context across edits. [Build and startup](architecture.md#preview-startup-and-incremental-builds)
 
-Instrument both timings in the first slice. At final staging acceptance, use the owner’s USB-connected Pixel 10 Pro XL and the staging build and the same small saved two-file sketch with a visible color constant in its imported helper. Record the device, browser version, build, network conditions and cache state. For each case collect three runs and report the individual milliseconds and median.
+Instrument both timings in the first slice. At final staging acceptance, use the owner’s USB-connected Pixel 10 Pro XL and the staging build and the same small saved two-file playground with a visible color constant in its imported helper. Record the device, browser version, build, network conditions and cache state. For each case collect three runs and report the individual milliseconds and median.
 
 | Measurement | Start and finish |
 | --- | --- |
