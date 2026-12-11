@@ -1,6 +1,42 @@
 import {test,expect} from '@playwright/test';
 import '../../web/browser-checks.mjs';
 
+test('policy pages and GitHub sign-in are connected from the footer',async({page})=>{
+    await page.goto('/');
+    const nav=page.getByRole('navigation',{name:'Site information'});
+    for(const [link,heading] of [['Terms','Terms of Service'],['Privacy','Privacy Policy'],['Contact','Contact']]){
+        await nav.getByRole('link',{name:link,exact:true}).click();
+        await expect(page.getByRole('heading',{name:heading,level:1})).toBeVisible();
+        expect(await page.locator('html').evaluate(root=>root.scrollWidth<=root.clientWidth)).toBe(true);
+    }
+    for(const path of ['/me','/new']){
+        await page.goto(path);
+        if(path==='/new')await page.getByRole('button',{name:'Save',exact:true}).click();
+        const dialog=page.getByRole('dialog');
+        await expect(dialog.getByRole('button',{name:'Continue with GitHub'})).toBeVisible();
+        for(const [name,url] of [['Terms of Service','/terms'],['Privacy Policy','/privacy']]){
+            await expect(dialog.getByRole('link',{name})).toHaveAttribute('href',url);
+            await expect(dialog.getByRole('link',{name})).toHaveAttribute('target','_blank');
+        }
+    }
+});
+
+test('signed-out report prepares an email with the clean playground link and selected reason',async({page,context})=>{
+    await page.goto('/p/SyntheticUnlistedV2#file=src%2Fmain.ts&line=2');
+    await page.getByRole('button',{name:'Playground actions'}).click();
+    const opened=context.waitForEvent('page');
+    await page.getByRole('menuitem',{name:'Report playground'}).click();
+    const report=await opened;
+    const expected=new URL('/p/SyntheticUnlistedV2',page.url()).href;
+    await expect(report.getByLabel('Playground URL')).toHaveValue(expected);
+    await report.getByLabel('Reason for report').selectOption('Copyright infringement');
+    const draft=new URL(await report.getByRole('link',{name:'Open email draft'}).getAttribute('href'));
+    expect(draft.protocol).toBe('mailto:');
+    expect(draft.pathname).toBe('abuse@pixiplayground.com');
+    expect(draft.searchParams.get('body')).toContain('Playground URL: '+expected+'\r\nReason: Copyright infringement');
+    await expect(report.getByText('Email forwarding is pending setup.')).toBeVisible();
+});
+
 test('Discover submits search explicitly and excludes editor resources',async({page},info)=>{
     const resources=[];
     page.on('request',req=>resources.push(req.url()));

@@ -32,3 +32,22 @@ dialog.declaration-reader[open]{display:flex;flex-direction:column;width:min(94v
 .declaration-reader p{overflow-wrap:anywhere}
 .declaration-source{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden}
 @media(max-width:759px){dialog.declaration-reader[open]{width:100%}}
+
+.site-footer{max-width:1440px;margin:auto;padding:16px 4vw 28px;border-top:1px solid #d6d1d1;font-size:14px}
+.policy-links{display:flex;align-items:center;gap:1em}
+.policy-links a,.policy-page a:not(.button),.fork-notice a,.login-notice a{color:var(--accent);text-underline-offset:.16em}
+.status{align-items:center;flex-wrap:wrap;row-gap:2px}
+.status .policy-links{margin-left:auto}
+.status .policy-links a{color:inherit}
+.fork-notice{padding:5px 14px;font-size:13px;border-bottom:1px solid #d6d1d1}
+.policy-page{max-width:76ch;padding:clamp(24px,5vw,64px) 20px;line-height:1.6}
+.policy-page h1{margin:0 0 .4em}
+.policy-page h2{margin:1.4em 0 .35em;font-size:1.35rem;line-height:1.3}
+.policy-page p,.policy-page ul{margin:0 0 1em}
+.policy-page ul{padding-left:1.4em}
+.policy-page li+li{margin-top:.35em}
+.policy-date,.login-notice{color:#575360;font-size:.9rem}
+.policy-page label{display:grid;gap:4px;margin:1em 0;font-weight:600}
+.policy-page label :is(input,select){width:100%;min-width:0;padding:.6em;font-weight:400}
+.policy-page .button{display:inline-flex;margin-bottom:1em}
+.mail-status{border-left:3px solid var(--accent);padding-left:1em}

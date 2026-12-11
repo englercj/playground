@@ -1,9 +1,9 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'preact/hooks';
 import {lazy,Suspense} from 'preact/compat';
 import {starterDocument,validateDocument,validateTitle,type ProjectDocument} from '@pixi-playground/shared';
-import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,X,Share2,Save,GitFork,Trash2,LogIn,Info,Keyboard,Square,Copy,Check} from 'lucide-preact';
+import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,X,Share2,Save,GitFork,Trash2,LogIn,Info,Keyboard,Square,Copy,Check,Flag} from 'lucide-preact';
 import {api,ApiError,consumeReturn,environment,projectPath,publicationNotice,signIn,signedIn,type Library,type Mutation,type Snapshot,type Summary} from './client';
-import {Brand,Menu,Missing,Modal,NameEdit,type MenuItem} from './ui';
+import {Brand,Menu,Missing,Modal,NameEdit,PolicyLinks,LoginNotice,type MenuItem} from './ui';
 import {loadDraft,saveDraft,type Draft} from './drafts';
 import {linkedLine} from './routes';
 import {Preview,externalOrigins,type Log,type Meter} from './preview';
@@ -257,10 +257,12 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     <Menu label="Playground actions" items={[
       ['Project details',()=>show('Project details'),Info],['Share',()=>show('Share'),Share2],
       ['Keyboard shortcuts',()=>show('Keyboard shortcuts'),Keyboard,'group'],['Stop preview',()=>preview.current?.stop(),Square],
+      ...(slug?[['Report playground',()=>window.open('/contact?topic=report&playground='+encodeURIComponent(slug),'_blank','noopener'),Flag,'group'] as MenuItem]:[]),
       ...(!lib?[['Sign in',()=>{setIntent('account');show('Sign in');},LogIn] as MenuItem]:[]),
       ...(owner?[['Delete playground',()=>show('Delete'),Trash2,'danger'] as MenuItem]:[])
     ]}/>
     </header>
+    {!slug&&<p class="fork-notice">Saving shares your sketch and permits <a href="/terms#forks" target="_blank" rel="noopener">credited forks within Playground</a>.</p>}
     <div class="mobile-tabs">{['Preview','Code','Files'].map(t=><button aria-pressed={t===tab} onClick={()=>chooseTab(t)}>{t}</button>)}</div>
     {loadError&&<p role="alert">{loadError} <button onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
     {error&&!panel&&<div class="notice" role="alert">{error}<button class="tool" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></button></div>}
@@ -305,7 +307,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
         {logs.filter(l=>(severity==='all'||severity===l.level)&&l.message.toLowerCase().includes(search.toLowerCase())).map(l=><div class={'log '+l.level}><small>{l.level} · {(l.ms/1000).toFixed(1)}s</small>
           {l.stack?<details><summary>{l.message}{l.count?' ×'+l.count:''}</summary><pre>{l.stack}</pre></details>:<span>{l.message}{l.count?' ×'+l.count:''}</span>}{l.file&&<button onClick={()=>file(l.file!,l.line??1)}>{l.file}:{l.line}</button>}</div>)}
         {!logs.some(l=>(severity==='all'||severity===l.level)&&l.message.toLowerCase().includes(search.toLowerCase()))&&<p>{logs.length?'No matching messages':'No messages yet'}</p>}
-      </div></section><footer class="status"><span role="status">{status}</span>{active&&<span>Ln {position.line}, Col {position.column}</span>}</footer>
+      </div></section><footer class="status"><span role="status">{status}</span>{active&&<span>Ln {position.line}, Col {position.column}</span>}<PolicyLinks newTab/></footer>
     {doc&&draft&&panel==='Runtime & packages'&&<Packages doc={doc} close={close} apply={(packages,runtime)=>change({document:{...doc,packages,runtime}})}/>}
     {panel==='Uploads'&&canUpload&&<Uploads snapshot={saved!} draft={doc!} library={lib!} close={close} onChange={snapshot=>{
       const prior=saved!.document.assets,updated=snapshot.document.assets,d=draftRef.current!,assets={...d.document.assets};
@@ -318,12 +320,14 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       setSaved(snapshot);const next={...d,document:{...d.document,assets}};value(next);persist(next);void refreshLibrary().catch(fail);
     }}/>}
     {!!panel&&panel!=='Runtime & packages'&&!(panel==='Uploads'&&canUpload)&&<Modal title={panel==='Uploads'&&!lib?'Sign in to use Uploads':panel==='Sign in'?'Sign in with GitHub':panel==='Delete'?'Delete playground?':panel==='Claim'?'Claim playground':panel} close={close}>
+      {(panel==='Sign in'||panel==='Uploads'&&!lib)&&<LoginNotice/>}
       {panel==='Sign in'&&<><p>Continue with GitHub to {intent==='Fork'?'fork this playground':intent==='Claim'?'claim this playground':intent==='Save'?'save your playground':'sign in'}. Your draft stays on this device.</p><button class="primary" onClick={()=>beginLogin(intent)}>Continue with GitHub</button></>}
       {panel==='Uploads'&&!canUpload&&<><p>{!lib?'Sign in before choosing a file.':!slug?'Save this playground before adding an upload.':'Fork this playground to upload your own files.'}</p><button class="primary" onClick={()=>!lib?beginLogin('Uploads'):mutate(slug?'Fork':'Save')}>{!lib?'Continue with GitHub':slug?'Fork playground':'Save playground'}</button></>}
       {panel==='Claim'&&<><p>Claim “{draft?.title}” to become its owner at this link.</p><div class="actions"><button onClick={close}>Cancel</button><button class="primary" onClick={()=>mutate('Claim')}>Claim playground</button></div></>}
       {panel==='Delete'&&<><p>Remove “{draft?.title}” and its shared link?</p><div class="actions"><button onClick={close}>Cancel</button><button class="destructive" onClick={async()=>{try{const res=await api<Mutation>(projectPath(slug!),'DELETE');sessionStorage.setItem('pixi.publicationNotice',publicationNotice(res));await saveDraft(key(),null);leaving.current=true;location.assign('/me');}catch(e){fail(e);}}}>Delete playground</button></div></>}
       {panel==='Share'&&<>{slug&&published?<><p>{saved?.visibility==='unlisted'?'Unlisted · Anyone with the link':'Public playground'}</p><ShareLink title="Copy playground link" url={shareURL}/>
       <ShareLink title="Copy link to file and line" url={lineURL} disabled={!canShareLine}/>
+      <p>See the <a href="/terms#forks" target="_blank" rel="noopener">fork permissions</a> for shared and legacy sketches.</p>
       {!canShareLine&&<p>{active?'Save or fork this file to share its location.':'Open a file to share its location.'}</p>}</>:<><p>{slug?'The shared snapshot is unavailable.':'Save to create a shared link.'}</p><button onClick={()=>mutate('Save')}>Save playground</button></>}</>}
       {panel==='Project details'&&draft&&doc&&<><label>Visibility<select disabled={!!slug&&!owner||titleBusy} value={draft.visibility} onChange={e=>metadata('visibility',e.currentTarget.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option></select></label>
         <label>Description<textarea value={draft.description} onInput={e=>change({description:e.currentTarget.value})}/></label><label>Tags<input value={draft.tags.join(', ')} onChange={e=>change({tags:e.currentTarget.value.split(',').map(t=>t.trim()).filter(Boolean)})}/></label>

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
-import {Header,Missing,Modal,Menu,Meters} from './ui';
+import {Header,Missing,Modal,Menu,Meters,LoginNotice,SiteFooter} from './ui';
 import {api,ApiError,projectPath,publicationNotice,signIn,signedIn,signOut,consumeReturn,type List,type Library,type Summary,type Mutation} from './client';
 import {Search,Eye,Trash2,LogOut} from 'lucide-preact';
 const title=(p:Summary)=>p.title||'Untitled playground';
@@ -82,9 +82,10 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
       ]}/></>:item.owner?<a class="byline" href={'/u/'+encodeURIComponent(item.owner.id)}>{item.owner.displayName}</a>:<button class="byline" onClick={()=>setAction({kind:'claim',item})}>Unclaimed</button>}
     </article>)}</section>
     {data&&<footer>{items.length} of {data.total} playgrounds {data.nextCursor&&<button disabled={busy} onClick={()=>load(true)}>Load more</button>}</footer>}
-  </main>
+  </main><SiteFooter/>
   {action&&<Modal title={action.kind==='login'?'Sign in to My playgrounds':action.kind==='claim'?'Claim playground':action.kind==='delete'?'Delete playground?':'Change visibility'} close={()=>{setAction(null);setNotice('');}}>
     <p>{action.kind==='claim'?'Claim “'+title(action.item!)+'” to become its owner at this link.':action.kind==='delete'?'Remove “'+title(action.item!)+'” and its shared link?':action.kind==='visibility'?'Make this playground '+(action.item?.visibility==='public'?'unlisted':'public')+'?':'Sign in with GitHub to open your library.'}</p>
+    {(action.kind==='login'||action.kind==='claim')&&<LoginNotice/>}
     {notice&&<p role="alert">{notice}</p>}<div class="actions"><button onClick={()=>setAction(null)}>Cancel</button><button class={action.kind==='delete'?'destructive':'primary'} disabled={busy} onClick={confirm}>{action.kind==='login'?'Continue with GitHub':action.kind==='claim'?'Claim playground':action.kind==='delete'?'Delete playground':'Apply'}</button></div>
   </Modal>}</>;
 }
