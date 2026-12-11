@@ -61,8 +61,9 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
   const list=data as Library|null,p=new URLSearchParams(params);
   let items=data?.items??[];
   if(privateList)items=items.filter(x=>title(x).toLocaleLowerCase().includes(query.toLocaleLowerCase())).sort((a,b)=>(sort?title(a).localeCompare(title(b)):b.updatedAt.localeCompare(a.updatedAt))||a.id.localeCompare(b.id));
-  return <><Header/><main class="page"><h1>{privateList?'My playgrounds':creator?'Playgrounds by '+(data?.creator?.displayName??'…'):'Recent playgrounds'}</h1>
-    {privateList&&list&&<button onClick={()=>signOut().catch(err=>setNotice(String(err)))}><LogOut size={16}/> Sign out</button>}
+  return <><Header/><main class="page">{privateList?<header class="library-heading"><h1>My playgrounds</h1>
+    {list&&<button onClick={()=>signOut().catch(err=>setNotice(String(err)))}><LogOut size={16}/> Sign out</button>}</header>
+    :<h1>{creator?'Playgrounds by '+(data?.creator?.displayName??'…'):'Recent playgrounds'}</h1>}
     {privateList&&list&&<Meters used={list.usage.dbBytes+list.usage.uploadBytes} count={list.usage.projects} maxBytes={list.limits.bytes} maxProjects={list.limits.projects}/>}
     {!creator&&<form class="filters" onSubmit={e=>{e.preventDefault();if(!privateList)filter(query,p.get('tag')??'');}}>
       <label class="search"><Search size={17}/><input type="search" aria-label="Search playgrounds" placeholder={privateList?'Filter by title':'Search playgrounds'} value={query} onInput={e=>setQuery(e.currentTarget.value)}/></label>

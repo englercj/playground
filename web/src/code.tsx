@@ -50,17 +50,18 @@ for(const service of [ts.typescriptDefaults,ts.javascriptDefaults]){
   service.setCompilerOptions({target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.NodeJs,allowJs:true,allowNonTsExtensions:true,resolveJsonModule:true,esModuleInterop:true,strict:true,skipLibCheck:true});
   service.setEagerModelSync(true);
 }
-export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<string,string>;allowNpm:boolean;reveal:{path:string;line:number;tick:number};edit:(path:string,value:string,start:number)=>void;cursor:(line:number,column:number)=>void;open:(p:string,line?:number)=>void}){
+export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<string,string>;allowNpm:boolean;reveal:{path:string;line:number;column:number;tick:number};edit:(path:string,value:string,start:number)=>void;cursor:(line:number,column:number)=>void;open:(p:string,line?:number,column?:number)=>void}){
   const ref=useRef<HTMLDivElement>(null),editor=useRef<monaco.editor.IStandaloneCodeEditor|null>(null);
   const models=useRef(new Map<string,monaco.editor.ITextModel>()),views=useRef(new Map<string,monaco.editor.ICodeEditorViewState|null>());
   const current=useRef(props);current.current=props;
   const syncing=useRef(false);
-  const [definition,setDefinition]=useState<{model:monaco.editor.ITextModel;line:number}|null>(null);
+  const [definition,setDefinition]=useState<{model:monaco.editor.ITextModel;position:monaco.IPosition}|null>(null);
   const declarationHost=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!definition||!declarationHost.current)return;
-    const view=monaco.editor.create(declarationHost.current,{model:definition.model,automaticLayout:true,readOnly:true,minimap:{enabled:false},theme:'vs-dark',ariaLabel:'Declaration source'});
-    view.setPosition({lineNumber:definition.line,column:1});view.revealLineInCenter(definition.line);
+    const view=monaco.editor.create(declarationHost.current,{model:definition.model,automaticLayout:true,readOnly:true,
+      wordWrap:'on',fontSize:14,scrollBeyondLastLine:false,minimap:{enabled:false},theme:'vs-dark',ariaLabel:'Declaration source'});
+    view.setPosition(definition.position);view.revealPositionInCenter(definition.position,monaco.editor.ScrollType.Immediate);
     return()=>view.dispose();
   },[definition]);
   useLayoutEffect(()=>{
@@ -73,14 +74,17 @@ export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<
     });
     ed.onDidChangeCursorPosition(e=>{if(!syncing.current)current.current.cursor(e.position.lineNumber,e.position.column);});
     const opener=monaco.editor.registerEditorOpener({openCodeEditor:(_,resource,position)=>{
+      if(resource.scheme!=='file'||!resource.path.startsWith('/project/'))return false;
       const path=resource.path.slice('/project/'.length);
-      const line=position?('lineNumber' in position?position.lineNumber:position.startLineNumber):1;
-      if(!models.current.has(path)){
-        const model=monaco.editor.getModel(resource);
-        if(!model||!resource.path.endsWith('.d.ts'))return false;
-        setDefinition({model,line});return true;
+      const target=!position?{lineNumber:1,column:1}:'lineNumber' in position?position:{lineNumber:position.startLineNumber,column:position.startColumn};
+      if(Object.hasOwn(current.current.doc.files,path)){
+        setDefinition(null);
+        current.current.open(path,target.lineNumber,target.column);
+        ed.focus();return true;
       }
-      current.current.open(path,line);ed.focus();return true;
+      const model=monaco.editor.getModel(resource);
+      if(!model||!path.endsWith('.d.ts'))return false;
+      setDefinition({model,position:target});return true;
     }});
     performance.mark('pixi:editor-ready');
     return()=>{opener.dispose();ed.dispose();for(const model of models.current.values())model.dispose();models.current.clear();};
@@ -134,6 +138,6 @@ export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<
     for(const [p,m] of models.current)if(!Object.hasOwn(props.doc.files,p)){m.dispose();models.current.delete(p);views.current.delete(m.uri.toString());}
     syncing.current=false;
   },[props.doc,props.active]);
-  useEffect(()=>{const ed=editor.current;if(ed&&props.reveal.path===props.active){ed.setPosition({lineNumber:props.reveal.line,column:1});ed.revealLineInCenterIfOutsideViewport(props.reveal.line);}},[props.reveal]);
-  return <><div class="monaco-host" hidden={!props.active} ref={ref}/>{definition&&<Modal title={'Declaration · '+definition.model.uri.path.split('/').at(-1)} close={()=>setDefinition(null)}><p>{definition.model.uri.path} · Line {definition.line}</p><div ref={declarationHost} style={{height:'55dvh'}}/></Modal>}</>;
+  useEffect(()=>{const ed=editor.current;if(ed&&props.reveal.path===props.active){ed.setPosition({lineNumber:props.reveal.line,column:props.reveal.column});ed.revealLineInCenterIfOutsideViewport(props.reveal.line);}},[props.reveal]);
+  return <><div class="monaco-host" hidden={!props.active} ref={ref}/>{definition&&<Modal className="declaration-reader" title={'Declaration · '+definition.model.uri.path.split('/').at(-1)} close={()=>setDefinition(null)}><p>{definition.model.uri.path} · Line {definition.position.lineNumber}</p><div class="declaration-source" ref={declarationHost}/></Modal>}</>;
 }

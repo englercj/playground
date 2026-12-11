@@ -48,3 +48,18 @@ test('creator heading clears the first playground image',async({page})=>{
     const [header,art]=await Promise.all([heading.boundingBox(),image.boundingBox()]);
     expect(art.y-(header.y+header.height)).toBeGreaterThanOrEqual(16);
 });
+
+test('the signed-in library header leaves space for Sign out',async({page})=>{
+    const account={id:'layout-fixture',displayName:'Layout fixture'};
+    await page.addInitScript(()=>localStorage.setItem('pixi.sessionExpected','1'));
+    await page.route('**/environment.json',route=>route.fulfill({json:{authUrl:new URL('/fixture-auth',route.request().url()).href,mediaOrigin:null}}));
+    await page.route('**/fixture-auth/**',route=>route.fulfill({json:{session:{token:'layout.fixture.only',expiresAt:'2099-01-01T00:00:00Z'},user:account}}));
+    await page.route('**/api/v2/me/playgrounds',route=>route.fulfill({json:{account,usage:{projects:0,dbBytes:0,uploadBytes:0},
+        limits:{projects:200,bytes:52428800,uploadBytes:52428800},items:[],total:0,nextCursor:null}}));
+    await page.goto('/me');
+    const button=page.getByRole('button',{name:'Sign out'});
+    await expect(button).toBeVisible();
+    const heading=await page.getByRole('heading',{name:'My playgrounds'}).boundingBox(),action=await button.boundingBox();
+    expect(action.x>=heading.x+heading.width+12||action.y>=heading.y+heading.height+12).toBe(true);
+    expect(action.x+action.width).toBeLessThanOrEqual(page.viewportSize().width);
+});

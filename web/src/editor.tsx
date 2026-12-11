@@ -52,7 +52,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   const [phone,setPhone]=useState(matchMedia(phoneQuery).matches),[tab,setTab]=useState('Preview'),[codeMounted,mountCode]=useState(!phone);
   const [tree,setTree]=useState(true),[tabs,setTabs]=useState<string[]>([]),[split,setSplit]=useState(Number(localStorage.getItem('pixi.split'))||51);
   const [titleEdit,setTitleEdit]=useState<string|null>(null),titleButton=useRef<HTMLButtonElement>(null),[titleBusy,setTitleBusy]=useState(false);
-  const [reveal,setReveal]=useState({path:'',line:1,tick:0});
+  const [reveal,setReveal]=useState({path:'',line:1,column:1,tick:0});
   const [run,setRun]=useState('Opening…'),[logs,setLogs]=useState<Log[]>([]),[meters,setMeters]=useState<Meter[]>([]),[consoleOpen,setConsoleOpen]=useState(false),[severity,setSeverity]=useState('all'),[search,setSearch]=useState('');
   const [knownOrigins,setKnownOrigins]=useState<string[]>([]),[media,setMedia]=useState(''),[extraOrigin,setExtraOrigin]=useState('');
   const [lineage,setLineage]=useState<{parent:Summary|null;children:Summary[];sourceUnavailable:boolean}|null>(null);
@@ -85,12 +85,12 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     const next={...d,...patch,dirty:true};value(next);persist(next);
     if(patch.document)preview.current?.update(next.document,knownOrigins,'edit',editTime);
   }
-  function file(path:string,line?:number){
+  function file(path:string,line?:number,column=1){
     const d=draftRef.current;if(!d||!Object.hasOwn(d.document.files,path))return;
     if(d.active===path&&line===undefined){if(phone)chooseTab('Code');return;}
-    const next={...d,active:path};value(next);cursorAt(line??1,1);persist(next);
+    const next={...d,active:path};value(next);cursorAt(line??1,column);persist(next);
     setTabs(list=>list.includes(path)?list:[...list,path]);if(phone)chooseTab('Code');
-    if(line!==undefined)setReveal({path,line,tick:performance.now()});
+    if(line!==undefined)setReveal({path,line,column,tick:performance.now()});
   }
   function closeFile(path:string){
     const d=draftRef.current;if(!d)return;
@@ -136,7 +136,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       if(link&&'missing' in link)setStatus('Linked file unavailable');
       else if(link?.path){d.active=link.path;d.line=link.line;chooseTab('Code');}
       setSaved(snapshot);value(d);setTabs(d.active?[...new Set([d.document.entry,d.active])]:[]);
-      cursorAt(d.line,1);setReveal({path:d.active,line:d.line,tick:performance.now()});
+      cursorAt(d.line,1);setReveal({path:d.active,line:d.line,column:1,tick:performance.now()});
       if(!(link&&'missing'in link))setStatus(initialSlug?(d.dirty?'Edited · On this device':'Saved'):'');
       if(!initialSlug)persist(d);
       preview.current?.update(d.document,[],'open');
@@ -171,7 +171,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   });
   useEffect(()=>{
     if(!fallback.current||!draft?.active||reveal.path!==draft.active)return;
-    const offset=draft.document.files[draft.active].split('\n').slice(0,reveal.line-1).reduce((n,l)=>n+l.length+1,0);
+    const offset=draft.document.files[draft.active].split('\n').slice(0,reveal.line-1).reduce((n,l)=>n+l.length+1,0)+reveal.column-1;
     fallback.current.setSelectionRange(offset,offset);trackSelection(fallback.current);fallback.current.scrollTop=Math.max(0,(reveal.line-3)*21);
   },[reveal,tab,codeMounted]);
   useLayoutEffect(()=>{if(fallback.current)trackSelection(fallback.current);},[draft?.active,tab,codeMounted]);

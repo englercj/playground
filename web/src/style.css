@@ -24,3 +24,11 @@ dialog{position:fixed;background:var(--paper);color:#22222b;border:1px solid #c7
 @media(max-width:450px){.gallery{grid-template-columns:1fr}.status span:last-child{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.fps svg{display:none}}
 .root-folder{padding:3px 0;border:0;font-weight:650}.tree-scroll{flex:0 1 auto}.tree-tools button{white-space:nowrap;padding:8px 9px}.tree-tools{margin-top:7px}
+
+.library-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px}
+.library-heading button{flex:none}
+dialog.declaration-reader[open]{display:flex;flex-direction:column;width:min(94vw,86rem);height:86dvh;max-height:92dvh;overflow:hidden}
+.declaration-reader .dialog-title,.declaration-reader p{flex:none}
+.declaration-reader p{overflow-wrap:anywhere}
+.declaration-source{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden}
+@media(max-width:759px){dialog.declaration-reader[open]{width:100%}}

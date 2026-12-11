@@ -105,16 +105,33 @@ test('a saved nested file link places the real cursor on its line and reuses the
 test('Monaco opens the helper definition and the pinned Pixi declaration',async({page},info)=>{
   test.skip(info.project.name==='phone-viewport','Touch editing uses the plain-text fallback.');
   const doc=starterDocument();await fixture(page,doc,'MonacoDefinitions');
-  for(const [line,symbol] of [[2,'drawOrbit'],[1,'Application']]){
-    await page.goto('/p/MonacoDefinitions#file=src%2Fmain.ts&line='+line);
-    const input=page.locator('.monaco-editor textarea.inputarea').first();
+  await page.goto('/p/MonacoDefinitions');
+  const input=page.getByRole('textbox',{name:'Source editor',exact:true});
+  const reader=page.getByRole('dialog',{name:'Declaration · index.d.ts'});
+  await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:types-ready').length)).toBeGreaterThan(0);
+  for(const [sourceLine,symbol] of [['await app.init','init'],['drawOrbit(app','drawOrbit'],['import { drawOrbit','drawOrbit']]){
+    const line=doc.files[doc.entry].split('\n').findIndex(l=>l.includes(sourceLine))+1;
+    await page.evaluate(line=>{location.hash='file=src%2Fmain.ts&line='+line;},line);
+    await expect(page.locator('.status')).toContainText('Ln '+line+', Col 1');
     await input.focus();
-    await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:types-ready').length)).toBeGreaterThan(0);
-    await page.keyboard.press('Home');
-    for(let i=0;i<doc.files[doc.entry].split('\n')[line-1].indexOf(symbol)+2;i++)await page.keyboard.press('ArrowRight');
+    const column=doc.files[doc.entry].split('\n')[line-1].indexOf(symbol)+2;
+    for(let i=1;i<column;i++)await page.keyboard.press('ArrowRight');
     await page.keyboard.press('F12');
-    if(symbol==='drawOrbit')await expect(page.locator('.code-pane')).toHaveAttribute('data-active-file','src/orbit.ts');
-    else await expect(page.getByRole('dialog',{name:'Declaration · index.d.ts'})).toBeVisible();
+    if(symbol==='init'){
+      await expect(reader).toBeVisible();
+      const bounds=await reader.boundingBox();
+      expect(bounds.width).toBeGreaterThan(page.viewportSize().width*0.75);
+      const content=reader.locator('.declaration-source .monaco-scrollable-element.editor-scrollable');
+      await expect(content).toBeVisible();
+      await expect.poll(()=>content.locator('.scrollbar.horizontal').evaluate(el=>el.clientWidth===0||el.classList.contains('invisible'))).toBe(true);
+      await reader.getByRole('button',{name:'Close dialog'}).click();
+    }else{
+      await expect(reader).toHaveCount(0);
+      await expect(page.locator('.code-pane')).toHaveAttribute('data-active-file','src/orbit.ts');
+      const lines=doc.files['src/orbit.ts'].split('\n');
+      const index=lines.findIndex(l=>l.includes('function drawOrbit'));
+      await expect(page.locator('.status')).toContainText('Ln '+(index+1)+', Col '+(lines[index].indexOf(symbol)+1));
+    }
   }
 });
 test('a test-only catalog dependency shares the starter Pixi instance',async({page})=>{
