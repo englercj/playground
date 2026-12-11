@@ -1,7 +1,7 @@
 import {useState} from 'preact/hooks';
 import {validateDocument,validatePath,type ProjectDocument} from '@pixi-playground/shared';
-import {ChevronDown,ChevronRight,Folder,Plus,Upload,Package,PanelLeftClose} from 'lucide-preact';
-import {Menu,Modal} from './ui';
+import {ChevronDown,ChevronRight,Folder,Plus,Upload,Package,PanelLeftClose,FilePlus,FolderPlus,Pencil,Trash2} from 'lucide-preact';
+import {Menu,Modal,NameEdit} from './ui';
 const parent=(path:string)=>path.split('/').slice(0,-1).join('/');
 const below=(path:string,root:string)=>path===root||path.startsWith(root+'/');
 export function Files({doc,active,phone,open,change,panel,collapse}:{doc:ProjectDocument;active:string;phone:boolean;open:(p:string)=>void;change:(d:ProjectDocument,moved?:(p:string)=>string)=>void;panel:(p:string)=>void;collapse:()=>void}){
@@ -43,22 +43,25 @@ export function Files({doc,active,phone,open,change,panel,collapse}:{doc:Project
       if(op!=='file')requestAnimationFrame(()=>document.getElementById('tree-'+(op==='delete'?parent(path):dst))?.focus());
     }catch(err){setError((err as Error).message);}
   }
-  function field(){return <form class="tree-form" onSubmit={e=>{e.preventDefault();submit();}}>
+  function field(){
+    if(form?.op==='rename')return <div class="tree-form"><NameEdit label="Name" value={name} onInput={setName} save={submit} confirmLabel="Rename" cancelLabel="Cancel rename"
+      cancel={()=>{setForm(null);requestAnimationFrame(()=>document.getElementById('tree-'+form.path)?.focus());}}/>{error&&<small role="alert">{error}</small>}</div>;
+    return <form class="tree-form" onSubmit={e=>{e.preventDefault();submit();}}>
     <input aria-label="Name" autoFocus value={name} placeholder={form?.op==='folder'?'Folder name':'File name'} onInput={e=>setName(e.currentTarget.value)} onKeyDown={e=>{if(e.key==='Escape')setForm(null);}}/>
-    {error&&<small role="alert">{error}</small>}<div><button type="submit">{form?.op==='rename'?'Rename':'Create'}</button><button type="button" onClick={()=>setForm(null)}>Cancel</button></div></form>;}
+    {error&&<small role="alert">{error}</small>}<div><button type="submit">Create</button><button type="button" onClick={()=>setForm(null)}>Cancel</button></div></form>;}
   const creating=form?.op==='file'||form?.op==='folder';
   const creation=creating&&<><small class="destination">In /{form.path}</small>{field()}</>;
-  return <><div class="bar"><button id="tree-" class="root-folder" aria-label="Select project root" onClick={()=>setSelection('')}>Files</button><span class="grow"/><Menu label="Add file or folder" items={[['New file',()=>start('file',target)],['New folder',()=>start('folder',target)]]}><Plus size={17}/></Menu><button class="tool collapse" onClick={collapse} aria-label="Collapse Files"><PanelLeftClose size={15}/></button></div>
+  return <><div class="bar"><button id="tree-" class="root-folder" aria-label="Select project root" onClick={()=>setSelection('')}>Files</button><span class="grow"/><Menu label="Add file or folder" items={[['New file',()=>start('file',target),FilePlus],['New folder',()=>start('folder',target),FolderPlus]]}><Plus size={17}/></Menu><button class="tool collapse" onClick={collapse} aria-label="Collapse Files"><PanelLeftClose size={15}/></button></div>
     <div class="tree-scroll">{!phone&&form?.path===''&&creation}{rows.filter(path=>!hidden.some(p=>path!==p&&below(path,p))).map(path=>{
       const folder=folders.has(path),asset=Object.hasOwn(doc.assets,path);
       return <div key={path}>{form?.op==='rename'&&form.path===path?field():<div class={'tree-row '+(active===path?'active':'')} style={{paddingLeft:8+(path.split('/').length-1)*14}}>
         <button id={'tree-'+path} class="file" aria-label={'Open '+path} onClick={()=>{setSelection(path);if(folder)setHidden(hidden.includes(path)?hidden.filter(p=>p!==path):[...hidden,path]);else if(asset)panel('Uploads');else open(path);}}>
           {folder?(hidden.includes(path)?<ChevronRight size={13}/>:<ChevronDown size={13}/>):<small>{path.split('.').at(-1)?.toUpperCase()}</small>}{folder&&<Folder size={13}/>} {path.split('/').at(-1)}</button>
-        <Menu label={'Actions for '+path} items={[['Rename',()=>start('rename',path)],['Delete',()=>start('delete',path)]]}/></div>}{!phone&&form?.path===path&&creation}</div>;
+        <Menu label={'Actions for '+path} items={[['Rename',()=>start('rename',path),Pencil],['Delete',()=>start('delete',path),Trash2,'danger']]}/></div>}{!phone&&form?.path===path&&creation}</div>;
     })}
     {phone&&creating&&<Modal title={form.op==='file'?'New file':'New folder'} close={()=>setForm(null)}>{creation}</Modal>}
     {undo?.after===doc&&<button onClick={()=>{change(undo.before);setUndo(null);}}>Undo removal</button>}</div>
     <div class="tree-tools"><button onClick={()=>panel('Uploads')}><Upload size={16}/> Uploads</button><button onClick={()=>panel('Runtime & packages')}><Package size={16}/> Runtime &amp; packages</button></div>
-    {form?.op==='delete'&&<Modal title={'Delete '+(folders.has(form.path)?'folder':'file')+'?'} close={()=>setForm(null)}><p><strong>{form.path}</strong> · {paths.filter(p=>below(p,form.path)).length} files</p>{error&&<p role="alert">{error}</p>}<div class="actions"><button onClick={()=>setForm(null)}>Cancel</button><button class="primary" onClick={submit}>Delete {form.path}</button></div></Modal>}
+    {form?.op==='delete'&&<Modal title={'Delete '+(folders.has(form.path)?'folder':'file')+'?'} close={()=>setForm(null)}><p><strong>{form.path}</strong> · {paths.filter(p=>below(p,form.path)).length} files</p>{error&&<p role="alert">{error}</p>}<div class="actions"><button onClick={()=>setForm(null)}>Cancel</button><button class="destructive" onClick={submit}>Delete {form.path}</button></div></Modal>}
   </>;
 }

@@ -1,5 +1,13 @@
 import {entrySource,orbitSource} from './starter.js';
 export type ClassicRuntime = {kind: 'classic'; selector: string; url: string | null; artifact?:{url:string;sha256:string}; declarations?:{url:string;sha256:string}};
+export type CdnRuntime = {kind:'cdn'; version:string; file:string; digest:string};
+export function supportedPixiVersion(version:string) {
+    const match=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(version);
+    if(!match||version.length>100)return false;
+    const [,major,minor,patch,prerelease]=match;
+    return +major>4 || (+major===4 && (+minor>0 || +patch>3 || (+patch===3&&!prerelease)));
+}
+export const cdnRuntimeUrl=(runtime:CdnRuntime)=>'https://cdn.jsdelivr.net/npm/pixi.js@'+runtime.version+runtime.file;
 export type CatalogRuntime = {kind: 'catalog'; name: string; version: string; digest: string};
 export type Dependency =
   | {kind: 'npm'; name: string; version: string; url: string; typesUrl?:string}
@@ -10,7 +18,7 @@ export type Asset = {url: string; id?: string; mime?: string; digest?: string};
 export interface ProjectDocument {
   schemaVersion: 1; mode: 'module' | 'classic'; entry: string;
   files: Record<string, string>; directories?: string[];
-  runtime: ClassicRuntime | CatalogRuntime; packages: Dependency[];
+  runtime: ClassicRuntime | CatalogRuntime | CdnRuntime; packages: Dependency[];
   assets: Record<string, Asset>;
   settings: {live: boolean; width?: number; height?: number; [key: string]: unknown};
   [key: string]: unknown;
@@ -92,7 +100,11 @@ export function validateDocument(value: unknown, options: {allowOversized?: bool
         typeof asset.mime !== 'string' || typeof asset.digest !== 'string')) throw Error('Invalid published asset.');
   }
   const runtime = value.runtime;
-  if (value.mode === 'module') {
+  if(runtime.kind==='cdn'){
+    if(typeof runtime.version!=='string'||!supportedPixiVersion(runtime.version)||typeof runtime.file!=='string'||
+        !/^\/(?:bin|dist(?:\/browser)?)\/pixi(?:\.min)?\.m?js$/.test(runtime.file)||
+        (value.mode==='classic'&&runtime.file.endsWith('.mjs'))||typeof runtime.digest!=='string'||!/^[a-f0-9]{64}$/.test(runtime.digest))throw Error('Invalid CDN runtime pin.');
+  } else if (value.mode === 'module') {
     if (runtime.kind !== 'catalog' || runtime.name !== pixiPack.name || runtime.version !== pixiPack.version ||
         runtime.digest !== pixiPack.digest) throw Error('Unsupported Pixi runtime pin.');
   } else if (runtime.kind !== 'classic' || typeof runtime.selector !== 'string' ||

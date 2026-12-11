@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
 import {Header,Missing,Modal,Menu,Meters} from './ui';
-import {api,ApiError,projectPath,publicationNotice,signIn,signedIn,consumeReturn,type List,type Library,type Summary,type Mutation} from './client';
-import {Search} from 'lucide-preact';
+import {api,ApiError,projectPath,publicationNotice,signIn,signedIn,signOut,consumeReturn,type List,type Library,type Summary,type Mutation} from './client';
+import {Search,Eye,Trash2,LogOut} from 'lucide-preact';
 const title=(p:Summary)=>p.title||'Untitled playground';
 function Art({p}:{p:Summary}){
   const hue=Array.from(p.slug).reduce((n,c)=>(n*31+c.charCodeAt(0))%360,0);
@@ -62,6 +62,7 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
   let items=data?.items??[];
   if(privateList)items=items.filter(x=>title(x).toLocaleLowerCase().includes(query.toLocaleLowerCase())).sort((a,b)=>(sort?title(a).localeCompare(title(b)):b.updatedAt.localeCompare(a.updatedAt))||a.id.localeCompare(b.id));
   return <><Header/><main class="page"><h1>{privateList?'My playgrounds':creator?'Playgrounds by '+(data?.creator?.displayName??'…'):'Recent playgrounds'}</h1>
+    {privateList&&list&&<button onClick={()=>signOut().catch(err=>setNotice(String(err)))}><LogOut size={16}/> Sign out</button>}
     {privateList&&list&&<Meters used={list.usage.dbBytes+list.usage.uploadBytes} count={list.usage.projects} maxBytes={list.limits.bytes} maxProjects={list.limits.projects}/>}
     {!creator&&<form class="filters" onSubmit={e=>{e.preventDefault();if(!privateList)filter(query,p.get('tag')??'');}}>
       <label class="search"><Search size={17}/><input type="search" aria-label="Search playgrounds" placeholder={privateList?'Filter by title':'Search playgrounds'} value={query} onInput={e=>setQuery(e.currentTarget.value)}/></label>
@@ -76,13 +77,13 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
     <section class={privateList?'library':'gallery'}>{items.map(item=><article key={item.id} class={privateList?'library-row':'card'}>
       <a class="project-link" href={'/p/'+encodeURIComponent(item.slug)+(privateList?'?owner=1':'')}><Art p={item}/><h2>{title(item)}</h2></a>
       {privateList?<><span class="chip">{item.visibility}</span><time>{new Date(item.updatedAt).toLocaleDateString()}</time><Menu label={'Actions for '+title(item)} items={[
-        ['Change visibility',()=>setAction({kind:'visibility',item})],['Delete',()=>setAction({kind:'delete',item})]
+        ['Change visibility',()=>setAction({kind:'visibility',item}),Eye],['Delete',()=>setAction({kind:'delete',item}),Trash2,'danger']
       ]}/></>:item.owner?<a class="byline" href={'/u/'+encodeURIComponent(item.owner.id)}>{item.owner.displayName}</a>:<button class="byline" onClick={()=>setAction({kind:'claim',item})}>Unclaimed</button>}
     </article>)}</section>
     {data&&<footer>{items.length} of {data.total} playgrounds {data.nextCursor&&<button disabled={busy} onClick={()=>load(true)}>Load more</button>}</footer>}
   </main>
   {action&&<Modal title={action.kind==='login'?'Sign in to My playgrounds':action.kind==='claim'?'Claim playground':action.kind==='delete'?'Delete playground?':'Change visibility'} close={()=>{setAction(null);setNotice('');}}>
     <p>{action.kind==='claim'?'Claim “'+title(action.item!)+'” to become its owner at this link.':action.kind==='delete'?'Remove “'+title(action.item!)+'” and its shared link?':action.kind==='visibility'?'Make this playground '+(action.item?.visibility==='public'?'unlisted':'public')+'?':'Sign in with GitHub to open your library.'}</p>
-    {notice&&<p role="alert">{notice}</p>}<div class="actions"><button onClick={()=>setAction(null)}>Cancel</button><button class="primary" disabled={busy} onClick={confirm}>{action.kind==='login'?'Continue with GitHub':action.kind==='claim'?'Claim playground':action.kind==='delete'?'Delete playground':'Apply'}</button></div>
+    {notice&&<p role="alert">{notice}</p>}<div class="actions"><button onClick={()=>setAction(null)}>Cancel</button><button class={action.kind==='delete'?'destructive':'primary'} disabled={busy} onClick={confirm}>{action.kind==='login'?'Continue with GitHub':action.kind==='claim'?'Claim playground':action.kind==='delete'?'Delete playground':'Apply'}</button></div>
   </Modal>}</>;
 }

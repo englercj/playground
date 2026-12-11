@@ -1,6 +1,6 @@
 import type {ComponentChildren} from 'preact';
-import {useEffect,useId,useRef,useState} from 'preact/hooks';
-import {MoreHorizontal,X,Plus} from 'lucide-preact';
+import {useEffect,useLayoutEffect,useId,useRef,useState} from 'preact/hooks';
+import {MoreHorizontal,X,Plus,Check} from 'lucide-preact';
 
 export function Brand(){return <a class="brand" href="/" aria-label="Pixi Playground, Discover"><img src="/bunny-64.png" alt=""/><span>Pixi Playground</span></a>;}
 export function Header(){return <header class="top"><Brand/><nav><a href="/">Discover</a><a href="/me">My playgrounds</a></nav><span class="grow"/><a class="button primary" href="/new"><Plus size={16}/> New playground</a></header>;}
@@ -11,7 +11,18 @@ export function Modal({title,children,close}:{title:string;children:ComponentChi
   return <dialog ref={ref} aria-labelledby={id} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===ref.current){const b=ref.current!.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close();}}}>
     <div class="dialog-title"><h2 id={id}>{title}</h2><button class="tool" aria-label="Close dialog" onClick={close}><X size={18}/></button></div>{children}</dialog>;
 }
-export function Menu({label,items,children}:{label:string;items:[string,()=>void][];children?:ComponentChildren}){
+export function NameEdit({label,value,onInput,save,cancel,busy=false,confirmLabel,cancelLabel}:{label:string;value:string;onInput:(v:string)=>void;save:()=>void;cancel:()=>void;busy?:boolean;confirmLabel:string;cancelLabel:string}){
+    const field=useRef<HTMLInputElement>(null);
+    useLayoutEffect(()=>{field.current?.focus();field.current?.select();},[]);
+    return <form class="inline-name" onSubmit={e=>{e.preventDefault();if(!busy)save();}}>
+        <input ref={field} aria-label={label} value={value} disabled={busy} onInput={e=>onInput(e.currentTarget.value)}
+            onKeyDown={e=>{if(e.isComposing&&e.key==='Enter')e.preventDefault();if(!e.isComposing&&e.key==='Escape'){e.preventDefault();cancel();}}}/>
+        <button class="tool" aria-label={confirmLabel} title={confirmLabel} disabled={busy}><Check size={16}/></button>
+        <button type="button" class="tool" aria-label={cancelLabel} title={cancelLabel} disabled={busy} onClick={cancel}><X size={16}/></button>
+    </form>;
+}
+export type MenuItem=[string,()=>void,typeof Plus,('group'|'danger')?];
+export function Menu({label,items,children}:{label:string;items:MenuItem[];children?:ComponentChildren}){
   const [open,setOpen]=useState(false),anchor=useRef<HTMLButtonElement>(null),ref=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!open)return;
@@ -26,7 +37,7 @@ export function Menu({label,items,children}:{label:string;items:[string,()=>void
     {open&&<div class="popup" ref={ref} role="menu" onKeyDown={e=>{
       if(e.key==='Escape'){setOpen(false);anchor.current?.focus();}
       if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const btns=Array.from(ref.current!.querySelectorAll('button'));const next=(btns.indexOf(document.activeElement as HTMLButtonElement)+(e.key==='ArrowDown'?1:-1)+btns.length)%btns.length;btns[next]?.focus();}
-    }}>{items.map(([name,action])=><button role="menuitem" key={name} onClick={()=>{setOpen(false);anchor.current?.focus();action();}}>{name}</button>)}</div>}</>;
+    }}>{items.map(([name,action,Icon,group])=><div key={name}>{group&&<hr/>}<button role="menuitem" class={group} onClick={()=>{setOpen(false);anchor.current?.focus();action();}}><Icon size={16} aria-hidden="true"/>{name}</button></div>)}</div>}</>;
 }
 export function Meters({used,count,maxBytes=50*1024*1024,maxProjects=200}:{used:number;count:number;maxBytes?:number;maxProjects?:number}){
   return <div class="meters"><label>Playgrounds <b>{count} / {maxProjects}</b><meter max={maxProjects} value={count}/></label>

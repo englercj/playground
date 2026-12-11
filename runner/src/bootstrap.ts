@@ -1,5 +1,5 @@
 type Start = {
-  mode:'module'|'classic'; code:string; css:string; pixi?:ArrayBuffer;
+  mode:'module'|'classic'; code:string; css:string; pixi?:ArrayBuffer; globalBuild?:boolean;
   imports:Record<string,string | ArrayBuffer>; scripts:string[]; runtime?:string|null; origins:string[];
 };
 function allowedOrigins(value:unknown): string[] {
@@ -114,13 +114,21 @@ function run(port:MessagePort,id:string) {
     }
     if(data.mode==='module') {
       if(!(data.pixi instanceof ArrayBuffer)) throw Error('Pixi runtime unavailable.');
-      const pixi=asBlob(data.pixi);
+      let pixi=asBlob(data.pixi);
+      if(data.globalBuild){
+        await classic(pixi);
+        const library=(globalThis as typeof globalThis & {PIXI?:object}).PIXI;
+        if(!library)throw Error('PixiJS browser build did not expose PIXI.');
+        const names=Object.keys(library).filter(name=>/^[A-Za-z_$][\w$]*$/.test(name)&&name!=='default');
+        pixi=asBlob('export default globalThis.PIXI;\n'+names.map((name,i)=>
+          'const e'+i+'=globalThis.PIXI['+JSON.stringify(name)+'];export {e'+i+' as '+name+'};').join('\n'));
+      }
       const imports:Record<string,string>={'pixi.js':pixi};
       for(const [name,url] of Object.entries(data.imports)) imports[name]=typeof url==='string'?check(url):asBlob(url);
       const map=document.createElement('script');map.type='importmap';map.nonce=nonce;map.textContent=JSON.stringify({imports});document.head.append(map);
       const pack=await import(/* @vite-ignore */pixi);
       const patched=new Set();
-      for(const Renderer of [pack.WebGLRenderer,pack.WebGPURenderer,pack.CanvasRenderer]) {
+      for(const Renderer of [pack.WebGLRenderer,pack.WebGPURenderer,pack.CanvasRenderer,pack.Renderer]) {
         if(!Renderer) continue;
         let proto=Renderer.prototype;
         while(proto && !Object.hasOwn(proto,'render')) proto=Object.getPrototypeOf(proto);
@@ -131,7 +139,7 @@ function run(port:MessagePort,id:string) {
           const result=original.apply(this,args);
           const options=args[0] as {target?:unknown;container?:{visible:boolean};visible?:boolean};
           const target=options?.target??(args[1] as {renderTexture?:unknown}|undefined)?.renderTexture;
-          if((!target || target===this.view.renderTarget) && (options.container??options).visible!==false) rendered(this.canvas);
+          if((!target || target===this.view?.renderTarget) && (options.container??options).visible!==false) rendered(this.canvas??this.view);
           return result;
         };
       }

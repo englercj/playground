@@ -12,7 +12,7 @@ const previewPolicy = [
 function shellPolicy(env) {
     return ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "worker-src 'self' blob:",
         "style-src 'self' 'unsafe-inline'", "frame-src 'self'", "font-src 'self' data:",
-        "img-src 'self' data: blob: " + env.MEDIA_ORIGIN, "connect-src 'self' " + (env.NEON_AUTH_BASE_URL ? new URL(env.NEON_AUTH_BASE_URL).origin : ''),
+        "img-src 'self' data: blob: " + env.MEDIA_ORIGIN, "connect-src 'self' https://data.jsdelivr.com https://cdn.jsdelivr.net "  + (env.NEON_AUTH_BASE_URL ? new URL(env.NEON_AUTH_BASE_URL).origin : ''),
         "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ');
 }
 

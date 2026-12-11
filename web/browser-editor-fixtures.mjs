@@ -2,6 +2,43 @@ import {createHash} from 'node:crypto';
 import {test,expect} from '@playwright/test';
 import {starterDocument} from '@pixi-playground/shared';
 
+for(const mode of ['module','classic']){
+  test('select and reopen pinned Pixi releases in a '+mode+' sketch',async({page},info)=>{
+    const doc=starterDocument();
+    doc.mode=mode;
+    if(mode==='classic')doc.runtime={kind:'classic',selector:'original',url:null};
+    doc.files[doc.entry]=mode==='classic'?'console.info("Pinned runtime",PIXI.VERSION,new PIXI.Graphics() instanceof PIXI.Graphics);':
+      'import {VERSION, Graphics} from "pixi.js";console.info("Pinned runtime",VERSION,new Graphics() instanceof Graphics);';
+    const metadata='https://data.jsdelivr.com/v1/package/npm/pixi.js';
+    const releases={'4.0.3':'/bin/pixi.min.js','7.4.3':mode==='module'?'/dist/pixi.min.mjs':'/dist/pixi.min.js'};
+    if(!process.env.PIXI_TEST_LIVE_CDN){
+      await page.route(metadata,r=>r.fulfill({json:{versions:['7.4.3','4.0.3','4.0.2']}}));
+      for(const [version,name] of Object.entries(releases)){
+        const body=name.endsWith('.mjs')?'export const VERSION="7.4.3";export class Graphics {}':
+          'globalThis.PIXI={VERSION:'+JSON.stringify(version)+',Graphics:class {}};';
+        const hash=createHash('sha256').update(body).digest('base64');
+        await page.route(metadata+'@'+version+'/flat',r=>r.fulfill({json:{files:[{name,hash}]}}));
+        await page.route('https://cdn.jsdelivr.net/npm/pixi.js@'+version+name,r=>r.fulfill({body,contentType:'text/javascript'}));
+      }
+    }
+    await fixture(page,doc,'PinVersion');
+    await page.goto('/p/PinVersion');
+    await page.getByRole('button',{name:/^Console/}).click();
+    for(const version of Object.keys(releases)){
+      if(info.project.use.hasTouch)await page.getByRole('button',{name:'Files',exact:true}).click();
+      await page.getByRole('button',{name:'Runtime & packages'}).click();
+      const picker=page.getByLabel('PixiJS version');
+      await picker.selectOption(version);
+      await expect(picker.locator('option[value="4.0.2"]')).toHaveCount(0);
+      await page.getByRole('button',{name:'Apply',exact:true}).click();
+      await expect(page.locator('#logs')).toContainText('Pinned runtime '+version+' true',{timeout:20000});
+    }
+    await page.reload();
+    await page.getByRole('button',{name:/^Console/}).click();
+    await expect(page.locator('#logs')).toContainText('Pinned runtime 7.4.3 true');
+  });
+}
+
 async function fixture(page,document,slug){
   const urls=[];
   await page.route('**/api/v2/playgrounds/'+slug,route=>{
@@ -31,7 +68,7 @@ test('a saved nested file link places the real cursor on its line and reuses the
   const urls=await fixture(page,doc,'SourceLink');
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   await page.goto('/p/SourceLink#file='+encodeURIComponent(path)+'&line=2');
-  await expect(page.locator('.crumb')).toHaveText(path);
+  await expect(page.locator('.code-pane')).toHaveAttribute('data-active-file',path);
   const input=page.getByRole('textbox',{name:'Source editor',exact:true});
   await input.focus();
   if(info.project.name==='phone-viewport'){
@@ -44,6 +81,7 @@ test('a saved nested file link places the real cursor on its line and reuses the
   await share.click();
   await page.getByRole('button',{name:'Copy link to file and line'}).click();
   const copied=new URL(await page.evaluate(()=>navigator.clipboard.readText()));
+  await expect(page.getByRole('textbox',{name:'Copy link to file and line'})).toHaveValue(copied.href);
   expect(new URLSearchParams(copied.hash.slice(1)).get('line')).toBe('3');
   expect(new URLSearchParams(copied.hash.slice(1)).get('file')).toBe(path);
   if(info.project.use.hasTouch){
@@ -75,7 +113,7 @@ test('Monaco opens the helper definition and the pinned Pixi declaration',async(
     await page.keyboard.press('Home');
     for(let i=0;i<doc.files[doc.entry].split('\n')[line-1].indexOf(symbol)+2;i++)await page.keyboard.press('ArrowRight');
     await page.keyboard.press('F12');
-    if(symbol==='drawOrbit')await expect(page.locator('.crumb')).toHaveText('src/orbit.ts');
+    if(symbol==='drawOrbit')await expect(page.locator('.code-pane')).toHaveAttribute('data-active-file','src/orbit.ts');
     else await expect(page.getByRole('dialog',{name:'Declaration · index.d.ts'})).toBeVisible();
   }
 });

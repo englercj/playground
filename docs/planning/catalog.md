@@ -1,6 +1,6 @@
 # Adding a package to the supported catalog
 
-The launch catalog has one entry, the exact modern Pixi runtime used by the starter. The legacy loader serves imported sketches separately. Authors can already try other browser libraries through exact-version npm or External URL. Adding a catalog entry means the project will distribute a tested browser build and matching editor declarations and keep existing saved pins playable.
+The bundled catalog has one entry, the exact modern Pixi runtime and editor declarations used by the starter. Runtime & packages also discovers PixiJS versions on jsDelivr, starting at 4.0.3, the oldest explicit release found in the frozen migration inventory. The picker pins and verifies the SHA-256 of the selected standalone npm browser build. Older global builds work with classic projects and module imports. CDN selections do not use the bundled version’s editor declarations. The legacy loader serves imported sketches separately. Authors can already try other browser libraries through exact-version npm or External URL. Adding a catalog entry means the project will distribute a tested browser build and matching editor declarations and keep existing saved pins playable.
 
 ## Prepare the contribution
 

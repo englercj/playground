@@ -36,3 +36,15 @@ test('signed-out legacy share resolves the exact slug and renders the saved sket
     await page.reload();
     await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:navigation-to-frame').length)).toBeGreaterThan(0);
 });
+
+test('creator heading clears the first playground image',async({page})=>{
+    await page.route('**/api/v2/creators/spacing-fixture/playgrounds',r=>r.fulfill({json:{
+        creator:{displayName:'Example creator'},items:[{id:'one',slug:'Example',title:'Drawing',tags:[],owner:{id:'spacing-fixture',displayName:'Example creator'}}],total:1
+    }}));
+    await page.goto('/u/spacing-fixture');
+    const heading=page.getByRole('heading',{level:1});
+    const image=page.locator('.gallery .art').first();
+    await expect(image).toBeVisible();
+    const [header,art]=await Promise.all([heading.boundingBox(),image.boundingBox()]);
+    expect(art.y-(header.y+header.height)).toBeGreaterThanOrEqual(16);
+});

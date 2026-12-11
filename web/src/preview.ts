@@ -1,4 +1,4 @@
-import {packRoot,pixiPack,type ProjectDocument} from '@pixi-playground/shared';
+import {cdnRuntimeUrl,packRoot,pixiPack,type ProjectDocument} from '@pixi-playground/shared';
 import {TraceMap,originalPositionFor} from '@jridgewell/trace-mapping';
 import {environment} from './client';
 
@@ -87,7 +87,7 @@ export class Preview {
     const doc=this.document!;
     const artifact=doc.runtime.kind==='classic'?doc.runtime.artifact:null;
     const [pixi,config]=await Promise.all([
-      doc.mode==='module'?packBytes(packRoot+'pixi.mjs',pixiPack.digest):
+      doc.runtime.kind==='cdn'?packBytes(cdnRuntimeUrl(doc.runtime),doc.runtime.digest):doc.mode==='module'?packBytes(packRoot+'pixi.mjs',pixiPack.digest):
       artifact&&artifact.url==='/legacy/pixi/'+artifact.sha256+'.js'?packBytes(artifact.url,artifact.sha256):null,
       environment()
     ]);
@@ -112,7 +112,7 @@ export class Preview {
       if(this.id!==id || !data || data.id!==id)return;
       if(data.type==='connected'&&!connected){
         connected=true;
-        channel.port1.postMessage({type:'start',id,payload:{mode:doc.mode,code,css,pixi,imports,scripts,origins,runtime:doc.runtime.kind==='classic'?doc.runtime.url:null}});
+        channel.port1.postMessage({type:'start',id,payload:{mode:doc.mode,code,css,pixi,globalBuild:doc.runtime.kind==='cdn'&&doc.runtime.file.endsWith('.js'),imports,scripts,origins,runtime:doc.runtime.kind==='classic'?doc.runtime.url:null}});
       }
       if(gen!==this.generation)return;
       if(data.type==='frame'&&!measured){

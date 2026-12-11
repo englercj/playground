@@ -26,7 +26,7 @@ export function Uploads({snapshot,draft,library,onChange,close}:{snapshot:Snapsh
     <p>Account storage • {(used/1048576).toFixed(2)} / {library.limits.bytes/1048576} MiB</p>
     {Object.entries(snapshot.document.assets).filter(([,asset])=>asset.id).map(([path,a])=><div class="dependency"><div><strong>{path}</strong><small>{a.mime}</small></div><button onClick={()=>navigator.clipboard.writeText(a.url).catch(()=>setCopy(a.url))}>Copy URL</button><button onClick={()=>setRemove(path)}>Remove</button></div>)}
     {copy&&<input aria-label="File URL" readOnly value={copy} onFocus={e=>e.currentTarget.select()}/>}
-    {remove&&<p>Remove {remove}? <button onClick={()=>setRemove('')}>Cancel</button> <button disabled={busy} onClick={()=>commit(remove)}>Confirm removal</button></p>}
+    {remove&&<p>Remove {remove}? <button onClick={()=>setRemove('')}>Cancel</button> <button class="destructive" disabled={busy} onClick={()=>commit(remove)}>Confirm removal</button></p>}
     <input type="file" hidden ref={input} accept=".png,.jpg,.jpeg,.webp,.json" onChange={e=>select(e.currentTarget.files?.[0])}/>
     <div class="actions"><button onClick={()=>input.current?.click()}>Choose file</button>{file&&<button class="primary" disabled={busy||used+file.size>library.limits.bytes} onClick={()=>commit()}>Upload</button>}</div>
     {file&&<p>{file.name} • Projected storage {((used+file.size)/1048576).toFixed(2)} MiB</p>}{error&&<p role="alert">{error}</p>}

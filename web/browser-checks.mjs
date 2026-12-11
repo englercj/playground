@@ -16,8 +16,9 @@ async function openFile(page,path){
   const file=page.getByRole('button',{name:'Open '+path,exact:true});
   if(test.info().project.use.hasTouch)await file.tap();
   else await file.click();
-  await expect(page.locator('.crumb')).toHaveText(path);
-  await expect(page.locator('.crumb')).toBeVisible();
+  await expect(page.locator('.code-pane')).toHaveAttribute('data-active-file',path);
+  if(test.info().project.use.hasTouch)await expect(page.getByLabel('Active file')).toHaveValue(path);
+  else await expect(page.getByTitle(path,{exact:true})).toHaveAttribute('aria-pressed','true');
 }
 async function source(page,text){
   const editor=page.getByRole('textbox',{name:'Source editor',exact:true});
@@ -32,6 +33,31 @@ async function preview(page){
   if(await btn.isVisible())await btn.tap();
 }
 const timing=(page,name)=>page.evaluate(n=>performance.getEntriesByName('pixi:'+n+'-to-frame').map(e=>({ms:e.duration,generation:e.detail.generation})),name);
+test('name editing, file closing and the unsaved navigation warning',async({page},info)=>{
+  await page.goto('/new');
+  await page.getByRole('button',{name:'Untitled playground'}).click();
+  const title=page.getByLabel('Playground title');
+  await expect(title).toBeFocused();
+  await title.fill('Local edits');await title.press('Enter');
+  await expect(page.getByRole('button',{name:'Local edits'})).toBeVisible();
+  await openFile(page,'src/orbit.ts');
+  if(info.project.use.hasTouch)await page.getByRole('button',{name:'Close src/orbit.ts'}).tap();
+  else await page.getByTitle('src/orbit.ts',{exact:true}).click({button:'middle'});
+  await expect(page.locator('.code-pane')).toHaveAttribute('data-active-file','src/main.ts');
+  await page.getByRole('button',{name:'Close src/main.ts'}).click();
+  await expect(page.getByText('Open a file to edit it.')).toBeVisible();
+  await openFile(page,'src/orbit.ts');
+  await expect(page.getByRole('textbox',{name:'Source editor',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Playground actions'}).click();
+  await expect(page.getByRole('menuitem',{name:'My playgrounds'})).toHaveCount(0);
+  await page.getByRole('menuitem',{name:'Keyboard shortcuts'}).click();
+  await expect(page.getByRole('table')).toContainText('Save or fork');
+  if(!info.project.use.hasTouch)await expect(page.getByRole('table')).toContainText('Go to definition');
+  await page.getByRole('button',{name:'Close dialog'}).click();
+  const warning=page.waitForEvent('dialog').then(async dialog=>{expect(dialog.type()).toBe('beforeunload');await dialog.dismiss();});
+  await Promise.all([warning,page.getByRole('link',{name:'Pixi Playground, Discover'}).click()]);
+  await expect(page).toHaveURL(/\/new$/);
+});
 test('a warm guest can edit and draw in fresh frames while disconnected',async({page,context})=>{
   await page.goto('/new');
   await expect.poll(()=>timing(page,'navigation')).toHaveLength(1);
@@ -80,9 +106,12 @@ test('guest file operations stay local and Uploads gates the file picker',async(
   await page.getByRole('textbox',{name:'Name',exact:true}).fill('experiment');await page.getByRole('button',{name:'Create',exact:true}).click();
   await expect(page.getByRole('button',{name:'Open src/experiment',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Actions for src/experiment',exact:true}).click();await page.getByRole('menuitem',{name:'Rename'}).click();
+  await expect(page.getByRole('textbox',{name:'Name',exact:true})).toBeFocused();
   await page.getByRole('textbox',{name:'Name',exact:true}).fill('draft');await page.getByRole('button',{name:'Rename',exact:true}).click();
   await page.getByRole('button',{name:'Actions for src/draft',exact:true}).click();await page.getByRole('menuitem',{name:'Delete'}).click();
-  await page.getByRole('button',{name:'Delete src/draft',exact:true}).click();
+  const confirmDelete=page.getByRole('button',{name:'Delete src/draft',exact:true});
+  await expect(confirmDelete).toHaveCSS('color','rgb(255, 255, 255)');
+  await confirmDelete.click();
   await page.getByRole('button',{name:'Undo removal'}).click();
   await expect(page.getByRole('button',{name:'Open src/draft',exact:true})).toBeVisible();
   await expect(page.getByRole('status')).toContainText('On this device');
@@ -120,7 +149,19 @@ test('renaming an edited file keeps its text undo history',async({page,context},
   await page.keyboard.press('ControlOrMeta+v');
   await page.getByRole('button',{name:'Actions for src/orbit.ts',exact:true}).click();await page.getByRole('menuitem',{name:'Rename'}).click();
   await page.getByRole('textbox',{name:'Name',exact:true}).fill('mesh.ts');await page.getByRole('button',{name:'Rename',exact:true}).click();
-  await expect(page.locator('.crumb')).toHaveText('src/mesh.ts');await expect(page.getByText('Last successful run',{exact:true})).toBeVisible();
+  await expect(page.locator('.code-pane')).toHaveAttribute('data-active-file','src/mesh.ts');await expect(page.getByText('Last successful run',{exact:true})).toBeVisible();
   await input.focus();await page.keyboard.press('ControlOrMeta+z');await page.keyboard.press('ControlOrMeta+a');await page.keyboard.press('ControlOrMeta+c');
   await expect.poll(()=>page.evaluate(async()=>(await navigator.clipboard.readText()).replace(/\r\n/g,'\n'))).toBe(helper);
+});
+
+test('Monaco inserts four spaces and reports the cursor column',async({page,context},info)=>{
+  test.skip(info.project.use.hasTouch,'The touch editor uses the native text area.');
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await page.goto('/new');await openFile(page,'src/main.ts');
+  await page.getByRole('textbox',{name:'Source editor',exact:true}).focus();
+  await page.keyboard.press('ControlOrMeta+Home');await page.keyboard.press('Tab');
+  await expect(page.locator('.status')).toContainText('Ln 1, Col 5');
+  for(let i=0;i<4;i++)await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('ControlOrMeta+c');
+  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe('    ');
 });
