@@ -19,7 +19,7 @@
     "build": "npm run build -w shared -w runner -w web -w api -w migration",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint edge scripts/release tests",
-    "test": "npm run test --workspaces --if-present && node --test edge/*.test.mjs",
+    "test": "npm run test --workspaces --if-present && node --test edge/*.test.mjs scripts/release/*.test.mjs",
     "migrate": "node api/dist/migrate.js",
     "test:browser": "playwright test",
     "release:pack": "node scripts/release/pack.mjs",

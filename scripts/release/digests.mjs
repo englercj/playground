@@ -3,7 +3,7 @@ import {readdir,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 export async function fileDigests(root, relative='') {
-    const output={};
+    const output=Object.create(null);
     for (const item of (await readdir(join(root,relative),{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name,'en'))) {
         const file=relative ? relative+'/'+item.name : item.name;
         if (file==='manifest.json') continue;

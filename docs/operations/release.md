@@ -45,6 +45,8 @@ node scripts/release/phone.mjs $sha SyntheticOwnerV2 'Wi-Fi (record the actual c
 
 Keep the individual cold, warm and edit measurements from the resulting `.local/phone-*.json`. Browser viewport tests have separate receipts.
 
+Use the [release evidence procedure](release-evidence.md) to collect the hosted artifacts, compare all three release copies and generate the candidate handoff.
+
 ## Production promotion
 
 The owner schedules this operation after reviewing staging, phone and migration evidence. Configure the GitHub `production` environment with required reviewers and restrict it to protected `v2.*` tags. Apply a tag ruleset before issuing the release tag. Supply the production branch's verified bindings and GitHub OAuth registration. Trust the candidate and canonical origins for pre-cutover and public sign-in. Keep `PUBLIC_ROUTING_ENABLED` and `PUBLIC_WRITES_ENABLED` false at the first promotion. Set `APPROVED_SMOKE_SUBJECT` only for the verified disposable smoke identity. Inspect current v1 routing and save the live DNS record names, values, proxy flags and TTLs before making changes.
