@@ -15,8 +15,10 @@ async function mount(){
     const {Editor}=await import('./editor');render(<Editor slug={slug}/>,app);
   }else if(path==='/'||path==='/index.html'||path==='/me'||params?.[1]==='u'){
     const {Gallery}=await import('./gallery');render(<Gallery creator={slug} privateList={path==='/me'}/>,app);
-  }else if(/^\/(terms|privacy|contact)\/?$/.test(path)){
-    const {PolicyPage}=await import('./policies');render(<PolicyPage page={path.split('/')[1] as 'terms'|'privacy'|'contact'}/>,app);
+  }else if(/^\/contact\/?$/.test(path)){
+    location.replace('/terms#contact');
+  }else if(/^\/(terms|privacy)\/?$/.test(path)){
+    const {PolicyPage}=await import('./policies');render(<PolicyPage page={path.startsWith('/terms')?'terms':'privacy'}/>,app);
   }else render(<Missing/>,app);
 }
 void mount().catch(error=>render(<Missing detail={String(error)}/>,document.getElementById('app')!));

@@ -5,12 +5,22 @@ import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,X,Share2,Save,GitFork,T
 import {api,ApiError,consumeReturn,environment,projectPath,publicationNotice,signIn,signedIn,type Library,type Mutation,type Snapshot,type Summary} from './client';
 import {Brand,Menu,Missing,Modal,NameEdit,PolicyLinks,LoginNotice,type MenuItem} from './ui';
 import {loadDraft,saveDraft,type Draft} from './drafts';
-import {linkedLine} from './routes';
+import {contactEmail,linkedLine} from './routes';
 import {Preview,externalOrigins,type Log,type Meter} from './preview';
 import {Files} from './files';
 import {Packages} from './packages';
 import {Uploads} from './uploads';
 const Code=lazy(()=>import('./code'));
+function ReportPlayground({url}:{url:string}){
+    const reasons=['Adult or sexually explicit content','Graphic violence or cruelty','Copyright infringement','Harassment or private information','Malicious code or phishing','Illegal material or exploitation','Other Terms violation'];
+    const [reason,setReason]=useState(reasons[0]);
+    const body='Playground URL: '+url+'\r\nReason: '+reason+'\r\nDetails: ';
+    return <>
+        <label>Reason for report<select value={reason} onChange={e=>setReason(e.currentTarget.value)}>{reasons.map(value=><option key={value}>{value}</option>)}</select></label>
+        <p>Your email draft will include the sketch link. Add a brief description before sending.</p>
+        <a class="button primary" href={'mailto:'+contactEmail+'?subject=Pixi%20Playground%20report&body='+encodeURIComponent(body)}>Open email draft</a>
+    </>;
+}
 function ShareLink({title,url,disabled=false}:{title:string;url:string;disabled?:boolean}){
     const input=useRef<HTMLInputElement>(null),[copied,setCopied]=useState(false);
     async function copy(){
@@ -257,12 +267,12 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     <Menu label="Playground actions" items={[
       ['Project details',()=>show('Project details'),Info],['Share',()=>show('Share'),Share2],
       ['Keyboard shortcuts',()=>show('Keyboard shortcuts'),Keyboard,'group'],['Stop preview',()=>preview.current?.stop(),Square],
-      ...(slug?[['Report playground',()=>window.open('/contact?topic=report&playground='+encodeURIComponent(slug),'_blank','noopener'),Flag,'group'] as MenuItem]:[]),
+      ...(slug?[['Report playground',()=>show('Report playground'),Flag,'group'] as MenuItem]:[]),
       ...(!lib?[['Sign in',()=>{setIntent('account');show('Sign in');},LogIn] as MenuItem]:[]),
       ...(owner?[['Delete playground',()=>show('Delete'),Trash2,'danger'] as MenuItem]:[])
     ]}/>
     </header>
-    {!slug&&<p class="fork-notice">Saving shares your sketch and permits <a href="/terms#forks" target="_blank" rel="noopener">credited forks within Playground</a>.</p>}
+    {!slug&&<p class="fork-notice">Saving shares your sketch and permits <a href="/terms#forks" target="_blank" rel="noopener">credited forks within Pixi Playground</a>.</p>}
     <div class="mobile-tabs">{['Preview','Code','Files'].map(t=><button aria-pressed={t===tab} onClick={()=>chooseTab(t)}>{t}</button>)}</div>
     {loadError&&<p role="alert">{loadError} <button onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
     {error&&!panel&&<div class="notice" role="alert">{error}<button class="tool" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></button></div>}
@@ -321,6 +331,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     }}/>}
     {!!panel&&panel!=='Runtime & packages'&&!(panel==='Uploads'&&canUpload)&&<Modal title={panel==='Uploads'&&!lib?'Sign in to use Uploads':panel==='Sign in'?'Sign in with GitHub':panel==='Delete'?'Delete playground?':panel==='Claim'?'Claim playground':panel} close={close}>
       {(panel==='Sign in'||panel==='Uploads'&&!lib)&&<LoginNotice/>}
+      {panel==='Report playground'&&slug&&<ReportPlayground url={shareURL}/>}
       {panel==='Sign in'&&<><p>Continue with GitHub to {intent==='Fork'?'fork this playground':intent==='Claim'?'claim this playground':intent==='Save'?'save your playground':'sign in'}. Your draft stays on this device.</p><button class="primary" onClick={()=>beginLogin(intent)}>Continue with GitHub</button></>}
       {panel==='Uploads'&&!canUpload&&<><p>{!lib?'Sign in before choosing a file.':!slug?'Save this playground before adding an upload.':'Fork this playground to upload your own files.'}</p><button class="primary" onClick={()=>!lib?beginLogin('Uploads'):mutate(slug?'Fork':'Save')}>{!lib?'Continue with GitHub':slug?'Fork playground':'Save playground'}</button></>}
       {panel==='Claim'&&<><p>Claim “{draft?.title}” to become its owner at this link.</p><div class="actions"><button onClick={close}>Cancel</button><button class="primary" onClick={()=>mutate('Claim')}>Claim playground</button></div></>}

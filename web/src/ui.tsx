@@ -5,7 +5,7 @@ import {MoreHorizontal,X,Plus,Check} from 'lucide-preact';
 export function Brand(){return <a class="brand" href="/" aria-label="Pixi Playground, Discover"><img src="/bunny-64.png" alt=""/><span>Pixi Playground</span></a>;}
 export function Header(){return <header class="top"><Brand/><nav><a href="/">Discover</a><a href="/me">My playgrounds</a></nav><span class="grow"/><a class="button primary" href="/new"><Plus size={16}/> New playground</a></header>;}
 export function PolicyLinks({newTab=false}:{newTab?:boolean}){
-    return <nav class="policy-links" aria-label="Site information">{[['Terms','/terms'],['Privacy','/privacy'],['Contact','/contact']].map(([name,href])=><a key={href} href={href} target={newTab?'_blank':undefined} rel={newTab?'noopener':undefined}>{name}</a>)}</nav>;
+    return <nav class="policy-links" aria-label="Site information">{[['Terms','/terms'],['Privacy','/privacy']].map(([name,href])=><a key={href} href={href} target={newTab?'_blank':undefined} rel={newTab?'noopener':undefined}>{name}</a>)}</nav>;
 }
 export function SiteFooter(){return <footer class="site-footer"><PolicyLinks/></footer>;}
 export function LoginNotice(){return <p class="login-notice">By continuing with GitHub, you agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>. Read how we handle your data in the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>;}

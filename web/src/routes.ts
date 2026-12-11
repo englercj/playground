@@ -1,3 +1,5 @@
+export const contactEmail = 'info@pixiplayground.com';
+
 export function legacyLink(path:string,hash:string):string|null {
   if(path!=='/'&&path!=='/index.html'||!hash.startsWith('#/'))return null;
   if(hash==='#/edit')return '/new';
