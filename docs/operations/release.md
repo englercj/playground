@@ -54,6 +54,10 @@ Use the [release evidence procedure](release-evidence.md) to collect the hosted 
 The owner schedules this operation after reviewing staging, phone and migration evidence. Configure the GitHub `production` environment with required reviewers and restrict it to protected `v2.*` tags. Apply a tag ruleset before issuing the release tag. Supply the production branch's verified bindings and GitHub OAuth registration. Trust the candidate and canonical origins for pre-cutover and public sign-in. Keep `PUBLIC_ROUTING_ENABLED` and `PUBLIC_WRITES_ENABLED` false at the first promotion. Set `APPROVED_SMOKE_SUBJECT` only for the verified disposable smoke identity. Inspect current v1 routing and save the live DNS record names, values, proxy flags and TTLs before making changes.
 
 ```powershell
+# First launch only, after owner approval. Work in a clean checkout at the accepted SHA.
+$sha = 'dc2e94bc234ab724cbfc72628b61812faff296a4'
+$stagingRun = '49003729304'
+if ((git rev-parse HEAD) -ne $sha -or (git status --porcelain)) { throw 'Check out the clean accepted candidate' }
 $tag = 'v2.0.0'
 git tag -s $tag $sha -m "Promote tested Pixi Playground candidate"
 git push origin "refs/tags/$tag"
@@ -63,7 +67,9 @@ gh run list --workflow production.yml --limit 5
 
 Approve the protected environment job for the selected tag. The workflow checks tag/manifest equality, the successful source staging run and ancestry on main. It promotes the same bytes with production bindings. The initial Worker deployment uses `candidate.pixiplayground.com` and `candidate-media.pixiplayground.com`. The production Function closes writes to the general public during verification. Confirm the target tables and publication prefixes are empty. Defer signed-in checks until the import finishes, since opening the library can create an account.
 
-Freeze and drain the v1 `POST /api/playground` and `PUT /api/playground/:slug` routes, including direct origin access. Keep v1 reads available. Use the [frozen import and reconciliation procedure](../../migration/README.md#production-freeze-and-rollback) against the final backup, store a copy independently of the droplets, and verify a restore. Compare all records and both gallery visibility counts. Recheck the two legacy hosts, direct public and unlisted links, OAuth and disposable save/fork/upload/delete against production before the DNS switch.
+Freeze and drain the v1 `POST /api/playground` and `PUT /api/playground/:slug` routes, including direct origin access. Keep v1 reads available. Use the [frozen import and reconciliation procedure](../../migration/README.md#production-freeze-and-rollback) against a fresh export, record its checksum and verify a restore. The owner deferred independent backup copies for this launch. Preserve the export and v1 database. Compare all records and both gallery visibility counts. Recheck the two legacy hosts, direct public and unlisted links, OAuth and disposable save/fork/upload/delete against production before the DNS switch.
+
+For the first smoke sign-in, leave both public gates closed and the smoke exception unset. After import, have the approved tester sign in on the candidate. The app should refuse gated operations until the exception is configured. Verify the production Auth subject against that tester's linked GitHub identity. Use the subject, never a GitHub handle, token or staging ID. Set `APPROVED_SMOKE_SUBJECT` in GitHub's production environment using secure input, rerun the same protected promotion and verify the exception is limited to that subject. Test [media via the candidate host](#pre-dns-media-check) before the switch. After routed testing, remove the secret, redeploy and verify the exception is gone. Leave public writes closed until approved.
 
 Only at the agreed cutover, bind the approved public domains and coordinate replacement of any conflicting v1 DNS records in the Cloudflare zone. Preserve the exact previous records in the cutover receipt. The public origins are `www.pixiplayground.com`, `pixiplayground.com` and `media.pixiplayground.com`. The alternate redirects to www. Open writes after the owner verifies TLS, legacy redirects and production smoke writes. These commands are separate approvals and redeploy the already tested artifacts.
 
@@ -74,6 +80,32 @@ gh workflow run production.yml --ref $tag -f staging_run=$stagingRun
 gh variable set PUBLIC_WRITES_ENABLED --env production --body true
 gh workflow run production.yml --ref $tag -f staging_run=$stagingRun
 ```
+
+## Pre-DNS media check
+
+Uploads always return canonical `https://media.pixiplayground.com/v1/…` URLs. Before public DNS changes, use the following helper in the disposable Playwright smoke session. Install it before navigating to the candidate. The browser still sees the canonical URL. Only media reads use the candidate transport. Keep the app session and credentials out of that transport.
+
+```js
+// Import request from @playwright/test. Use a fresh browser context with serviceWorkers: 'block'.
+async function routeCandidateMedia(context, request) {
+    const transport = await request.newContext();
+    await context.route('https://media.pixiplayground.com/**', async route => {
+        const req = route.request();
+        const url = new URL(req.url());
+        if (!['GET', 'HEAD'].includes(req.method()) || url.search ||
+            !/^\/v1\/[A-Za-z0-9_-]{1,160}\.[a-z0-9]+$/.test(url.pathname)) {
+            return route.abort();
+        }
+        const response = await transport.fetch('https://candidate-media.pixiplayground.com' + url.pathname, {
+            method: req.method(), maxRedirects: 0
+        });
+        await route.fulfill({response});
+    });
+    return transport;
+}
+```
+
+Use the same helper in a fresh signed-out context. Check the upload response contains the canonical URL. Verify the candidate GET returns the expected bytes and CORS header, HEAD succeeds, the preview renders and the deleted object returns 404. Close each context and dispose its transport. After DNS switches, repeat in a fresh browser **without interception** to verify public DNS, TLS and cache behavior.
 
 ## Rollback
 
@@ -93,4 +125,4 @@ gh variable set PUBLIC_WRITES_ENABLED --env production --body true
 gh workflow run production.yml --ref $previousTag -f staging_run=$previousStagingRun
 ```
 
-Retain independent copies of accepted release artifacts and checksummed manifests beyond GitHub artifact retention. Droplet retirement is a separate owner action after public DNS, production reads/writes and the independent backup have been verified.
+Retain independent copies of accepted release artifacts and checksummed manifests beyond GitHub artifact retention. Droplet retirement is a separate owner action after verifying public DNS, production reads and writes, recoverability of the final export and the owner's decision about independent copies.
