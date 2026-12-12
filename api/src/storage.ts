@@ -9,6 +9,7 @@ export interface Store {
   put(bucket:Bucket,key:string,bytes:Uint8Array,mime:string):Promise<void>;
   delete(bucket:Bucket,key:string):Promise<void>;
   purge(url:string):Promise<void>;
+  purgeMany?(urls:string[]):Promise<void>;
 }
 export async function discard(store:Store,bucket:Bucket,key:string,url:string) {
   // Attempt the global purge even if the origin delete fails.
@@ -56,10 +57,11 @@ export function deployedStore():Store {
     async delete(bucket,key) {
       await client.send(new DeleteObjectCommand({Bucket:buckets[bucket],Key:key}));
     },
-    async purge(url) {
+    async purge(url) { await this.purgeMany!([url]); },
+    async purgeMany(urls) {
       const res=await fetch('https://api.cloudflare.com/client/v4/zones/'+encodeURIComponent(zone)+'/purge_cache',{
         method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
-        body:JSON.stringify({files:[url]}),signal:AbortSignal.timeout(8000)});
+        body:JSON.stringify({files:urls}),signal:AbortSignal.timeout(8000)});
       if (!res.ok || !(await res.json() as {success?:boolean}).success) throw Error('Purge failed');
     }
   };

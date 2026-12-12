@@ -39,6 +39,55 @@ for(const mode of ['module','classic']){
   });
 }
 
+for(const classic of [false,true])test('switching Pixi versions replaces Monaco declarations on reopen in '+(classic?'classic JavaScript':'TypeScript'),async({page},info)=>{
+  test.skip(info.project.use.hasTouch,'Touch editing uses the plain-text fallback.');
+  const doc=starterDocument();
+  doc.files[doc.entry]='import { Graphics } from "pixi.js";\nnew Graphics();';
+  if(classic){
+    doc.mode='classic';doc.runtime={kind:'classic',selector:'v8.23.0',url:null};
+    doc.entry='main.js';doc.files={'main.js':'// Classic playground\nnew PIXI.Graphics();'};
+  }
+  const live=process.env.PIXI_TEST_LIVE_CDN;
+  const versions=live?['4.8.9','5.3.12','6.5.10','7.4.3','8.0.0','8.5.0']:['5.3.12','8.5.0'];
+  if(!live){
+    const metadata='https://data.jsdelivr.com/v1/package/npm/pixi.js';
+    await page.route(metadata,r=>r.fulfill({json:{versions}}));
+    for(const version of versions){
+      const files=[];
+      const declarations=version.startsWith('5')?'declare namespace PIXI { class Graphics {} }\ndeclare module "pixi.js" { export = PIXI; }':'export declare class Graphics {}';
+      for(const [name,body] of [classic?['/dist/pixi.min.js','globalThis.PIXI={Graphics:class {}};']:['/dist/pixi.min.mjs','export class Graphics {}'],
+        [version.startsWith('5')?'/pixi.js.d.ts':'/dist/pixi.js.d.ts','// From '+version+'\n'+declarations]]){
+        files.push({name,hash:createHash('sha256').update(body).digest('base64'),size:body.length});
+        await page.route('https://cdn.jsdelivr.net/npm/pixi.js@'+version+name,r=>r.fulfill({body}));
+      }
+      await page.route(metadata+'@'+version+'/flat',r=>r.fulfill({json:{files}}));
+    }
+  }
+  await fixture(page,doc,'ChangeTypes');
+  await page.goto('/p/ChangeTypes');
+  const ready=()=>page.evaluate(()=>performance.getEntriesByName('pixi:types-ready').length);
+  await expect.poll(ready).toBeGreaterThan(0);
+  for(const version of [...versions,null]){
+    const count=await ready();
+    if(!version)await page.reload();
+    else{
+      await page.getByRole('button',{name:'Runtime & packages'}).click();
+      await page.getByLabel('PixiJS version').selectOption(version);
+      await expect(page.getByRole('dialog')).not.toContainText('exact browser build');
+      await page.getByRole('button',{name:'Apply',exact:true}).click();
+    }
+    await expect.poll(ready,{timeout:30000}).toBeGreaterThan(version?count:0);
+    await page.getByRole('textbox',{name:'Source editor',exact:true}).focus();
+    await page.keyboard.press('Control+Home');await page.keyboard.press('ArrowDown');
+    for(let i=0;i<(classic?11:6);i++)await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('F12');
+    const dialog=page.getByRole('dialog',{name:/Declaration/});
+    await expect(dialog).toBeVisible();
+    if(!live)await expect(dialog).toContainText('From '+(version||versions.at(-1)));
+    await dialog.getByRole('button',{name:'Close dialog'}).click();
+  }
+});
+
 async function fixture(page,document,slug){
   const urls=[];
   await page.route('**/api/v2/playgrounds/'+slug,route=>{

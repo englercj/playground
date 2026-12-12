@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
-import {Header,Missing,Modal,Menu,Meters,LoginNotice,SiteFooter} from './ui';
+import {Header,Missing,Modal,Menu,Meters,LoginNotice,SiteFooter,NameEdit} from './ui';
 import {api,ApiError,projectPath,publicationNotice,signIn,signedIn,signOut,consumeReturn,type List,type Library,type Summary,type Mutation} from './client';
-import {Search,Eye,Trash2,LogOut} from 'lucide-preact';
+import {Search,Eye,Trash2,LogOut,Pencil} from 'lucide-preact';
 const title=(p:Summary)=>p.title||'Untitled playground';
 function Art({p}:{p:Summary}){
   const hue=Array.from(p.slug).reduce((n,c)=>(n*31+c.charCodeAt(0))%360,0);
@@ -15,6 +15,17 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
   const [action,setAction]=useState<{kind:string;item?:Summary}|null>(null),[notice,setNotice]=useState(()=>sessionStorage.getItem('pixi.publicationNotice')??'');
   useEffect(()=>{sessionStorage.removeItem('pixi.publicationNotice');},[]);
   const generation=useRef(0);
+  const [editing,setEditing]=useState<string|null>(null);
+  async function rename(){
+    if(editing===null||!list||busy)return;
+    setBusy(true);setNotice('');
+    try{
+      const result=await api<{account:Library['account'];published:boolean;feedPublished:boolean}>('/me/profile','PATCH',{displayName:editing});
+      setData({...list,account:result.account,items:list.items.map(item=>({...item,owner:result.account}))} as Library);
+      setEditing(null);
+      if(!result.published||!result.feedPublished)setNotice('Name saved. Some bylines could not be refreshed. Save your display name again to retry.');
+    }catch(err){setNotice(String(err));}finally{setBusy(false);}
+  }
   function filter(q:string,tag:string){
     const p=new URLSearchParams();if(q.trim())p.set('q',q.trim());if(tag)p.set('tag',tag);
     history.pushState(null,'',location.pathname+(p.size?'?'+p:''));setParams(p.toString());setQuery(q);
@@ -64,6 +75,13 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
   return <><Header/><main class="page">{privateList?<header class="library-heading"><h1>My playgrounds</h1>
     {list&&<button onClick={()=>signOut().catch(err=>setNotice(String(err)))}><LogOut size={16}/> Sign out</button>}</header>
     :<h1>{creator?'Playgrounds by '+(data?.creator?.displayName??'…'):'Recent playgrounds'}</h1>}
+    {privateList&&list&&<div class="profile">
+      <span>Public display name</span>
+      {editing!==null?<NameEdit label="Display name" value={editing} onInput={setEditing} busy={busy}
+        save={rename} confirmLabel="Save display name" cancelLabel="Cancel display name edit"
+        cancel={()=>{setEditing(null);setNotice('');}}/>:
+        <button aria-label="Edit display name" onClick={()=>setEditing(list.account.displayName)}><span>{list.account.displayName}</span><Pencil size={14}/></button>}
+    </div>}
     {privateList&&list&&<Meters used={list.usage.dbBytes+list.usage.uploadBytes} count={list.usage.projects} maxBytes={list.limits.bytes} maxProjects={list.limits.projects}/>}
     {!creator&&<form class="filters" onSubmit={e=>{e.preventDefault();if(!privateList)filter(query,p.get('tag')??'');}}>
       <label class="search"><Search size={17}/><input type="search" aria-label="Search playgrounds" placeholder={privateList?'Filter by title':'Search playgrounds'} value={query} onInput={e=>setQuery(e.currentTarget.value)}/></label>

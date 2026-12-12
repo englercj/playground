@@ -74,6 +74,51 @@ async function fixture(t,overrides={}) {
   return {ctx,call,pool,objects,purges,logs,store,save,snapshot,feed};
 }
 
+test('display names belong to the signed-in account and refresh public and unlisted bylines',async t=>{
+  const {call,save,snapshot,feed,store,ctx}=await fixture(t);
+  const rename=(displayName,token='Ada')=>call('PATCH','me/profile',token,{displayName});
+  const a=(await save('Ada')).data.slug,b=(await save('Ada',{visibility:'unlisted'})).data.slug;
+  const c=(await save('Bob')).data.slug;
+  const owner=snapshot(a).owner.id,updated=snapshot(a).updatedAt;
+  assert.equal((await rename('Other',null)).status,401);
+  for(const name of [' ','x'.repeat(121),'a\nb',4])assert.equal((await rename(name)).status,422);
+  ctx.appOrigin='https://www.pixiplayground.com';
+  assert.equal((await rename('Paused')).status,503);
+  ctx.publicWritesEnabled=true;
+  const batches=[];
+  store.purgeMany=async urls=>{batches.push(urls);};
+  const result=await rename('  New name  ');
+  assert.deepEqual(batches.flat().sort(),[a,b].map(slug=>ctx.appOrigin+'/api/v2/playgrounds/'+slug).sort());
+  assert.equal(result.status,200);
+  assert.equal(result.data.published,true);
+  assert.deepEqual(result.data.account,{id:owner,displayName:'New name'});
+  assert.deepEqual((await call('GET','me/playgrounds','Ada')).data.account,result.data.account);
+  assert.deepEqual(snapshot(a).owner,result.data.account);
+  assert.deepEqual(snapshot(b).owner,result.data.account);
+  assert.equal(snapshot(c).owner.displayName,'Bob');
+  assert.equal(snapshot(a).updatedAt,updated);
+  assert.deepEqual(feed().items.find(x=>x.slug===a).owner,result.data.account);
+  assert.equal(feed().items.some(x=>x.slug===b),false);
+  assert.equal((await call('GET','playgrounds?q=New%20name')).data.total,1);
+  store.fail=true;
+  assert.equal((await rename('Retry name')).data.published,false);
+  store.fail=false;
+  assert.equal((await rename('Retry name')).data.published,true);
+  assert.equal(snapshot(b).owner.displayName,'Retry name');
+});
+test('owners can fork their own playground and only a child exposes its public parent',async t=>{
+  const {call,save,snapshot}=await fixture(t);
+  const {slug}= (await save('Ada',{title:'Original'})).data;
+  const parent=snapshot(slug);
+  const fork=await call('POST','playgrounds/'+slug+'/forks','Ada',{title:'Copy',document:parent.document});
+  assert.equal(fork.status,201);
+  assert.notEqual(fork.data.slug,slug);
+  assert.deepEqual(snapshot(slug),parent);
+  assert.deepEqual(fork.data.snapshot.owner,parent.owner);
+  const lineage=async id=>(await call('GET','playgrounds/'+id+'/lineage')).data;
+  assert.deepEqual(await lineage(slug),{parent:null,sourceUnavailable:false});
+  assert.equal((await lineage(fork.data.slug)).parent.slug,slug);
+});
 test('restricted-role guest, save, owner metadata, purge, library and visibility flow',async t=>{
   const {call,pool,objects,purges,save,snapshot,feed,store}=await fixture(t);
   assert.equal((await call('POST','playgrounds',null,{document:starterDocument()})).status,401);

@@ -120,7 +120,12 @@ test('guest file operations stay local and Uploads gates the file picker',async(
 });
 test('the dependency dialog validates exact pins and discards cancelled changes',async({page})=>{
   await page.goto('/new');await openFiles(page);
-  await page.getByRole('button',{name:'Runtime & packages'}).click();await page.getByRole('button',{name:'Add dependency'}).click();
+  await page.getByRole('button',{name:'Runtime & packages'}).click();await page.getByRole('button',{name:'Add external script'}).click();
+  await expect(page.getByRole('button',{name:'Catalog'})).toHaveCount(0);
+  await expect(page.locator('.actions').getByRole('button',{name:'Back'})).toBeVisible();
+  await page.getByRole('button',{name:'External ES module'}).click();
+  await expect(page.getByRole('dialog')).toContainText('Editor types unavailable.');
+  await page.getByRole('button',{name:'Back'}).click();
   await page.getByRole('button',{name:'npm',exact:true}).click();
   await page.getByRole('textbox',{name:'Package name'}).fill('@example/fixture');await page.getByRole('textbox',{name:'Exact version'}).fill('latest');
   await page.getByRole('button',{name:'Add',exact:true}).click();await expect(page.getByRole('dialog').getByRole('alert')).toContainText('exact npm version');
@@ -133,7 +138,7 @@ test('an unresolved npm pin leaves the previous draft intact',async({page})=>{
   await page.route('https://esm.sh/**',r=>{requests++;return r.fulfill({status:404,body:'Unavailable',headers:{'access-control-allow-origin':'*'}});});
   await page.goto('/new');await openFiles(page);
   await page.getByRole('button',{name:'Runtime & packages'}).click();
-  await page.getByRole('button',{name:'Add dependency'}).click();await page.getByRole('button',{name:'npm',exact:true}).click();
+  await page.getByRole('button',{name:'Add external script'}).click();await page.getByRole('button',{name:'npm',exact:true}).click();
   await page.getByRole('textbox',{name:'Package name'}).fill('@fixture/missing');await page.getByRole('textbox',{name:'Exact version'}).fill('1.0.0');
   await page.getByRole('button',{name:'Add',exact:true}).click();await page.getByRole('button',{name:'Apply',exact:true}).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Could not resolve');expect(requests).toBe(1);

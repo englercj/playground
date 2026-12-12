@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import cdn from '../legacy-cdn.json' with {type:'json'};
 
 const version = /^v?\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/;
 const origin='https://d157l7jdn8e5sf.cloudfront.net';
@@ -78,7 +79,8 @@ export async function provision(output,cache) {
   const declarations=JSON.parse(await readFile(new URL('../legacy-types.json',import.meta.url),'utf8'));
   await mkdir(output,{recursive:true});
   const unique=[...new Map(pins.map(p=>[p.sha256,p])).values()];
-  await parallel([...unique,...declarations],async pin=>{
+  const mirrors=unique.filter(p=>!Object.hasOwn(cdn,p.sha256));
+  await parallel([...mirrors,...declarations],async pin=>{
     const file=pin.sha256+(pin.path?'.d.ts':'.js');
     if(!/^[a-f0-9]{64}$/.test(pin.sha256) || (pin.path ?
       !/^client\/definitions\/v(?:4\.\d+\.\d+|5\.0\.[0-4])\/pixi(?:\.js)?\.d\.ts$/.test(pin.path) :
@@ -103,8 +105,8 @@ export async function provision(output,cache) {
   });
   await copyFile(new URL('../DefinitelyTyped-LICENSE.txt',import.meta.url),join(output,'DefinitelyTyped-LICENSE.txt'));
   await copyFile(new URL('../../LICENSE',import.meta.url),join(output,'Playground-LICENSE.txt'));
-  await copyFile(new URL('../../node_modules/pixi.js/LICENSE',import.meta.url),join(output,'PixiJS-LICENSE.txt'));
-  console.log('Verified '+unique.length+' historical runtimes and '+declarations.length+' declaration files.');
+  await copyFile(new URL('../PixiJS-LICENSE.txt',import.meta.url),join(output,'PixiJS-LICENSE.txt'));
+  console.log('Verified '+mirrors.length+' historical runtime mirrors and '+declarations.length+' declaration files.');
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

@@ -11,6 +11,28 @@ import {Files} from './files';
 import {Packages} from './packages';
 import {Uploads} from './uploads';
 const Code=lazy(()=>import('./code'));
+function TagEditor({tags,update}:{tags:string[];update:(tags:string[])=>void}){
+    const [input,setInput]=useState(''),[error,setError]=useState('');
+    function add(value:string){
+        const next=[...new Set([...tags,...value.split(',').map(tag=>tag.trim()).filter(Boolean)])];
+        if(next.length>32||next.some(tag=>[...tag].length>64)){
+            setInput(value);setError('Use up to 32 tags of 64 characters each.');return;
+        }
+        if(next.length!==tags.length)update(next);
+        setInput('');setError('');
+    }
+    return <>
+        <label>Tags<input value={input} placeholder="particles, animation" aria-describedby="tag-help"
+            onInput={e=>{setInput(e.currentTarget.value);setError('');}}
+            onKeyDown={e=>{
+                if(!e.isComposing&&(e.key==='Enter'||e.key===',')){e.preventDefault();add(e.currentTarget.value);}
+            }} onBlur={e=>add(e.currentTarget.value)}/></label>
+        <p class="hint" id="tag-help">Tags help people find public playgrounds in Discover. Press Enter or use commas to add tags, then save the playground.</p>
+        {error&&<p role="alert">{error}</p>}
+        <div class="tags">{tags.map(tag=><button class="chip" key={tag} aria-label={'Remove tag '+tag}
+            onClick={()=>update(tags.filter(other=>other!==tag))}>{tag}<X size={13}/></button>)}</div>
+    </>;
+}
 function ReportPlayground({url}:{url:string}){
     const reasons=['Adult or sexually explicit content','Graphic violence or cruelty','Copyright infringement','Harassment or private information','Malicious code or phishing','Illegal material or exploitation','Other Terms violation'];
     const [reason,setReason]=useState(reasons[0]);
@@ -66,7 +88,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   const [reveal,setReveal]=useState({path:'',line:1,column:1,tick:0});
   const [run,setRun]=useState('Opening…'),[logs,setLogs]=useState<Log[]>([]),[meters,setMeters]=useState<Meter[]>([]),[consoleOpen,setConsoleOpen]=useState(false),[severity,setSeverity]=useState('all'),[search,setSearch]=useState('');
   const [knownOrigins,setKnownOrigins]=useState<string[]>([]),[media,setMedia]=useState(''),[extraOrigin,setExtraOrigin]=useState('');
-  const [lineage,setLineage]=useState<{parent:Summary|null;children:Summary[];sourceUnavailable:boolean}|null>(null);
+  const [lineage,setLineage]=useState<{parent:Summary|null;sourceUnavailable:boolean}|null>(null);
   const [stale,setStale]=useState(false),[pendingReturn,setPendingReturn]=useState<string|null>(null);
   const moved=useRef(new Map<string,string>());
   const inputKeys=useRef(new Map<string,string>());
@@ -214,7 +236,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       const next={...current,dirty:action==='Claim'?current.dirty:current!==d};
       if(result.slug!==slug){
         const oldKey=key();await saveDraft('p:'+result.slug,next);
-        if(!slug)await saveDraft(oldKey,null);
+        if(!slug||action==='Fork')await saveDraft(oldKey,null);
         setSlug(result.slug);slugRef.current=result.slug;history.replaceState(null,'','/p/'+encodeURIComponent(result.slug));
       }
       value(next);persist(next);close();
@@ -268,12 +290,12 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     <Menu label="Playground actions" items={[
       ['Project details',()=>show('Project details'),Info],['Share',()=>show('Share'),Share2],
       ['Keyboard shortcuts',()=>show('Keyboard shortcuts'),Keyboard,'group'],['Stop preview',()=>preview.current?.stop(),Square],
+      ...(owner&&slug&&!busy?[['Fork',()=>mutate('Fork'),GitFork] as MenuItem]:[]),
       ...(slug?[['Report playground',()=>show('Report playground'),Flag,'group'] as MenuItem]:[]),
       ...(!lib?[['Sign in',()=>{setIntent('account');show('Sign in');},LogIn] as MenuItem]:[]),
       ...(owner?[['Delete playground',()=>show('Delete'),Trash2,'danger'] as MenuItem]:[])
     ]}/>
     </header>
-    {!slug&&<p class="fork-notice">Saving shares your playground and permits <a href="/terms#forks" target="_blank" rel="noopener">credited forks within Pixi Playground</a>.</p>}
     <div class="mobile-tabs">{['Preview','Code','Files'].map(t=><button aria-pressed={t===tab} onClick={()=>chooseTab(t)}>{t}</button>)}</div>
     {loadError&&<p role="alert">{loadError} <button onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
     {error&&!panel&&<div class="notice" role="alert">{error}<button class="tool" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></button></div>}
@@ -342,14 +364,15 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       <p>See the <a href="/terms#forks" target="_blank" rel="noopener">fork permissions</a> for shared and legacy playgrounds.</p>
       {!canShareLine&&<p>{active?'Save or fork this file to share its location.':'Open a file to share its location.'}</p>}</>:<><p>{slug?'The shared snapshot is unavailable.':'Save to create a shared link.'}</p><button onClick={()=>mutate('Save')}>Save playground</button></>}</>}
       {panel==='Project details'&&draft&&doc&&<><label>Visibility<select disabled={!!slug&&!owner||titleBusy} value={draft.visibility} onChange={e=>metadata('visibility',e.currentTarget.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option></select></label>
-        <label>Description<textarea value={draft.description} onInput={e=>change({description:e.currentTarget.value})}/></label><label>Tags<input value={draft.tags.join(', ')} onChange={e=>change({tags:e.currentTarget.value.split(',').map(t=>t.trim()).filter(Boolean)})}/></label>
+        <label>Description<textarea value={draft.description} onInput={e=>change({description:e.currentTarget.value})}/></label>
+        <TagEditor tags={draft.tags} update={tags=>change({tags})}/>
         <label>Entry file<select value={doc.entry} onChange={e=>change({document:{...doc,entry:e.currentTarget.value}})}>{Object.keys(doc.files).filter(p=>/\.[jt]s$/i.test(p)).map(p=><option>{p}</option>)}</select></label>
         <p>Runtime • {doc.runtime.kind==='classic'?doc.runtime.selector:'PixiJS '+doc.runtime.version}</p>
         {lineage?.sourceUnavailable&&<p>Source unavailable</p>}{lineage?.parent&&<p>Forked from <a href={'/p/'+encodeURIComponent(lineage.parent.slug)}>{lineage.parent.title||'Untitled playground'}</a></p>}
-        {lineage?.children.map(x=><p>Fork • <a href={'/p/'+encodeURIComponent(x.slug)}>{x.title||'Untitled playground'}</a></p>)}
-        <button onClick={()=>show('Network permissions')}>Network permissions</button></>}
-      {panel==='Network permissions'&&doc&&<><p>Allow a host for this open playground. Scripts and images may contact the selected host.</p>{requested.map(o=><button class="choice" onClick={()=>{const next=[...knownOrigins,o];setKnownOrigins(next);preview.current?.update(doc,next,'refresh');}} >Allow {o}</button>)}
-        <form onSubmit={e=>{e.preventDefault();try{const u=new URL(extraOrigin);if(u.protocol!=='https:'||u.username||u.password)throw Error('Enter an HTTPS origin.');const next=[...new Set([...knownOrigins,u.origin])];setKnownOrigins(next);setExtraOrigin('');preview.current?.update(doc,next,'refresh');}catch(err){fail(err);}}}><label>Additional HTTPS origin<input type="url" value={extraOrigin} onInput={e=>setExtraOrigin(e.currentTarget.value)}/></label><button>Allow origin</button></form>{knownOrigins.map(o=><p>{o} <button onClick={()=>{const next=knownOrigins.filter(x=>x!==o);setKnownOrigins(next);preview.current?.update(doc,next,'refresh');}}>Revoke</button></p>)}</>}
+        <button onClick={()=>show('Network permissions')}>Network permissions</button>
+        <p class="hint">Allow the preview to load scripts, images or data from other websites.</p></>}
+      {panel==='Network permissions'&&doc&&<><p>If a script, image or request is blocked, allow the site it comes from. Only allow sites you trust. The preview can send data to them until you revoke access or reload this page.</p>{requested.map(o=><button class="choice" onClick={()=>{const next=[...knownOrigins,o];setKnownOrigins(next);preview.current?.update(doc,next,'refresh');}} >Allow {o}</button>)}
+        <form onSubmit={e=>{e.preventDefault();try{const u=new URL(extraOrigin);if(u.protocol!=='https:'||u.username||u.password)throw Error('Enter an HTTPS origin.');const next=[...new Set([...knownOrigins,u.origin])];setKnownOrigins(next);setExtraOrigin('');preview.current?.update(doc,next,'refresh');}catch(err){fail(err);}}}><label>Other website<input type="url" placeholder="https://example.com" required value={extraOrigin} onInput={e=>setExtraOrigin(e.currentTarget.value)}/></label><button>Allow website</button></form>{knownOrigins.map(o=><p>{o} <button onClick={()=>{const next=knownOrigins.filter(x=>x!==o);setKnownOrigins(next);preview.current?.update(doc,next,'refresh');}}>Revoke</button></p>)}</>}
       {panel==='Keyboard shortcuts'&&<Shortcuts touch={touch}/>}
       {error&&<p role="alert">{error}</p>}
     </Modal>}

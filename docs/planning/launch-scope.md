@@ -38,7 +38,7 @@ Runtime pins, settings and dependency declarations belong in the document too. U
 
 **ZIP export is deferred in full.** The browser still compiles and runs the live preview.
 
-**Runtime and packages.** Keep all three approved entry points: catalog, exact-version npm, and external module or classic-script URL. The launch catalog contains exactly one entry, the pinned modern Pixi preset. Authors can already add other packages via npm or URL. Use the [catalog contribution guide](catalog.md) for later promotions. Keep the classic loader for migrated demos. For npm and URL dependencies, store the selected entry and name or script order. Treat remote dependency graphs as network-dependent. Supply matching Monaco declarations for supported packs; resolving community-package types can be best effort. This limits ongoing compatibility testing without making authors wait for a maintainer to approve a package. [Runtime contract](editor-interactions.md#runtime-and-packages)
+**Runtime and packages.** Select a PixiJS release directly from jsDelivr. Offer exact-version npm, external ES module and ordered classic script choices. See the [runtime guide](catalog.md) for version-specific declarations and legacy playback. [Runtime contract](editor-interactions.md#runtime-and-packages)
 
 **File-and-line links are settled.** Share can copy the canonical playground URL with a fragment identifying the saved file and one-based line. A phone opens Code at that location. Every location in a project uses the same cached snapshot. [Link behavior](editor-interactions.md#file-and-line-links)
 

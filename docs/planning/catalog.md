@@ -1,19 +1,32 @@
-# Adding a package to the supported catalog
+# PixiJS versions and external scripts
 
-The bundled catalog has one entry, the exact modern Pixi runtime and editor declarations used by the starter. Runtime & packages also discovers PixiJS versions on jsDelivr, starting at 4.0.3, the oldest explicit release found in the frozen migration inventory. The picker pins and verifies the SHA-256 of the selected standalone npm browser build. Older global builds work with classic projects and module imports. CDN selections do not use the bundled version’s editor declarations. The legacy loader serves imported playgrounds separately. Authors can already try other browser libraries through exact-version npm or External URL. Adding a catalog entry means the project will distribute a tested browser build and matching editor declarations and keep existing saved pins playable.
+**Files → Runtime & packages** selects a PixiJS release. The starter pins 8.23.0. New releases appear through jsDelivr metadata without an application release. The picker starts at 4.0.3. Module projects prefer an ES module and can use a global browser build. Classic projects require a global build. Apply verifies the file against the release SHA-256 and saves the exact version, path and digest in the draft. A failed selection preserves the previous runtime. Switching major versions can require source changes.
 
-## Prepare the contribution
+**Add external script** offers exact-version npm via esm.sh, an HTTPS ES module with an import name, or an ordered classic script. Classic playgrounds accept only classic scripts. Existing catalog locks remain readable for compatibility. There is no catalog to maintain for new libraries. The preview asks each viewer before contacting external sites. See [runtime and packages](editor-interactions.md#runtime-and-packages).
 
-1. Open a pull request with a small playground showing what authors use the package for. Include its public import name, exact upstream version, browser export, supported Pixi version and any peer dependencies. For a plugin, first try the playground through the existing npm or URL flow. Describe what first-party support would add, such as reliable playback or matching editor types.
-2. Add a versioned pack definition alongside the Pixi definition, the transitive dependency lockfile, the declaration entry and the playground as a test fixture. Build the browser entry without install hooks. Map any Pixi peer to the selected runtime so the plugin and playground share one Pixi instance. Check the licenses and redistribution terms for JavaScript, declarations and any bundled assets, and include the required notices.
-3. Have GitHub Actions build from the lockfile, record the JavaScript and type artifact sizes and digests, and run the fixture for each advertised Pixi version. Import the package by its public name, exercise a visibly rendered feature in the sandbox and check completion and go-to-definition for that same API in Monaco. For a plugin, exercise it on an object created by the starter's Pixi instance. Keep candidate entries in test fixtures until accepted for release.
+## Editor declarations
 
-## Publish and verify
+Desktop Monaco loads declaration files for the active release. The phone editor uses a plain text field.
 
-Deploy the candidate through the ordinary staging release. Publish its JavaScript, declarations and notices at immutable, versioned artifact URLs before exposing the picker entry. The entry identifies the supported runtime, import name, exact version and artifact digests. Build and serve these static files through the existing release pipeline. Selecting a pack in the editor only fetches the published artifacts. [Release workflow](neon-platform.md#release)
+| Release | Declaration source |
+| --- | --- |
+| v4 | The picker uses the DefinitelyTyped 4.8.9 fallback. Older point releases can differ. |
+| v5 | The release's pixi.js.d.ts file |
+| v6 and v7 | The release's entry file and matching @pixi package declarations |
+| v8 and later | The distribution declaration bundle when present, otherwise the package declaration tree |
 
-In staging, add the pack through **Files → Runtime & packages → Add dependency → Catalog**, apply it and run the fixture. Save the playground, reopen its shared link signed out, then fork it and verify that both copies resolve the same locked artifacts. Check that an incompatible runtime cannot select the pack and that a failed integrity check leaves the previous working selection intact. Promote the same tested artifacts and catalog entry to production.
+The loader verifies declarations against their digests, preserves paths for TypeScript resolution and discards stale results on a version change. Missing declarations do not block preview. The [legacy loader](../../migration/README.md) retains pinned historical definitions when available. Custom runtimes and third-party package types have no completeness guarantee.
 
-## Upgrade or withdraw an entry
+## Historical builds
 
-Treat an upgrade as a new pin. Update the definition and lockfile, repeat the checks, and reopen a fixture saved with the previous pin. Existing projects keep their recorded version when the picker offers a newer one. To withdraw a faulty release, remove it from new selections and retain the immutable artifacts referenced by saved playgrounds. Publish a corrected build under a new pin. [Resolver and failure behavior](editor-interactions.md#runtime-and-packages)
+The importer keeps each original selector and pinned digest. The preview maps known identical files through [legacy-cdn.json](../../migration/legacy-cdn.json). Only verified historical builds without a matching jsDelivr file ship with the app. The starter and version picker always fetch their Pixi library from jsDelivr. For a new historical mapping, verify the exact file against [legacy-pins.json](../../migration/legacy-pins.json) before recording its version and path. Compare playback with the release/v1.x worktree.
+
+## Verification
+
+Run the browser suite against a local build. To check real browser files, declarations and F12 navigation across major versions, run the following in PowerShell.
+
+```powershell
+$env:PIXI_TEST_LIVE_CDN = '1'
+try { npm run test:browser -- --project desktop --grep "switching Pixi|select and reopen" --timeout 180000 }
+finally { Remove-Item Env:PIXI_TEST_LIVE_CDN }
+```

@@ -69,12 +69,10 @@ export async function library(db:Db,accountId:string) {
   return {items:rows,nextCursor:null,total:rows.length,usage:await accountUsage(db,accountId)};
 }
 export async function lineage(db:Db,slug:string) {
-  const {rows:[node]}=await db.query(`SELECT id,parent_playground_id FROM playground p WHERE p.slug=$1 AND ${active}`,[slug]);
+  const {rows:[node]}=await db.query(`SELECT parent_playground_id FROM playground p WHERE p.slug=$1 AND ${active}`,[slug]);
   if (!node) missing();
   const {rows:[parent]} = await db.query(`SELECT ${summaryColumns} FROM playground p ${summaryJoins}
     WHERE p.id=$1 AND ${active} AND p.visibility='public'`,[node.parent_playground_id]);
-  const {rows:children}=await db.query(`SELECT ${summaryColumns} FROM playground p ${summaryJoins}
-    WHERE p.parent_playground_id=$1 AND ${active} AND p.visibility='public' ORDER BY p.updated_at DESC,p.id DESC`,[node.id]);
   const {rowCount}=await db.query('SELECT 1 FROM playground WHERE id=$1 AND deleted_at IS NOT NULL',[node.parent_playground_id]);
-  return {parent:parent??null,sourceUnavailable:!!rowCount,children};
+  return {parent:parent??null,sourceUnavailable:!!rowCount};
 }

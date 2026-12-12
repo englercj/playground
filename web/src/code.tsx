@@ -13,7 +13,8 @@ import 'monaco-editor/esm/vs/editor/contrib/comment/browser/comment';
 import 'monaco-editor/esm/vs/editor/contrib/format/browser/formatActions';
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import TsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
-import {packRoot,pixiPack,type ProjectDocument} from '@pixi-playground/shared';
+import {pixiTypes} from './pixi-types';
+import type {ProjectDocument} from '@pixi-playground/shared';
 import {packBytes} from './preview';
 import {Modal} from './ui';
 import {resolveNpm} from './resolve-npm';
@@ -55,6 +56,7 @@ export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<
   const models=useRef(new Map<string,monaco.editor.ITextModel>()),views=useRef(new Map<string,monaco.editor.ICodeEditorViewState|null>());
   const current=useRef(props);current.current=props;
   const syncing=useRef(false);
+  const [typeError,setTypeError]=useState(false);
   const [definition,setDefinition]=useState<{model:monaco.editor.ITextModel;position:monaco.IPosition}|null>(null);
   const declarationHost=useRef<HTMLDivElement>(null);
   useEffect(()=>{
@@ -98,18 +100,29 @@ export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<
         for(const service of [ts.typescriptDefaults,ts.javascriptDefaults])disposables.push(service.addExtraLib(info.declarations,'file:///project/node_modules/'+dep.name+'/index.d.ts'));
       }).catch(()=>{});
     }
-    const legacy=props.doc.runtime.kind==='classic'?props.doc.runtime.declarations:null;
-    if(legacy&&legacy.url==='/legacy/pixi/'+legacy.sha256+'.d.ts')void packBytes(legacy.url,legacy.sha256).then(bytes=>{
-      if(!active)return;
-      for(const service of [ts.typescriptDefaults,ts.javascriptDefaults])disposables.push(service.addExtraLib(new TextDecoder().decode(bytes),'file:///project/legacy/pixi.d.ts'));
-    }).catch(()=>{});
-    if(props.doc.mode==='module')void Promise.all([...(props.doc.runtime.kind==='catalog'?[[packRoot+'pixi.d.ts',pixiPack.typesDigest,'pixi.js']]:[]),...props.doc.packages.flatMap(p=>p.kind==='catalog'?[[p.typesUrl,p.typesDigest,p.name]]:[])].map(async([url,digest,name])=>{
-      const text=new TextDecoder().decode(await packBytes(url,digest));if(!active)return;
-      const uri='file:///project/node_modules/'+name+'/index.d.ts';
-      for(const service of [ts.typescriptDefaults,ts.javascriptDefaults])disposables.push(service.addExtraLib(text,uri));
-    })).then(()=>{if(active)performance.mark('pixi:types-ready');}).catch(()=>{});
+    setTypeError(false);setDefinition(null);
+    void pixiTypes(props.doc.runtime,lifetime.signal).then(files=>{
+      if(!active||!files.size)return;
+      for(const [path,text] of files){
+        const global=props.doc.mode==='classic'&&path==='pixi.js/index.d.ts'&&!/declare (?:namespace|module) PIXI|export as namespace PIXI/.test(text);
+        const declaration=global?text+'\nexport as namespace PIXI;':text;
+        for(const service of [ts.typescriptDefaults,ts.javascriptDefaults]){
+          disposables.push(service.addExtraLib(declaration,'file:///project/node_modules/'+path));
+        }
+      }
+      performance.mark('pixi:types-ready');
+    }).catch(()=>{if(active)setTypeError(true);});
+    for(const p of props.doc.packages){
+      if(p.kind!=='catalog')continue;
+      void packBytes(p.typesUrl,p.typesDigest).then(bytes=>{
+        if(!active)return;
+        for(const service of [ts.typescriptDefaults,ts.javascriptDefaults]){
+          disposables.push(service.addExtraLib(new TextDecoder().decode(bytes),'file:///project/node_modules/'+p.name+'/index.d.ts'));
+        }
+      }).catch(()=>{});
+    }
     return()=>{active=false;lifetime.abort();for(const d of disposables)d.dispose();for(const model of monaco.editor.getModels()){
-      if(model.uri.path.startsWith('/project/node_modules/')||model.uri.path==='/project/legacy/pixi.d.ts')model.dispose();
+      if(model.uri.path.startsWith('/project/node_modules/'))model.dispose();
     }};
   },[props.doc.mode,JSON.stringify(props.doc.runtime),JSON.stringify(props.doc.packages),props.allowNpm]);
   useLayoutEffect(()=>{
@@ -139,5 +152,5 @@ export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<
     syncing.current=false;
   },[props.doc,props.active]);
   useEffect(()=>{const ed=editor.current;if(ed&&props.reveal.path===props.active){ed.setPosition({lineNumber:props.reveal.line,column:props.reveal.column});ed.revealLineInCenterIfOutsideViewport(props.reveal.line);}},[props.reveal]);
-  return <><div class="monaco-host" hidden={!props.active} ref={ref}/>{definition&&<Modal className="declaration-reader" title={'Declaration · '+definition.model.uri.path.split('/').at(-1)} close={()=>setDefinition(null)}><p>{definition.model.uri.path} · Line {definition.position.lineNumber}</p><div class="declaration-source" ref={declarationHost}/></Modal>}</>;
+  return <><div class="monaco-host" hidden={!props.active} ref={ref}/>{typeError&&<span class="type-warning" role="status">PixiJS editor types unavailable</span>}{definition&&<Modal className="declaration-reader" title={'Declaration · '+definition.model.uri.path.split('/').at(-1)} close={()=>setDefinition(null)}><p>{definition.model.uri.path} · Line {definition.position.lineNumber}</p><div class="declaration-source" ref={declarationHost}/></Modal>}</>;
 }

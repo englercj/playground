@@ -1,5 +1,5 @@
 import {entrySource,orbitSource} from './starter.js';
-export type ClassicRuntime = {kind: 'classic'; selector: string; url: string | null; artifact?:{url:string;sha256:string}; declarations?:{url:string;sha256:string}};
+export type ClassicRuntime = {kind: 'classic'; selector: string; url: string | null; resolvedFrom?:string; artifact?:{url:string;sha256:string}; declarations?:{url:string;sha256:string}};
 export type CdnRuntime = {kind:'cdn'; version:string; file:string; digest:string};
 export function supportedPixiVersion(version:string) {
     const match=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(version);
@@ -28,12 +28,15 @@ export const pixiPack = {
   digest: '80c1bfa29b207c611b66551f92de5b368b7c0e457b835682907dec274af21bd9',
   typesDigest: 'a820c62e9ec578242dbb8f90f33cf463e3da4ef3eb93d5b1cda2e59b590200b8'
 };
-export const packRoot = '/packs/pixi.js/' + pixiPack.version + '/';
+// Keep accepting the original catalog pin in saved documents.
+export const defaultRuntime:CdnRuntime={
+  kind:'cdn',version:pixiPack.version,file:'/dist/pixi.min.mjs',digest:pixiPack.digest
+};
 export function starterDocument(): ProjectDocument {
   return {
     schemaVersion: 1, mode: 'module', entry: 'src/main.ts',
     files: {'src/main.ts':entrySource,'src/orbit.ts':orbitSource},
-    directories: ['src'], runtime: {...pixiPack}, packages: [], assets: {}, settings: {live: true}
+    directories: ['src'], runtime: {...defaultRuntime}, packages: [], assets: {}, settings: {live: true}
   };
 }
 

@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import pins from '../legacy-pins.json' with {type:'json'};
+import cdn from '../legacy-cdn.json' with {type:'json'};
 import { classicDocument, digest, isoUtc, localUrl } from '../src/source.mjs';
+
+test('historical CDN entries are versioned browser files for known pinned digests',()=>{
+  for(const [digest,path] of Object.entries(cdn)){
+    assert.match(path,/^\d+\.\d+\.\d+(?:-[\w.-]+)?\/(?:bin|dist(?:\/browser)?)\/pixi(?:\.min)?\.js$/);
+    assert.ok(pins.some(p=>p.sha256===digest&&p.pinned.includes('/v'+path.split('/')[0]+'/')));
+  }
+});
 
 const source='const word = "café λ";\r\n';
 const base={id:7,source,utf8Digest:digest(source),pixiVersion:'v4.8.9',autoUpdate:1};

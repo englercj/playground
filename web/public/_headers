@@ -1,10 +1,6 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
   X-Content-Type-Options: nosniff
-/packs/*
-  Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
-  X-Content-Type-Options: nosniff
 /runner/*
   Cache-Control: public, max-age=31536000, immutable
   Access-Control-Allow-Origin: *

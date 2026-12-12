@@ -8,6 +8,7 @@ import {chromium} from '@playwright/test';
 import {PNG} from 'pngjs';
 import ts from 'typescript';
 import {classicDocument,digest} from '../src/source.mjs';
+import cdn from '../legacy-cdn.json' with {type:'json'};
 
 const [v1Root,assetDir,output,archive]=process.argv.slice(2);
 if(!v1Root || !assetDir || !output) throw Error('Expected <v1 worktree> <verified legacy files> <private output> [rehearsal report]');
@@ -95,7 +96,11 @@ try {
     const d=sample.doc;
     const activeRuntime=d.runtime.artifact ?? (sample.fixtureRuntime &&
       fixture('runtime',sample.fixtureRuntime,'').doc.runtime.artifact);
-    const bytes=activeRuntime?await readFile(join(assetDir,activeRuntime.sha256+'.js')):null;
+    const path=activeRuntime&&cdn[activeRuntime.sha256];
+    // Only fetch fixed public distribution paths. Keep archived code and links in the isolated browser.
+    const bytes=path?Buffer.from(await (await fetch('https://cdn.jsdelivr.net/npm/pixi.js@'+path,
+      {redirect:'error',signal:AbortSignal.timeout(30000)})).arrayBuffer()):
+      activeRuntime?await readFile(join(assetDir,activeRuntime.sha256+'.js')):null;
     if(bytes && digest(bytes)!==activeRuntime.sha256) throw Error('Runtime integrity mismatch');
     const row={name:sample.name};
     for(const implementation of ['v1','v2']) {

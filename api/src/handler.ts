@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {HttpError,forbidden,missing} from './accounting.js';
 import {identity,type Verifier} from './auth.js';
-import {account,mutate,type Action,type Context} from './mutations.js';
+import {account,mutate,renameAccount,type Action,type Context} from './mutations.js';
 import {getSnapshot,library,lineage,listPublic} from './queries.js';
 
 function json(body:unknown,status=200,extra:Record<string,string>={}) {
@@ -71,14 +71,16 @@ export function handler(ctx:Context,verify:Verifier,log?:(fields:Record<string,u
         // Exact-slug shared reads are storage-only and belong to the edge.
         missing();
       }
-      if (group!=='playgrounds') missing();
+      const profile=group==='me'&&slug==='profile'&&!sub&&request.method==='PATCH';
+      if (group!=='playgrounds'&&!profile) missing();
       const action=actions[request.method+' '+(!slug?'/':'/slug'+(sub?'/'+sub:'')+(subId?'/id':''))];
-      if (!action) missing();
-      operation=action;
+      if (!action&&!profile) missing();
+      operation=profile?'renameAccount':action;
       const origin=request.headers.get('origin');
       if (origin && origin!==ctx.appOrigin) throw new HttpError(403,'origin','Origin is not allowed');
       const user=await identity(request,verify);
       checkWriteWindow(user.subject);
+      if(profile)return json(await renameAccount(ctx,user,request));
       const result=await mutate(ctx,user,request,action,slug,subId,count=>{pendingMedia=count;});
       if (!result.published || !result.feedPublished)
         publication={published:result.published,feedPublished:result.feedPublished,snapshotCleanup:result.snapshotCleanup,feedCleanup:result.feedCleanup};

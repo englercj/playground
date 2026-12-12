@@ -1,5 +1,38 @@
 import {test,expect} from '@playwright/test';
 import '../../web/browser-checks.mjs';
+import {starterDocument} from '@pixi-playground/shared';
+
+test('owners fork from the menu with tags and only see a link back to the parent',async({page})=>{
+    const owner=await signedInFixture(page);
+    const parent={id:'parent',slug:'Parent',title:'My artwork',document:starterDocument(),tags:[],visibility:'public',owner};
+    await page.route('**/api/v2/playgrounds/Parent',route=>route.fulfill({json:parent}));
+    await page.route('**/api/v2/playgrounds/*/lineage',route=>route.fulfill({json:{
+        parent:route.request().url().includes('/Child/')?parent:null,children:[{slug:'Hidden',title:'Another fork'}]
+    }}));
+    await page.route('**/api/v2/playgrounds/Parent/forks',route=>{
+        const body=route.request().postDataJSON();
+        expect(body.tags).toEqual(['waves','graphics']);
+        return route.fulfill({json:{slug:'Child',snapshot:{...parent,...body,slug:'Child'},published:true,feedPublished:true}});
+    });
+    await page.goto('/p/Parent');
+    await expect(page.getByRole('button',{name:'Save',exact:true})).toBeEnabled();
+    await expect(page.getByRole('button',{name:'Fork',exact:true})).toHaveCount(0);
+    const menu=page.getByRole('button',{name:'Playground actions'});
+    const details=page.getByRole('menuitem',{name:'Project details'});
+    await menu.click();await details.click();
+    const tags=page.getByLabel('Tags',{exact:true});
+    await tags.fill('waves, blue');await tags.press('Enter');
+    await page.getByRole('button',{name:'Remove tag blue'}).click();
+    await tags.fill('graphics');await tags.press(',');
+    await page.getByRole('button',{name:'Network permissions'}).click();
+    await expect(page.getByRole('dialog')).toContainText('Only allow sites you trust');
+    await page.getByRole('button',{name:'Close dialog'}).click();
+    await menu.click();await page.getByRole('menuitem',{name:'Fork'}).click();
+    await expect(page).toHaveURL(/\/p\/Child$/);
+    await menu.click();await details.click();
+    await expect(page.getByRole('link',{name:'My artwork'})).toHaveAttribute('href','/p/Parent');
+    await expect(page.getByText('Another fork')).toHaveCount(0);
+});
 
 test('policy pages and GitHub sign-in are connected from the footer',async({page})=>{
     await page.goto('/');
@@ -89,17 +122,34 @@ test('creator heading clears the first playground image',async({page})=>{
     expect(art.y-(header.y+header.height)).toBeGreaterThanOrEqual(16);
 });
 
-test('the signed-in library header leaves space for Sign out',async({page})=>{
+async function signedInFixture(page){
     const account={id:'layout-fixture',displayName:'Layout fixture'};
     await page.addInitScript(()=>localStorage.setItem('pixi.sessionExpected','1'));
     await page.route('**/environment.json',route=>route.fulfill({json:{authUrl:new URL('/fixture-auth',route.request().url()).href,mediaOrigin:null}}));
     await page.route('**/fixture-auth/**',route=>route.fulfill({json:{session:{token:'layout.fixture.only',expiresAt:'2099-01-01T00:00:00Z'},user:account}}));
     await page.route('**/api/v2/me/playgrounds',route=>route.fulfill({json:{account,usage:{projects:0,dbBytes:0,uploadBytes:0},
         limits:{projects:200,bytes:52428800,uploadBytes:52428800},items:[],total:0,nextCursor:null}}));
+    return account;
+}
+test('the signed-in library header leaves space for Sign out',async({page})=>{
+    const account=await signedInFixture(page);
+    await page.route('**/api/v2/me/profile',route=>{
+        expect(route.request().method()).toBe('PATCH');
+        account.displayName=route.request().postDataJSON().displayName;
+        return route.fulfill({json:{account,published:true,feedPublished:true}});
+    });
     await page.goto('/me');
     const button=page.getByRole('button',{name:'Sign out'});
     await expect(button).toBeVisible();
     const heading=await page.getByRole('heading',{name:'My playgrounds'}).boundingBox(),action=await button.boundingBox();
     expect(action.x>=heading.x+heading.width+12||action.y>=heading.y+heading.height+12).toBe(true);
     expect(action.x+action.width).toBeLessThanOrEqual(page.viewportSize().width);
+    await page.getByRole('button',{name:'Edit display name'}).click();
+    const name=page.getByRole('textbox',{name:'Display name'});
+    await expect(name).toBeFocused();
+    await name.fill('New author');
+    await page.getByRole('button',{name:'Save display name'}).click();
+    await expect(page.getByText('New author')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('New author')).toBeVisible();
 });

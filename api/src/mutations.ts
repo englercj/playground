@@ -5,7 +5,7 @@ import type {Identity} from './auth.js';
 import {dbBytes,forbidden,HttpError,invalid,missing,sourceBytes,type Limits} from './accounting.js';
 import {insertMedia,makeMedia,readBounded,removeMedia,stillBytes,uploadedType,type StoredMedia} from './media.js';
 import {accountUsage,type Db} from './queries.js';
-import {publishChange} from './publication.js';
+import {publishBylines,publishChange} from './publication.js';
 import type {Store} from './storage.js';
 
 export type Action = 'create'|'replace'|'delete'|'claim'|'fork'|'upload'|'detach'|'visibility'|'title';
@@ -14,11 +14,30 @@ export interface Context {
   publicWritesEnabled?:boolean; approvedSmokeSubject?:string;
 }
 export async function account(db:Db,user:Identity) {
-  // Display names are refreshed on the next verified session.
+  // Seed from GitHub once. The conflict update locks the account during mutations.
   const {rows:[result]}=await db.query(`INSERT INTO account(auth_subject,display_name) VALUES ($1,$2)
-    ON CONFLICT(auth_subject) DO UPDATE SET display_name=excluded.display_name
+    ON CONFLICT(auth_subject) DO UPDATE SET display_name=account.display_name
     RETURNING id,display_name AS "displayName"`,[user.subject,user.displayName]);
   return result as {id:string,displayName:string};
+}
+export async function renameAccount(ctx:Context,identity:Identity,req:Request){
+  const {displayName}=await jsonBody(req);
+  if(typeof displayName!=='string'||!displayName.trim()||[...displayName.trim()].length>120||
+      /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(displayName))invalid('Enter a display name between 1 and 120 characters.');
+  const db=await ctx.pool.connect();
+  let user;
+  try {
+    await db.query('BEGIN');
+    user=await account(db,identity);
+    await chargeSave(db,user.id,ctx.limits.savesPerHour);
+    user.displayName=displayName.trim();
+    await db.query('UPDATE account SET display_name=$2 WHERE id=$1',[user.id,user.displayName]);
+    await db.query('COMMIT');
+  } catch(error) {
+    await db.query('ROLLBACK');
+    throw error;
+  } finally { db.release(); }
+  return {account:user,...await publishBylines(ctx.pool,ctx.store,ctx.appOrigin,user.id)};
 }
 function validated<T>(fn:()=>T):T {
   try { return fn(); } catch(error) { return invalid(error instanceof Error ? error.message : 'Invalid value'); }

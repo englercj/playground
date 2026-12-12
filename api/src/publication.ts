@@ -41,3 +41,32 @@ export async function publishChange(db:Db,store:Store,origin:string,slug:string,
   return {slug,snapshot,published:snapshotResult.published,etag:snapshotResult.etag,feedPublished:feed?.published??true,
     snapshotCleanup:snapshotResult.cleanup,feedCleanup:feed?.cleanup??null};
 }
+
+// A byline change updates cached copies without reordering the gallery or editing the documents.
+export async function publishBylines(db:Db,store:Store,origin:string,accountId:string) {
+  const {rows}=await db.query<{slug:string,visibility:string}>(`SELECT slug,visibility FROM playground
+    WHERE owner_id=$1 AND deleted_at IS NULL AND moderation_state='active'`,[accountId]);
+  let published=true;
+  for(let i=0;i<rows.length;i+=20){
+    const urls:string[]=[];
+    const batch=rows.slice(i,i+20);
+    for(let j=0;j<batch.length;j+=4){
+      await Promise.all(batch.slice(j,j+4).map(async({slug})=>{
+        const encoded=encodeURIComponent(slug);
+        try {
+          const snapshot=await getSnapshot(db,slug);
+          if(!snapshot)return;
+          await store.put('snapshots','snapshots/v1/'+encoded+'.json',Buffer.from(JSON.stringify(snapshot)),'application/json');
+          urls.push(origin+'/api/v2/playgrounds/'+encoded);
+        } catch { published=false; }
+      }));
+    }
+    if(!urls.length)continue;
+    try {
+      if(store.purgeMany)await store.purgeMany(urls);
+      else await Promise.all(urls.map(url=>store.purge(url)));
+    } catch { published=false; }
+  }
+  const feedPublished=!rows.some(row=>row.visibility==='public')||(await publishFeed(db,store,origin)).published;
+  return {published,feedPublished};
+}

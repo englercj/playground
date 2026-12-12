@@ -27,6 +27,12 @@ dialog{position:fixed;background:var(--paper);color:#22222b;border:1px solid #c7
 
 .library-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px}
 .library-heading button{flex:none}
+.profile{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:14px}
+.profile>span{color:#625c64}
+.profile>button{max-width:100%;padding:5px 8px}
+.profile>button span,.card .byline,.page h1,.sub a{overflow-wrap:anywhere}
+.profile .inline-name{width:min(100%,340px)}
+.profile input{padding:7px 10px;border:1px solid #bdb9bd;background:#fffdfa;border-radius:6px;font:inherit}
 dialog.declaration-reader[open]{display:flex;flex-direction:column;width:min(94vw,86rem);height:86dvh;max-height:92dvh;overflow:hidden}
 .declaration-reader .dialog-title,.declaration-reader p{flex:none}
 .declaration-reader p{overflow-wrap:anywhere}
@@ -35,11 +41,15 @@ dialog.declaration-reader[open]{display:flex;flex-direction:column;width:min(94v
 
 .site-footer{max-width:1440px;margin:auto;padding:16px 4vw 28px;border-top:1px solid #d6d1d1;font-size:14px}
 .policy-links{display:flex;align-items:center;gap:1em}
-.policy-links a,.policy-page a:not(.button),.fork-notice a,.login-notice a{color:var(--accent);text-underline-offset:.16em}
+.policy-links a,.policy-page a:not(.button),.login-notice a{color:var(--accent);text-underline-offset:.16em}
 .status{align-items:center;flex-wrap:wrap;row-gap:2px}
 .status .policy-links{margin-left:auto}
 .status .policy-links a{color:inherit}
-.fork-notice{padding:5px 14px;font-size:13px;border-bottom:1px solid #d6d1d1}
+.type-warning{background:var(--surface);color:#ffcf96;padding:4px 12px;font-size:13px}
+dialog .hint{font-size:13px;margin-top:4px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tags .chip{display:inline-flex;gap:5px;overflow-wrap:anywhere;max-width:100%}
+.tags .chip svg{flex:none}
 .policy-page{max-width:76ch;padding:clamp(24px,5vw,64px) 20px;line-height:1.6}
 .policy-page h1{margin:0 0 .4em}
 .policy-page h2{margin:1.4em 0 .35em;font-size:1.35rem;line-height:1.3}

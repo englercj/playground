@@ -1,4 +1,4 @@
-import {cdnRuntimeUrl,packRoot,pixiPack,type ProjectDocument} from '@pixi-playground/shared';
+import {cdnRuntimeUrl,defaultRuntime,type ProjectDocument} from '@pixi-playground/shared';
 import {TraceMap,originalPositionFor} from '@jridgewell/trace-mapping';
 import {environment} from './client';
 
@@ -14,7 +14,7 @@ export function packBytes(path:string,digest:string) {
     request=(async()=>{
       const cache=await window.caches?.open('pixi-packs-v1').catch(()=>null);
       const cached=await cache?.match(path);
-      const response=cached??await fetch(path,{credentials:'omit'});
+      const response=cached??await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer'});
       if(!response.ok) throw Error('Pack unavailable: '+path);
       const bytes=await response.arrayBuffer();
       const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -25,6 +25,11 @@ export function packBytes(path:string,digest:string) {
     downloads.set(digest,request);
   }
   return request;
+}
+async function legacyBytes(artifact:{url:string;sha256:string}){
+  const {default:pins}=await import('../../migration/legacy-cdn.json');
+  const path=(pins as Record<string,string>)[artifact.sha256];
+  return packBytes(path?'https://cdn.jsdelivr.net/npm/pixi.js@'+path:artifact.url,artifact.sha256);
 }
 export function externalOrigins(doc:ProjectDocument):string[]{
   const candidates=[...doc.packages.flatMap(p=>p.kind==='catalog'?[]:[p.kind==='classic'?classicUrl(p.url):p.url]),...Object.values(doc.assets).map(a=>a.url)];
@@ -87,8 +92,8 @@ export class Preview {
     const doc=this.document!;
     const artifact=doc.runtime.kind==='classic'?doc.runtime.artifact:null;
     const [pixi,config]=await Promise.all([
-      doc.runtime.kind==='cdn'?packBytes(cdnRuntimeUrl(doc.runtime),doc.runtime.digest):doc.mode==='module'?packBytes(packRoot+'pixi.mjs',pixiPack.digest):
-      artifact&&artifact.url==='/legacy/pixi/'+artifact.sha256+'.js'?packBytes(artifact.url,artifact.sha256):null,
+      doc.runtime.kind==='cdn'?packBytes(cdnRuntimeUrl(doc.runtime),doc.runtime.digest):doc.mode==='module'?packBytes(cdnRuntimeUrl(defaultRuntime),defaultRuntime.digest):
+      artifact&&artifact.url==='/legacy/pixi/'+artifact.sha256+'.js'?legacyBytes(artifact):null,
       environment()
     ]);
     const imports:Record<string,string|ArrayBuffer>={};

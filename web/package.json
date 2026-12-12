@@ -9,14 +9,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@pixi-playground/shared": "2.0.0",
+    "@jridgewell/trace-mapping": "0.3.31",
     "@neon/auth": "0.8.2",
-    "preact": "10.29.0",
-    "pixi.js": "8.23.0",
+    "@pixi-playground/shared": "2.0.0",
     "esbuild-wasm": "0.28.2",
-    "monaco-editor": "0.52.2",
     "lucide-preact": "0.577.0",
-    "@jridgewell/trace-mapping": "0.3.31"
+    "monaco-editor": "0.52.2",
+    "preact": "10.29.0"
   },
   "devDependencies": {
     "vite": "7.3.6"
