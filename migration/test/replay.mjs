@@ -8,7 +8,7 @@ import {chromium} from '@playwright/test';
 import {PNG} from 'pngjs';
 import ts from 'typescript';
 import {classicDocument,digest} from '../src/source.mjs';
-import cdn from '../legacy-cdn.json' with {type:'json'};
+import pins from '../legacy-pins.json' with {type:'json'};
 
 const [v1Root,assetDir,output,archive]=process.argv.slice(2);
 if(!v1Root || !assetDir || !output) throw Error('Expected <v1 worktree> <verified legacy files> <private output> [rehearsal report]');
@@ -96,13 +96,14 @@ try {
     const d=sample.doc;
     const activeRuntime=d.runtime.artifact ?? (sample.fixtureRuntime &&
       fixture('runtime',sample.fixtureRuntime,'').doc.runtime.artifact);
-    const path=activeRuntime&&cdn[activeRuntime.sha256];
-    // Only fetch fixed public distribution paths. Keep archived code and links in the isolated browser.
-    const bytes=path?Buffer.from(await (await fetch('https://cdn.jsdelivr.net/npm/pixi.js@'+path,
-      {redirect:'error',signal:AbortSignal.timeout(30000)})).arrayBuffer()):
-      activeRuntime?await readFile(join(assetDir,activeRuntime.sha256+'.js')):null;
+    const pin=activeRuntime&&pins.find(p=>p.pinned===(sample.fixtureRuntime?fixture('runtime',sample.fixtureRuntime,'').doc.runtime.resolvedFrom:d.runtime.resolvedFrom));
+    if(activeRuntime&&!pin)throw Error('Missing v1 reference pin');
+    const original=pin?await readFile(join(assetDir,pin.sha256+'.js')):null;
+    if(original&&digest(original)!==pin.sha256)throw Error('Historical runtime integrity mismatch');
+    const bytes=activeRuntime?Buffer.from(await (await fetch(activeRuntime.url,
+      {redirect:'error',signal:AbortSignal.timeout(30000)})).arrayBuffer()):null;
     if(bytes && digest(bytes)!==activeRuntime.sha256) throw Error('Runtime integrity mismatch');
-    const row={name:sample.name};
+    const row={name:sample.name,...(pin?{originalSha256:pin.sha256,cdnSha256:activeRuntime.sha256}:{})};
     for(const implementation of ['v1','v2']) {
       const context=await browser.newContext({serviceWorkers:'block',viewport:sample.phone?{width:390,height:844}:{width:1280,height:800}});
       try {
@@ -115,9 +116,9 @@ try {
           else if(u.href===origin+'/v1.js') body=Buffer.from(baseline);
           else if(u.href===origin+'/preview.html') {body=previewHtml;type='text/html';}
           else if(u.href===origin+runnerPath) body=runner;
-          else if(activeRuntime && u.href===origin+activeRuntime.url) body=bytes;
-          else if(bytes && (u.href===d.runtime.url || sample.fixtureRuntime && u.href===new URL(d.runtime.selector,origin).href)) {
-            body=bytes;if(sample.fixtureRuntime) headers={'access-control-allow-origin':'*'};
+          else if(activeRuntime && u.href===activeRuntime.url) {body=bytes;headers={'access-control-allow-origin':'*'};}
+          else if(bytes && (u.href===pin.url || u.href===d.runtime.url || u.href==='https://d157l7jdn8e5sf.cloudfront.net/'+d.runtime.selector+'/pixi.js' || sample.fixtureRuntime && u.href===new URL(d.runtime.selector,origin).href)) {
+            body=original;if(sample.fixtureRuntime) headers={'access-control-allow-origin':'*'};
           }
           else if(u.href===fixtureOrigin+'/a.js' || u.href===fixtureOrigin+'/b.js') {
             body=u.pathname==='/a.js'?'window.playbackOrder=1;':'window.playbackOrder=window.playbackOrder*10+2;';
@@ -145,7 +146,7 @@ try {
                 const response=await fetch(d.runtime.artifact.url);
                 pixi=await response.arrayBuffer();
                 const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',pixi)),n=>n.toString(16).padStart(2,'0')).join('');
-                if(actual!==d.runtime.artifact.sha256) throw Error('Mirror readback mismatch');
+                if(actual!==d.runtime.artifact.sha256) throw Error('CDN readback mismatch');
               }
               port1.postMessage({id,type:'start',payload:{mode:'classic',pixi,runtime:d.runtime.url,code:d.files[d.entry],
                 css:'',imports:{},scripts:d.packages.map(s=>s.url),origins:['https://playback.example.invalid']}},pixi?[pixi]:[]);

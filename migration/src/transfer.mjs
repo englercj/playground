@@ -5,7 +5,7 @@ import { S3Client, GetObjectCommand, PutObjectCommand, ListObjectsV2Command } fr
 import { dbBytes } from '../../api/dist/accounting.js';
 import { snapshotColumns, summaryJoins, listPublic } from '../../api/dist/queries.js';
 import { FileStore, required } from '../../api/dist/storage.js';
-import { batches, classicDocument, digest, isoUtc, relations } from './source.mjs';
+import { batches, classicDocument, digest, isoUtc, relations, runtimeAudit } from './source.mjs';
 
 function check(condition, detail) {
   if (!condition) throw new Error(detail);
@@ -25,7 +25,7 @@ async function importRows(db, source, links) {
         id:randomUUID(), mysql_id:row.id, slug:row.slug, title:row.name, description:row.description,
         visibility:row.isPublic === 1 ? 'public' : 'unlisted', document, tag_ids:tagIds,
         created_at:isoUtc(row.createdAt), updated_at:isoUtc(row.updatedAt),
-        db_bytes:dbBytes(document,row.name,row.description,[...new Set(tagIds.map(id => names.get(id)))]),
+        db_bytes:dbBytes(document,row.name,row.description,[]),
         raw_digest:row.rawDigest, source_digest:row.utf8Digest,
       };
     });
@@ -95,12 +95,12 @@ function comparable(row, tagNames, scripts) {
     scripts.map(({id,url},ordinal) => [id,url,ordinal]),
   ];
 }
-function fromSnapshot(s) {
+function fromSnapshot(s,archivedTags) {
   const d=s.document;
   return [s.slug,s.title,s.description,s.visibility,
     s.createdAt===null?null:new Date(s.createdAt).toISOString(),
     s.updatedAt===null?null:new Date(s.updatedAt).toISOString(),
-    digest(d.files['demo.js']),d.runtime.selector,d.settings.live,[...s.tags].sort(),
+    digest(d.files['demo.js']),d.runtime.selector,d.settings.live,[...archivedTags].sort(),
     d.packages.map(p => [p.sourceId,p.url,p.ordinal])];
 }
 
@@ -137,39 +137,40 @@ export async function transfer(source, db, inventory, reportDir, mode) {
   const sourceSetHash=createHash('sha256'), targetSetHash=createHash('sha256'), rawSetHash=createHash('sha256');
   const records = await open(join(reportDir,'reconciliation.ndjson'),'wx',0o600);
   let verified=0,scriptRows=0,objectBytes=0;
-  const runtimeClasses={mirrored:0,unresolvedRelative:0,externalHttps:0,mixedContent:0};
+  const runtimeClasses={cdnExact:0,cdnChanged:0,cdnUnavailable:0,unresolvedRelative:0,externalHttps:0,mixedContent:0};
   try {
     for await (const batch of batches(source)) {
-      const {rows}=await db.query(`select l.mysql_id,l.raw_digest,l.source_digest,${snapshotColumns}
+      const {rows}=await db.query(`select l.mysql_id,l.raw_digest,l.source_digest,
+        ARRAY(SELECT t.name FROM playground_tag pt JOIN tag t ON t.id=pt.tag_id WHERE pt.playground_id=p.id) AS archived_tags,
+        ${snapshotColumns}
         from legacy_import l join playground p on p.id=l.playground_id ${summaryJoins}
         where l.mysql_id=any($1::bigint[]) order by l.mysql_id`,[batch.map(r=>r.id)]);
       check(rows.length===batch.length,'Missing import at source batch ' + batch[0].id);
       const proofs=[];
       for (let offset=0;offset<batch.length;offset+=8) {
         const group=await Promise.all(batch.slice(offset,offset+8).map(async (row,k) => {
-          const {mysql_id,raw_digest,source_digest,...s}=rows[offset+k];
+          const {mysql_id,raw_digest,source_digest,archived_tags,...s}=rows[offset+k];
           const scripts=links.scripts.get(row.id)??[];
           const names=[...new Set((links.joins.get(row.id)??[]).map(j=>tagNames.get(j.tagId)).filter(n=>n!==undefined))].sort();
           check(Number(mysql_id)===row.id && targetIds.delete(row.id),'Source identity mismatch at ID '+row.id);
           check(raw_digest===row.rawDigest && source_digest===row.utf8Digest,'Source ledger mismatch at ID '+row.id);
           const expectedDocument=classicDocument(row,scripts);
-          const runtime=expectedDocument.runtime;
-          const playback=runtime.artifact?'mirrored':!runtime.url?'unresolvedRelative':runtime.url.startsWith('https:')?'externalHttps':'mixedContent';
+          const {playback,...runtime}=runtimeAudit(row.pixiVersion);
           runtimeClasses[playback]++;
           check(s.owner===null && objectDigest(s.document)===objectDigest(expectedDocument),'Source document mismatch at ID '+row.id);
           const expected=digest(JSON.stringify(comparable(row,names,scripts)));
-          check(expected===digest(JSON.stringify(fromSnapshot(s))), 'Metadata mismatch at source ID '+row.id);
+          check(expected===digest(JSON.stringify(fromSnapshot(s,archived_tags))), 'Metadata mismatch at source ID '+row.id);
           const key='snapshots/v1/'+encodeURIComponent(s.slug)+'.json';
           const bytes=Buffer.from(JSON.stringify(s));
           await objects.put(key,bytes);
           const stored=await objects.read(key);
           check(bytes.equals(stored), 'Object readback mismatch at source ID '+row.id);
-          const target=digest(JSON.stringify(fromSnapshot(JSON.parse(stored))));
+          const target=digest(JSON.stringify(fromSnapshot(JSON.parse(stored),archived_tags)));
           check(target===expected, 'Publication mismatch at source ID '+row.id);
           if (row.isPublic===1) publicIds.add(s.id);
           scriptRows+=scripts.length;
           objectBytes+=stored.length;
-          return {id:row.id,playback,raw:row.rawDigest,utf8:row.utf8Digest,targetUtf8:digest(s.document.files['demo.js']),
+          return {id:row.id,playback,...(runtime.original?{runtime}:{}),raw:row.rawDigest,utf8:row.utf8Digest,targetUtf8:digest(s.document.files['demo.js']),
             sourceRecord:expected,targetRecord:target,snapshot:digest(stored)};
         }));
         proofs.push(...group);

@@ -1,6 +1,6 @@
 import type {ComponentChildren} from 'preact';
 import {useEffect,useLayoutEffect,useId,useRef,useState} from 'preact/hooks';
-import {MoreHorizontal,X,Plus,Check} from 'lucide-preact';
+import {MoreHorizontal,X,Plus,Check,Copy} from 'lucide-preact';
 
 export function Brand(){return <a class="brand" href="/" aria-label="Pixi Playground, Discover"><img src="/bunny-64.png" alt=""/><span>Pixi Playground</span></a>;}
 export function Header(){return <header class="top"><Brand/><nav><a href="/">Discover</a><a href="/me">My playgrounds</a></nav><span class="grow"/><a class="button primary" href="/new"><Plus size={16}/> New playground</a></header>;}
@@ -16,6 +16,17 @@ export function Modal({title,children,close,className}:{title:string;children:Co
   return <dialog ref={ref} class={className} aria-labelledby={id} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===ref.current){const b=ref.current!.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close();}}}>
     <div class="dialog-title"><h2 id={id}>{title}</h2><button class="tool" aria-label="Close dialog" onClick={close}><X size={18}/></button></div>{children}</dialog>;
 }
+export function CopyLink({label,url}:{label:string;url:string}){
+    const input=useRef<HTMLInputElement>(null),[copied,setCopied]=useState(false);
+    useEffect(()=>{setCopied(false);},[url]);
+    useEffect(()=>{if(copied){const timer=setTimeout(()=>setCopied(false),2200);return()=>clearTimeout(timer);}},[copied]);
+    async function copy(){
+        try{await navigator.clipboard.writeText(url);setCopied(true);}
+        catch{input.current?.focus();input.current?.select();}
+    }
+    return <div class="share-link"><input aria-label={label} ref={input} readOnly value={url} onFocus={e=>e.currentTarget.select()}/>
+        <button aria-label={'Copy '+label} onClick={copy}>{copied?<Check size={16}/>:<Copy size={16}/>} {copied?'Copied':'Copy'}</button></div>;
+}
 export function NameEdit({label,value,onInput,save,cancel,busy=false,confirmLabel,cancelLabel}:{label:string;value:string;onInput:(v:string)=>void;save:()=>void;cancel:()=>void;busy?:boolean;confirmLabel:string;cancelLabel:string}){
     const field=useRef<HTMLInputElement>(null);
     useLayoutEffect(()=>{field.current?.focus();field.current?.select();},[]);
@@ -29,7 +40,7 @@ export function NameEdit({label,value,onInput,save,cancel,busy=false,confirmLabe
 export type MenuItem=[string,()=>void,typeof Plus,('group'|'danger')?];
 export function Menu({label,items,children}:{label:string;items:MenuItem[];children?:ComponentChildren}){
   const [open,setOpen]=useState(false),anchor=useRef<HTMLButtonElement>(null),ref=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if(!open)return;
     const a=anchor.current!,m=ref.current!,box=a.getBoundingClientRect();
     m.style.left=Math.max(5,Math.min(innerWidth-m.offsetWidth-5,box.right-m.offsetWidth))+'px';

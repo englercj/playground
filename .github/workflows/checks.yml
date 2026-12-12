@@ -54,7 +54,6 @@ jobs:
         with:
           name: browser-evidence
           path: test-results/
-      - run: node migration/src/legacy-artifacts.mjs provision web/dist/legacy/pixi
       - run: npm run release:pack && npm run release:verify
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

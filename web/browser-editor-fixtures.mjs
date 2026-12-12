@@ -26,7 +26,7 @@ for(const mode of ['module','classic']){
     await page.getByRole('button',{name:/^Console/}).click();
     for(const version of Object.keys(releases)){
       if(info.project.use.hasTouch)await page.getByRole('button',{name:'Files',exact:true}).click();
-      await page.getByRole('button',{name:'Runtime & packages'}).click();
+      await page.getByRole('button',{name:'Runtime & scripts'}).click();
       const picker=page.getByLabel('PixiJS version');
       await picker.selectOption(version);
       await expect(picker.locator('option[value="4.0.2"]')).toHaveCount(0);
@@ -71,7 +71,7 @@ for(const classic of [false,true])test('switching Pixi versions replaces Monaco 
     const count=await ready();
     if(!version)await page.reload();
     else{
-      await page.getByRole('button',{name:'Runtime & packages'}).click();
+      await page.getByRole('button',{name:'Runtime & scripts'}).click();
       await page.getByLabel('PixiJS version').selectOption(version);
       await expect(page.getByRole('dialog')).not.toContainText('exact browser build');
       await page.getByRole('button',{name:'Apply',exact:true}).click();
@@ -128,9 +128,13 @@ test('a saved nested file link places the real cursor on its line and reuses the
   if(info.project.name==='phone-viewport')await page.getByRole('button',{name:'Playground actions'}).click();
   const share=info.project.name==='phone-viewport'?page.getByRole('menuitem',{name:'Share'}):page.getByRole('button',{name:'Share',exact:true});
   await share.click();
-  await page.getByRole('button',{name:'Copy link to file and line'}).click();
+  await expect(page.getByRole('dialog').getByRole('textbox')).toHaveCount(1);
+  await expect(page.getByRole('dialog')).toContainText('Anyone with the URL');
+  await expect(page.getByRole('textbox',{name:'playground link'})).not.toHaveValue(/#/);
+  await page.getByLabel('Include file and line').check();
+  await page.getByRole('button',{name:'Copy playground link'}).click();
   const copied=new URL(await page.evaluate(()=>navigator.clipboard.readText()));
-  await expect(page.getByRole('textbox',{name:'Copy link to file and line'})).toHaveValue(copied.href);
+  await expect(page.getByRole('textbox',{name:'playground link'})).toHaveValue(copied.href);
   expect(new URLSearchParams(copied.hash.slice(1)).get('line')).toBe('3');
   expect(new URLSearchParams(copied.hash.slice(1)).get('file')).toBe(path);
   if(info.project.use.hasTouch){

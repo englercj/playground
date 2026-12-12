@@ -60,13 +60,13 @@ Use the [cache and release contract](#cache-release-and-operations) for freshnes
 | `schemaVersion`, `mode`, `entry` | Start with version 1. New projects use `module` and `src/main.ts` or `.js`. Imported programs use `classic` and `demo.js`. |
 | `files` | Map of relative POSIX paths to UTF-8 text. Allow JS, TS, CSS and JSON. Reject absolute paths, traversal, ambiguous case or Unicode-normalization collisions and duplicate normalized paths. |
 | `directories` | Optional list of explicit relative directory paths, including empty folders. Infer ancestors from files and assets in older manifests. Validate paths in one namespace, reject a file used as a directory. Apply a folder removal atomically to draft paths, asset references and open tabs. Validate a surviving entry file before accepting the edit. |
-| `runtime`, `packages` | The starter and selected Pixi releases use a jsDelivr version, browser file and immutable digest. Existing catalog locks remain readable. npm entries record exact version and the resolved browser ESM URL. URL entries record their URL, module import name or classic order, and optional integrity. Existing manifests containing catalog pins or classic script URLs map into these variants without changing execution order. |
+| `runtime`, `packages` | The starter and selected Pixi releases use a jsDelivr version, browser file and immutable digest. Allow new ordered classic scripts by HTTPS URL. Retain compatibility with previously saved package locks. |
 | `assets` | Logical name → immutable published asset ID with canonical media URL, MIME and digest, or an external HTTPS URL. Keep remote references visibly distinct. Classic projects also retain an ordered list of script URLs and original runtime selector. |
 | `settings` | Live-update preference, canvas dimensions/background and renderer preference. Store per-device pane widths, active file and font size locally. |
 
 **Example.** In Orbit loom, `src/main.ts` imports `./orbit`, `./theme.css` and `pixi.js`. The build worker resolves the helper in memory, collects CSS, and maps Pixi to the selected browser build. For a published texture the playground can pass the full media URL directly to Pixi, `fetch` or an image element. The manifest retains its logical project path for editing. [Asset reference contract](editor-interactions.md#uploads) A renamed file produces a diagnostic at each stale import. Keep the local text editable when the build fails.
 
-Use esbuild-wasm in a dedicated worker with a virtual filesystem resolver and source maps. The [runtime guide](catalog.md) describes jsDelivr browser builds, editor declarations and historical exceptions. Exclude package install hooks and Node-only entry points from the browser contract. Lazy-load packs on selection, verify their digest and cache by digest. Retain published packs while saved projects reference them. Additional npm packages and module URLs use the browser ESM resolver without a server install. Ordered external classic scripts can precede a module entry or the historical classic source. Keep remote imports and permission state within the isolated runner. See the [dependency contract](editor-interactions.md#runtime-and-packages). [esbuild browser API](https://esbuild.github.io/api/#browser) · [Pixi v8 migration guide](https://pixijs.com/8.x/guides/migrations/v8)
+Use esbuild-wasm in a dedicated worker with a virtual filesystem resolver and source maps. The [runtime guide](catalog.md) describes jsDelivr browser builds, editor declarations and historical exceptions. Run ordered classic scripts before the module entry or the historical classic source. Keep remote imports and permission state within the isolated runner. See [Runtime and scripts](editor-interactions.md#runtime-and-scripts). [esbuild browser API](https://esbuild.github.io/api/#browser) · [Pixi v8 migration guide](https://pixijs.com/8.x/guides/migrations/v8)
 
 Create one Monaco model per file with stable `file:///project/…` URIs. Give the TS/JS worker the same paths, compiler options, dependency declarations and module-resolution rules used by the build. Preserve undo/cursor state across tabs. Dispose old models and extra libraries on project/version changes. Acceptance includes cross-file completion, go-to-definition, a version-specific API mismatch and no duplicate Pixi declarations when switching between a modern project and an imported classic project. Measure editor, language-service and render startup separately. Provide a plain-text editing fallback on narrow/touch devices where Monaco is unsupported. [Monaco documentation and mobile support](https://github.com/microsoft/monaco-editor)
 
@@ -130,8 +130,6 @@ Only an explicit authenticated owner save or thumbnail update can submit a candi
 erDiagram
     ACCOUNT o|--o{ PLAYGROUND : owns
     PLAYGROUND o|--o{ PLAYGROUND : parent_of
-    PLAYGROUND ||--o{ PLAYGROUND_TAG : has
-    TAG ||--o{ PLAYGROUND_TAG : labels
     PLAYGROUND ||--o{ PLAYGROUND_ASSET : uses
     ASSET ||--o{ PLAYGROUND_ASSET : referenced_by
     ASSET o|--o{ PLAYGROUND : provides_still
@@ -168,14 +166,6 @@ erDiagram
       uuid asset_id FK
       text path
     }
-    TAG {
-      uuid id PK
-      text name
-    }
-    PLAYGROUND_TAG {
-      uuid playground_id FK
-      uuid tag_id FK
-    }
     LEGACY_IMPORT {
       bigint mysql_id PK
       uuid playground_id FK
@@ -183,7 +173,7 @@ erDiagram
     }
 ```
 
-The ownership edge applies only to owned rows. `owner_id` is nullable for imports and administrative tombstones. Also store title, description, moderation state and timestamps. Enforce unique case-sensitive slugs, tag joins and attachment paths per project. Validate the document and attachment references in the write transaction. Derive ownership and ancestry on the server. Index public active rows by `(updated_at DESC, id DESC)`, owned active rows by owner and time, and children by parent playground. Search active listed projects with parameterized SQL. Match the literal search text case-insensitively against title, description, creator display name or tag name (escape SQL pattern wildcards). Apply any selected tag as an additional exact filter. Use EXISTS for tag matches so a project appears once. Creator pages add an exact owner-ID filter. Use the same visibility predicates for rows and counts, then order by updated time and ID descending and apply the bounded cursor. Public summaries expose the current owner’s application account UUID and display name for the byline, or null for an unclaimed import. Use that UUID for `/u/:creatorId` so duplicate or changed display names resolve correctly.
+The ownership edge applies only to owned rows. `owner_id` is nullable for imports and administrative tombstones. Also store title, description, moderation state and timestamps. Enforce unique case-sensitive slugs and attachment paths per project. Validate the document and attachment references in the write transaction. Derive ownership and ancestry on the server. Index public active rows by `(updated_at DESC, id DESC)`, owned active rows by owner and time, and children by parent playground. Search active listed projects with parameterized SQL. Match the literal search text case-insensitively against title, description or creator display name (escape SQL pattern wildcards). Creator pages add an exact owner-ID filter. Use the same visibility predicates for rows and counts, then order by updated time and ID descending and apply the bounded cursor. Public summaries expose the current owner’s application account UUID and display name for the byline, or null for an unclaimed import. Use that UUID for `/u/:creatorId` so duplicate or changed display names resolve correctly.
 
 ### Account limits
 
@@ -192,7 +182,7 @@ The settled launch limits are **200 active owned playgrounds** and **50 MiB comb
 | Counter | Accounting rule |
 | --- | --- |
 | Owned playgrounds | A first save, fork or successful claim takes one slot. Later saves reuse the slot. Deleting the project releases it. Ownerless archive rows belong to the service until claimed. |
-| Project data in Postgres | Count each distinct UTF-8 source body once per current project. Compute digests while validating the inline files. Add path names, the serialized non-source manifest fields and current title, description and tags. Exclude file contents from the metadata subtotal so they are counted once. |
+| Project data in Postgres | Count each distinct UTF-8 source body once per current project. Compute digests while validating the inline files. Add path names, the serialized non-source manifest fields and current title and description. Exclude file contents from the metadata subtotal so they are counted once. |
 | Uploads | Charge each distinct uploaded digest once per current project. A fork pays for its own references. External URLs contribute their stored reference. Service thumbnails are outside the account quota. |
 
 Store the current logical DB and upload byte subtotals on each project. In the write transaction, lock the account row, count its active owned projects and sum both subtotals. Check the projected count and bytes, then update the affected project. Deletion releases capacity immediately. The private library response returns the full-account totals from the same consistent read as its summaries. Browser filters never change those meters. A failed quota check rolls back the write.
@@ -213,7 +203,7 @@ All paths below are relative to `/api/v2`. Read responses separate viewer-specif
 
 | Endpoint | Access and result |
 | --- | --- |
-| GET /playgrounds?cursor=&q=&tag= | Public active summaries, stable time/ID cursor, bounded page size. Never return manifests here. |
+| GET /playgrounds?cursor=&q= | Public active summaries, stable time/ID cursor, bounded page size. Never return manifests here. |
 | GET /creators/{creatorId}/playgrounds?cursor= | Public creator name, public-only total and a cursor page of public active summaries for this owner ordered by updated time and ID. Apply all visibility filters before counting or paging. A known creator with zero results returns an empty page. An unknown ID returns 404. |
 | GET /me/playgrounds | Authenticated, private, no-store. Return all owned summaries (maximum 200) and full-account usage and limits. Include title, slug, visibility, last save, ID and a still URL where available. Project bodies load on open. The browser handles title filtering and sorting. |
 | GET /me/playgrounds/{slug} | Owner-only editor read from the database when opening through My playgrounds. Private, no-store. |
@@ -285,7 +275,7 @@ sequenceDiagram
 
 Refresh the first Discover page during gallery-changing requests. Its fixed object serves cold and warm reads independently of SQL. [Request and failure behavior](neon-platform.md#publish-the-gallery-after-a-save)
 
-Cache content-hashed static assets for a year with immutable semantics, but revalidate HTML and the legacy-link bridge. The default Discover page uses the published feed. Typing public search text stays local until Enter or Search commits it. Tag selection and paging use the submitted query immediately. Search, tag filters, creator lists and later public pages run uncached SQL at launch and return `Cache-Control: no-store`. A fresh request sees committed visibility changes. Test a creator with public and unlisted projects as a signed-out visitor, including counts and later pages. Use the published exact-slug snapshot for shared opens, including unlisted links. Bypass shared caches for account data, viewer capabilities, mutations, errors and on-demand lineage. Published media is independently cacheable even when referenced by unlisted projects. After a gallery-visible change, republish the default feed and purge its fixed URL. On delete, remove the fixed object and purge the exact data URL. On delete or unlist, exclude the project from all subsequent public list queries. Keep an edge denylist or bypass public caching when an urgent takedown must precede purge propagation.
+Cache content-hashed static assets for a year with immutable semantics, but revalidate HTML and the legacy-link bridge. The default Discover page uses the published feed. Typing public search text stays local until Enter or Search commits it. Paging uses the submitted query immediately. Search, creator lists and later public pages run uncached SQL at launch and return `Cache-Control: no-store`. A fresh request sees committed visibility changes. Test a creator with public and unlisted projects as a signed-out visitor, including counts and later pages. Use the published exact-slug snapshot for shared opens, including unlisted links. Bypass shared caches for account data, viewer capabilities, mutations, errors and on-demand lineage. Published media is independently cacheable even when referenced by unlisted projects. After a gallery-visible change, republish the default feed and purge its fixed URL. On delete, remove the fixed object and purge the exact data URL. On delete or unlist, exclude the project from all subsequent public list queries. Keep an edge denylist or bypass public caching when an urgent takedown must precede purge propagation.
 
 Build locally with one workspace install, a local PostgreSQL instance, test auth issuer, S3-compatible store and the same-deployment sandboxed preview. CI integration tests use real PostgreSQL constraints. Hosted staging additionally exercises real OAuth, Neon Functions, bounded uploads and storage CORS and Cloudflare routing. Use synthetic fixtures in the shared staging branch of the single Neon project. PR checks run against local test dependencies. [Neon branch authentication](https://neon.com/docs/auth/overview) · [Neon Object Storage](https://neon.com/docs/storage/overview)
 
@@ -293,7 +283,7 @@ Build locally with one workspace install, a local PostgreSQL instance, test auth
 | --- | --- | --- |
 | Pull request | Frozen install, lint, typecheck, unit tests, SQL migrations from empty and previous schema, API integration tests, browser tests, build web/runner/API. Exercise two accounts, interrupted saves and concurrent claims, old URL and mobile fallback. | Required checks pass. Fork PRs receive no deployment secrets. |
 | Main or release candidate | Build once for the commit, publish content hashes and a manifest for each component, run deploy and smoke tests in staging. Record release SHA, migration version, pack digests and test evidence. | Use an environment-specific config file outside the hashed bundles. Promote identical artifacts. |
-| Version tag and protected production environment | Serialize releases. Apply additive SQL, publish runner and historical assets and compatible API, then switch shell. Smoke anonymous open, signed save/fork/delete on a disposable record and v1 link. | Retain the prior artifact manifest. Defer destructive schema cleanup until the rollback window ends. |
+| Version tag and protected production environment | Serialize releases. Apply additive SQL, publish the runner and compatible API, then switch shell. Smoke anonymous open, signed save/fork/delete on a disposable record and v1 link. | Retain the prior artifact manifest. Defer destructive schema cleanup until the rollback window ends. |
 
 Pin third-party actions by commit. Use OIDC where supported and short-lived, environment-scoped credentials otherwise. Keep secrets out of PR builds and artifacts. Record deployment IDs and make migrations retry-safe under an advisory lock. Roll back a bad shell/API to the prior compatible versions, preserve newer user writes and use a forward data repair for a schema defect. [GitHub Actions OIDC](https://docs.github.com/en/actions/concepts/security/openid-connect)
 

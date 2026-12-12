@@ -58,10 +58,9 @@ async function chargeSave(db:Db,id:string,limit:number) {
   await db.query('INSERT INTO cloud_save(account_id) VALUES ($1)',[id]);
 }
 type Source = {id:string,slug:string,owner_id:string|null,visibility:string,title:string|null,description:string|null,
-  document:ProjectDocument, tags:string[],db_bytes:string,upload_bytes:string,still_asset_id:string|null,imported:boolean};
+  document:ProjectDocument, db_bytes:string,upload_bytes:string,still_asset_id:string|null,imported:boolean};
 async function lockedSource(db:Db,slug:string) {
-  const {rows:[source]}=await db.query<Source>(`SELECT p.*,ARRAY(SELECT t.name FROM tag t JOIN playground_tag pt ON pt.tag_id=t.id
-    WHERE pt.playground_id=p.id ORDER BY t.name) AS tags,
+  const {rows:[source]}=await db.query<Source>(`SELECT p.*,
     EXISTS(SELECT 1 FROM legacy_import l WHERE l.playground_id=p.id) AS imported FROM playground p
     WHERE p.slug=$1 AND p.deleted_at IS NULL AND p.moderation_state='active' FOR UPDATE`,[slug]);
   if (!source) missing();
@@ -72,12 +71,6 @@ async function lockAssets(db:Db,source:Source|null) {
   const {rows}=await db.query<StoredMedia>(`SELECT id,url,mime,digest,size_bytes::int AS size,object_key AS key FROM asset
     WHERE id IN (SELECT asset_id FROM playground_asset WHERE playground_id=$1) OR id=$2 ORDER BY id FOR UPDATE`,[source.id,source.still_asset_id]);
   return rows;
-}
-async function replaceTags(db:Db,id:string,tags:string[]) {
-  await db.query('DELETE FROM playground_tag WHERE playground_id=$1',[id]);
-  if (!tags.length) return;
-  await db.query('INSERT INTO tag(name) SELECT unnest($1::text[]) ORDER BY 1 ON CONFLICT(name) DO NOTHING',[tags]);
-  await db.query('INSERT INTO playground_tag(playground_id,tag_id) SELECT $1,id FROM tag WHERE name=ANY($2::text[])',[id,tags]);
 }
 async function reclaim(db:Db,assets:StoredMedia[]) {
   if (!assets.length) return [];
@@ -90,11 +83,6 @@ async function reclaim(db:Db,assets:StoredMedia[]) {
 function checkCapacity(usage:Awaited<ReturnType<typeof accountUsage>>,limits:Limits,newSlot:boolean,byteDelta:number) {
   if (usage.projects+Number(newSlot)>limits.projects) throw new HttpError(429,'projects','Delete a playground to free a project slot');
   if (usage.dbBytes+usage.uploadBytes+byteDelta>limits.bytes) throw new HttpError(429,'storage','Free account storage and try again');
-}
-function parseTags(value:unknown) {
-  if (!Array.isArray(value) || value.length>32 || !value.every(t=>typeof t==='string' && t.trim() && [...t].length<=64))
-    invalid('Use up to 32 tags of 64 characters each');
-  return [...new Set(value.map((t:string)=>t.trim()))].sort();
 }
 export async function mutate(ctx:Context,identity:Identity,req:Request,action:Action,slug:string,attachmentId?:string,
   onPendingMedia?:(count:number)=>void) {
@@ -115,7 +103,7 @@ export async function mutate(ctx:Context,identity:Identity,req:Request,action:Ac
     const usage=await accountUsage(db,user.id);
     if (action==='delete' && source) {
       await db.query('DELETE FROM playground_asset WHERE playground_id=$1',[source.id]);
-      await replaceTags(db,source.id,[]);
+      await db.query('DELETE FROM playground_tag WHERE playground_id=$1',[source.id]);
       await db.query(`UPDATE playground SET owner_id=NULL,still_asset_id=NULL,title=NULL,description=NULL,
         document=NULL,db_bytes=0,upload_bytes=0,deleted_at=now(),updated_at=now() WHERE id=$1`,[source.id]);
     } else if (action==='claim' && source) {
@@ -131,13 +119,12 @@ export async function mutate(ctx:Context,identity:Identity,req:Request,action:Ac
       if (action==='visibility' && body.visibility===undefined) invalid('Visibility required');
       let title=source ? source.title : 'Untitled playground';
       let description=source ? source.description : '';
-      let tags=source?.tags??[],visibility=source?.visibility??'public';
+      let visibility=source?.visibility??'public';
       if ((full || action==='title') && body.title!==undefined && body.title!==title) title=validated(()=>validateTitle(body.title));
       if (full && body.description!==undefined && body.description!==description) {
         if (typeof body.description!=='string' || [...body.description].length>8192) invalid('Invalid description');
         description=body.description;
       }
-      if (full && body.tags!==undefined) tags=parseTags(body.tags);
       if ((full || action==='visibility') && body.visibility!==undefined) {
         if (body.visibility!=='public' && body.visibility!=='unlisted') invalid('Invalid visibility');
         visibility=body.visibility;
@@ -174,7 +161,7 @@ export async function mutate(ctx:Context,identity:Identity,req:Request,action:Ac
         if (!item || item.url!==ref.url || item.mime!==ref.mime || item.digest!==ref.digest) invalid('Attachment is not part of this playground');
         attachments.push({path,id:item.id}); sizes.set(item.digest,item.size);
       }
-      const dataBytes=dbBytes(document,title,description,tags), uploadBytes=[...sizes.values()].reduce((n,v)=>n+v,0);
+      const dataBytes=dbBytes(document,title,description,[]), uploadBytes=[...sizes.values()].reduce((n,v)=>n+v,0);
       const oldBytes=create ? 0 : Number(source!.db_bytes)+Number(source!.upload_bytes);
       checkCapacity(usage,ctx.limits,create,dataBytes+uploadBytes-oldBytes);
       let stillId=source?.still_asset_id??null;
@@ -211,7 +198,6 @@ export async function mutate(ctx:Context,identity:Identity,req:Request,action:Ac
       if (attachments.length) await db.query(`INSERT INTO playground_asset (playground_id,path,asset_id)
         SELECT $1, path, id FROM unnest($2::text[],$3::uuid[]) AS ref(path,id)`,
         [id,attachments.map(a=>a.path),attachments.map(a=>a.id)]);
-      await replaceTags(db,id!,tags);
       gallery ||= visibility==='public';
     }
     removed=await reclaim(db,assets);

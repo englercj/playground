@@ -8,9 +8,7 @@ export const summaryColumns = `
   CASE WHEN a.id IS NULL THEN NULL ELSE json_build_object('id',a.id,'displayName',a.display_name) END AS owner,
   to_char(p.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
   to_char(p.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "updatedAt",
-  s.url AS "stillUrl",
-  ARRAY(SELECT t.name FROM playground_tag pt JOIN tag t ON t.id=pt.tag_id
-    WHERE pt.playground_id=p.id ORDER BY t.name COLLATE "C") AS tags`;
+  s.url AS "stillUrl"`;
 export const snapshotColumns = summaryColumns+', p.document';
 export const summaryJoins = 'LEFT JOIN account a ON a.id=p.owner_id LEFT JOIN asset s ON s.id=p.still_asset_id';
 export async function getSnapshot(db:Db,slug:string) {
@@ -26,9 +24,9 @@ function cursorValues(cursor?:string) {
     return [time,id];
   } catch { throw new HttpError(422,'cursor','Invalid page cursor'); }
 }
-export async function listPublic(db:Db, options:{q?:string,tag?:string,creatorId?:string,cursor?:string} = {}) {
-  const {q='',tag='',creatorId,cursor} = options;
-  if (q.length>512 || tag.length>128) throw new HttpError(422,'filter','Filter too long');
+export async function listPublic(db:Db, options:{q?:string,creatorId?:string,cursor?:string} = {}) {
+  const {q='',creatorId,cursor} = options;
+  if (q.length>512) throw new HttpError(422,'filter','Filter too long');
   if (creatorId && !uuid.test(creatorId)) missing();
   const [time,id] = cursorValues(cursor);
   const term = '%'+q.replace(/[!%_]/g,m=>'!'+m)+'%';
@@ -36,20 +34,17 @@ export async function listPublic(db:Db, options:{q?:string,tag?:string,creatorId
     WITH matches AS MATERIALIZED (
       SELECT p.id,p.updated_at FROM playground p LEFT JOIN account a ON a.id=p.owner_id
       WHERE ${active} AND p.visibility='public' AND ($1::uuid IS NULL OR p.owner_id=$1)
-        AND ($2='' OR EXISTS (SELECT 1 FROM playground_tag pt JOIN tag t ON t.id=pt.tag_id
-          WHERE pt.playground_id=p.id AND t.name=$2))
-        AND ($3='%%' OR p.title ILIKE $3 ESCAPE '!' OR p.description ILIKE $3 ESCAPE '!'
-          OR a.display_name ILIKE $3 ESCAPE '!' OR EXISTS (SELECT 1 FROM playground_tag pt JOIN tag t ON t.id=pt.tag_id
-          WHERE pt.playground_id=p.id AND t.name ILIKE $3 ESCAPE '!'))
+        AND ($2='%%' OR p.title ILIKE $2 ESCAPE '!' OR p.description ILIKE $2 ESCAPE '!'
+          OR a.display_name ILIKE $2 ESCAPE '!')
     ), page AS (
       SELECT ${summaryColumns} FROM (SELECT id FROM matches
-        WHERE $4::timestamptz IS NULL OR (updated_at,id)<($4::timestamptz,$5::uuid)
+        WHERE $3::timestamptz IS NULL OR (updated_at,id)<($3::timestamptz,$4::uuid)
         ORDER BY updated_at DESC,id DESC LIMIT 25) m JOIN playground p ON p.id=m.id ${summaryJoins}
     )
     SELECT (SELECT count(*)::int FROM matches) AS total,
       COALESCE((SELECT json_agg(page ORDER BY "updatedAt" DESC,id DESC) FROM page),'[]') AS items,
       (SELECT json_build_object('id',id,'displayName',display_name) FROM account WHERE id=$1) AS creator`,
-    [creatorId??null,tag,term,time,id]);
+    [creatorId??null,term,time,id]);
   if (creatorId && !result.creator) missing();
   const more = result.items.length>24;
   const items = result.items.slice(0,24);

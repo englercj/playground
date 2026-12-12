@@ -103,47 +103,59 @@ test('guest file operations stay local and Uploads gates the file picker',async(
   await expect(page.locator('input[type=file]')).toHaveCount(0);
   await page.getByRole('button',{name:'Close dialog'}).click();
   await page.getByRole('button',{name:'Add file or folder'}).click();await page.getByRole('menuitem',{name:'New folder'}).click();
+  await expect(page.getByRole('textbox',{name:'Name',exact:true})).toBeFocused();
+  await expect(page.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('New folder');
   await page.getByRole('textbox',{name:'Name',exact:true}).fill('experiment');await page.getByRole('button',{name:'Create',exact:true}).click();
   await expect(page.getByRole('button',{name:'Open src/experiment',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Actions for src/experiment',exact:true}).click();await page.getByRole('menuitem',{name:'Rename'}).click();
   await expect(page.getByRole('textbox',{name:'Name',exact:true})).toBeFocused();
   await page.getByRole('textbox',{name:'Name',exact:true}).fill('draft');await page.getByRole('button',{name:'Rename',exact:true}).click();
   await page.getByRole('button',{name:'Actions for src/draft',exact:true}).click();await page.getByRole('menuitem',{name:'Delete'}).click();
-  const confirmDelete=page.getByRole('button',{name:'Delete src/draft',exact:true});
+  await expect(page.getByRole('dialog')).toContainText('cannot be undone');
+  const confirmDelete=page.getByRole('button',{name:'Delete',exact:true});
   await expect(confirmDelete).toHaveCSS('color','rgb(255, 255, 255)');
   await confirmDelete.click();
-  await page.getByRole('button',{name:'Undo removal'}).click();
-  await expect(page.getByRole('button',{name:'Open src/draft',exact:true})).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('On this device');
+  await expect(page.getByRole('button',{name:'Undo removal'})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Open src/draft',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Actions for src',exact:true})).toHaveCount(0);
   await page.reload();await openFiles(page);
-  await expect(page.getByRole('button',{name:'Open src/draft',exact:true})).toBeVisible();expect(writes).toEqual([]);
+  await expect(page.getByRole('button',{name:'Open src/draft',exact:true})).toHaveCount(0);
+  expect(writes).toEqual([]);
 });
-test('the dependency dialog validates exact pins and discards cancelled changes',async({page})=>{
-  await page.goto('/new');await openFiles(page);
-  await page.getByRole('button',{name:'Runtime & packages'}).click();await page.getByRole('button',{name:'Add external script'}).click();
-  await expect(page.getByRole('button',{name:'Catalog'})).toHaveCount(0);
-  await expect(page.locator('.actions').getByRole('button',{name:'Back'})).toBeVisible();
-  await page.getByRole('button',{name:'External ES module'}).click();
-  await expect(page.getByRole('dialog')).toContainText('Editor types unavailable.');
-  await page.getByRole('button',{name:'Back'}).click();
-  await page.getByRole('button',{name:'npm',exact:true}).click();
-  await page.getByRole('textbox',{name:'Package name'}).fill('@example/fixture');await page.getByRole('textbox',{name:'Exact version'}).fill('latest');
-  await page.getByRole('button',{name:'Add',exact:true}).click();await expect(page.getByRole('dialog').getByRole('alert')).toContainText('exact npm version');
-  await page.getByRole('textbox',{name:'Exact version'}).fill('1.2.3');await page.getByRole('button',{name:'Add',exact:true}).click();
-  await expect(page.getByText('@example/fixture',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Cancel',exact:true}).click();
-  await page.getByRole('button',{name:'Runtime & packages'}).click();await expect(page.getByText('@example/fixture',{exact:true})).toHaveCount(0);
+test('new file names are selected and avoid existing files',async({page})=>{
+  await page.goto('/new');
+  for(const proposed of ['untitled.ts','untitled 2.ts']){
+    await openFiles(page);
+    await page.getByRole('button',{name:'Add file or folder'}).click();
+    await page.getByRole('menuitem',{name:'New file'}).click();
+    const input=page.getByRole('textbox',{name:'Name',exact:true});
+    await expect(input).toBeFocused();await expect(input).toHaveValue(proposed);
+    expect(await input.evaluate(x=>x.value.slice(x.selectionStart,x.selectionEnd))).toBe(proposed);
+    await input.press('Enter');await expect(input).toHaveCount(0);
+  }
 });
-test('an unresolved npm pin leaves the previous draft intact',async({page})=>{
-  let requests=0;
-  await page.route('https://esm.sh/**',r=>{requests++;return r.fulfill({status:404,body:'Unavailable',headers:{'access-control-allow-origin':'*'}});});
+test('external scripts are ordered, read-only and staged until Apply',async({page})=>{
   await page.goto('/new');await openFiles(page);
-  await page.getByRole('button',{name:'Runtime & packages'}).click();
-  await page.getByRole('button',{name:'Add external script'}).click();await page.getByRole('button',{name:'npm',exact:true}).click();
-  await page.getByRole('textbox',{name:'Package name'}).fill('@fixture/missing');await page.getByRole('textbox',{name:'Exact version'}).fill('1.0.0');
-  await page.getByRole('button',{name:'Add',exact:true}).click();await page.getByRole('button',{name:'Apply',exact:true}).click();
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Could not resolve');expect(requests).toBe(1);
+  const runtime=page.getByRole('button',{name:'Runtime & scripts'});
+  await runtime.click();
+  for(const name of ['a','b']){
+    await page.getByRole('button',{name:'Add external script'}).click();
+    const input=page.getByLabel('HTTPS URL');
+    await input.fill('https://example.org/'+name+'.js');
+    await page.getByRole('button',{name:'Add',exact:true}).click();
+  }
+  await page.getByLabel('Move script 2 up').click();
+  await expect(page.getByLabel('Script 1 URL')).toHaveValue('https://example.org/b.js');
+  await expect(page.getByLabel('Script 1 URL')).not.toBeEditable();
+  await page.getByRole('button',{name:'Network permissions'}).click();
+  await expect(page.getByRole('dialog').last()).toContainText('Only allow sites you trust');
+  await expect(page.getByRole('button',{name:'Allow https://example.org'})).toBeVisible();
+  await page.getByRole('button',{name:'Close dialog'}).last().click();
+  await page.getByLabel('Remove script 1').click();
+  await expect(page.getByLabel('Script 1 URL')).toHaveValue('https://example.org/a.js');
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
-  await page.getByRole('button',{name:'Runtime & packages'}).click();await expect(page.getByText('@fixture/missing',{exact:true})).toHaveCount(0);
+  await runtime.click();
+  await expect(page.getByLabel('Script 1 URL')).toHaveCount(0);
 });
 test('renaming an edited file keeps its text undo history',async({page,context},info)=>{
   test.skip(info.project.name==='phone-viewport','Check the Monaco undo stack on desktop.');

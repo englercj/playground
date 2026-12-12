@@ -39,7 +39,7 @@ export function handler(ctx:Context,verify:Verifier,log?:(fields:Record<string,u
       if (request.method==='GET') {
         if (group==='playgrounds' && !slug && url.search) {
           operation='search';
-          return json(await listPublic(ctx.pool,Object.fromEntries(['cursor','q','tag'].map(k=>[k,url.searchParams.get(k)??undefined]))));
+          return json(await listPublic(ctx.pool,Object.fromEntries(['cursor','q'].map(k=>[k,url.searchParams.get(k)??undefined]))));
         }
         if (group==='creators' && slug && sub==='playgrounds' && !subId) {
           operation='creator';

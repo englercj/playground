@@ -8,6 +8,10 @@ export function supportedPixiVersion(version:string) {
     return +major>4 || (+major===4 && (+minor>0 || +patch>3 || (+patch===3&&!prerelease)));
 }
 export const cdnRuntimeUrl=(runtime:CdnRuntime)=>'https://cdn.jsdelivr.net/npm/pixi.js@'+runtime.version+runtime.file;
+export function isPixiCdnScript(url:unknown):url is string {
+  const match=typeof url==='string'&&/^https:\/\/cdn\.jsdelivr\.net\/npm\/pixi\.js@([^/]+)\/(?:bin|dist(?:\/browser)?)\/pixi(?:\.min)?\.js$/.exec(url);
+  return !!match&&supportedPixiVersion(match[1]);
+}
 export type CatalogRuntime = {kind: 'catalog'; name: string; version: string; digest: string};
 export type Dependency =
   | {kind: 'npm'; name: string; version: string; url: string; typesUrl?:string}
@@ -115,7 +119,7 @@ export function validateDocument(value: unknown, options: {allowOversized?: bool
   if (runtime.kind === 'classic' && runtime.artifact !== undefined) {
     const art=runtime.artifact;
     if (!record(art) || typeof art.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(art.sha256) ||
-      art.url !== '/legacy/pixi/'+art.sha256+'.js') throw Error('Invalid legacy runtime artifact.');
+      (art.url !== '/legacy/pixi/'+art.sha256+'.js'&&!isPixiCdnScript(art.url))) throw Error('Invalid legacy runtime artifact.');
   }
   const names = new Set(['pixi.js']);
   if (runtime.kind === 'classic' && runtime.declarations !== undefined) {

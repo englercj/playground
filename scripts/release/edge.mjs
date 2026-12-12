@@ -32,7 +32,7 @@ export function workerConfig(target,config,commit,{scope,env=process.env,functio
         compatibility_date:'2026-12-10',workers_dev:false,preview_urls:false,
         observability:{enabled:true,logs:{invocation_logs:false},traces:{enabled:true,head_sampling_rate:0}},
         assets:{directory:resolve(releaseRoot,'web'),binding:'ASSETS',html_handling:'none',
-            run_worker_first:['/*','!/assets/*','!/packs/*','!/runner/*','!/legacy/pixi/*']},
+            run_worker_first:['/*','!/assets/*','!/packs/*','!/runner/*']},
         routes:hostnames.map(url=>({pattern:new URL(url).hostname,custom_domain:true})),vars,
         // Preserve any existing backend bindings while staging infrastructure comes online.
         ...(scope==='edge-only'?{keep_vars:true}:{})

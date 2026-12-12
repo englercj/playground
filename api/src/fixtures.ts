@@ -33,8 +33,8 @@ export async function seedFixtures(pool:pg.Pool,store:Store,origin:string) {
           'const shape = new PIXI.Graphics().beginFill(0xff72a9).drawCircle(160, 90, 48).endFill();',
           'app.stage.addChild(shape); app.renderer.render(app.stage);',
           "app.view.dataset.fixture = 'legacy-v7-canvas';"
-        ].join('\n')},runtime:{kind:'classic',selector:'v7.4.3',url,resolvedFrom:url,
-          artifact:{sha256,url:'/legacy/pixi/'+sha256+'.js'}},directories:[]});
+        ].join('\n')},runtime:{kind:'classic',selector:'v7.4.3',url:null,resolvedFrom:url,
+          artifact:{sha256,url:'https://cdn.jsdelivr.net/npm/pixi.js@7.4.3/dist/pixi.js'}},directories:[]});
       }
       const {rows:[row]}=await db.query(`INSERT INTO playground(slug,title,owner_id,document,visibility,db_bytes)
         VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT(slug) DO NOTHING RETURNING id`,

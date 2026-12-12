@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import mysql from 'mysql2/promise';
 import pins from '../legacy-pins.json' with { type: 'json' };
-import historicalTypes from '../legacy-types.json' with { type: 'json' };
+import cdn from '../legacy-cdn.json' with {type:'json'};
+import changes from '../legacy-changes.json' with {type:'json'};
 const artifacts=new Map(pins.map(pin=>[pin.url,pin]));
-const types=new Map(historicalTypes.map(pin=>[pin.selector,pin]));
+
 
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 
@@ -123,20 +124,34 @@ function runtimeUrl(selector) {
     return url.username || url.password ? null : url.href;
   } catch { return null; }
 }
+// Public release metadata only. Never send a playground, selector or custom URL to a resolver.
+export function runtimeAudit(selector) {
+  const original=runtimeUrl(selector);
+  const pin=artifacts.get(original);
+  if(!pin){
+    const official=semver.test(selector)||selector==='release'||/^https:\/\/(?:pixijs\.download|d157l7jdn8e5sf\.cloudfront\.net)\/v?[\w.-]+\/pixi(?:\.min)?\.js$/.test(original);
+    if(official)return {playback:'cdnUnavailable',selector,original,difference:'noVerifiedBuild'};
+    return {playback:!original?'unresolvedRelative':original.startsWith('https:')?'externalHttps':'mixedContent'};
+  }
+  const path=cdn[pin.sha256],change=changes[pin.sha256];
+  if(!path&&!change)throw Error('Missing compatibility decision for '+pin.sha256);
+  return {
+    playback:!path?'cdnUnavailable':change?'cdnChanged':'cdnExact',
+    selector,original:pin.pinned,originalSha256:pin.sha256,difference:change?.difference??'none',
+    ...(path?{artifact:{url:'https://cdn.jsdelivr.net/npm/pixi.js@'+path,sha256:change?.sha256??pin.sha256}}:{})
+  };
+}
 export function classicDocument(row, scripts) {
   if (typeof row.source !== 'string' || digest(row.source) !== row.utf8Digest) {
     throw new Error('Decoded source digest mismatch at source ID ' + row.id);
   }
   const selector = row.pixiVersion;
-  const url = runtimeUrl(selector);
-  const pin=artifacts.get(url);
-  const declarations=types.get(selector);
+  const audit=runtimeAudit(selector);
   return {
     schemaVersion: 1, mode: 'classic', entry: 'demo.js', files: { 'demo.js': row.source },
     runtime: {
-      kind: 'classic', selector, url,
-      ...(pin ? {artifact:{url:'/legacy/pixi/'+pin.sha256+'.js',sha256:pin.sha256},resolvedFrom:pin.pinned} : {}),
-      ...(declarations ? {declarations:{url:'/legacy/pixi/'+declarations.sha256+'.d.ts',sha256:declarations.sha256}} : {}),
+      kind:'classic',selector,url:audit.original?null:runtimeUrl(selector),
+      ...(audit.artifact?{artifact:audit.artifact,resolvedFrom:audit.original}:{}),
     },
     packages: scripts.map(({ id, url }, ordinal) => ({ kind: 'classic', url, sourceId: id, ordinal })),
     assets: {}, settings: { live: row.autoUpdate === 1 },

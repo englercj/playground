@@ -27,7 +27,7 @@ The reviewed staging commit was [`87ef314`](https://github.com/englercj/playgrou
 | Earlier staging acceptance | GitHub save, signed-out reopen, ownership checks and replacement passed on `8a607f9`. The delivery probe on `0d7eea7` confirmed MISS then HIT with zero Function calls and SQL statements. |
 | Earlier Pixel 10 Pro XL | On `8a607f9` over Wi-Fi, median time to frame was 1,789 ms cold, 1,570 ms warm and 645 ms after edits including debounce. |
 | Earlier local rehearsal | On `8a607f9`, all 17,676 playgrounds reconciled in 42.6 seconds locally. 17,352 public, 324 unlisted, zero unmapped, zero assigned owners. All 723 public pages checked. Hosted publication time remains unknown. |
-| Compatibility | 7,867 mirrored runtimes, 9,103 unresolved relative selectors, 699 external HTTPS and seven mixed-content URLs. These describe dependency availability. Representative playback matched v1. Individual playgrounds may still need repairs. |
+| Earlier compatibility before the jsDelivr switch | 7,867 mirrored runtimes, 9,103 unresolved relative selectors, 699 external HTTPS and seven mixed-content URLs. These describe dependency availability. Representative playback matched v1. Individual playgrounds may still need repairs. |
 
 The earlier report is at `.local/evidence/tooling-verification-0d7eea7/clean-report/handoff.md`. The deployed files changed since those measurements. The December 11 candidate still lacks attended, physical-device and full rehearsal evidence for its own release.
 

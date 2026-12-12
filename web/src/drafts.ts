@@ -1,6 +1,6 @@
 import type {ProjectDocument} from '@pixi-playground/shared';
 import type {Visibility} from './client';
-export interface Draft {document:ProjectDocument;title:string;description:string;tags:string[];visibility:Visibility;active:string;line:number;dirty:boolean}
+export interface Draft {document:ProjectDocument;title:string;description:string;visibility:Visibility;active:string;line:number;dirty:boolean}
 let connection:Promise<IDBDatabase>|undefined;
 function database(){
   return connection??=new Promise<IDBDatabase>((resolve,reject)=>{

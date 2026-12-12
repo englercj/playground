@@ -3,7 +3,7 @@ export interface Account {id:string;displayName:string}
 export type Visibility='public'|'unlisted';
 export interface Summary {
   id:string;slug:string;title:string|null;description:string|null;visibility:Visibility;owner:Account|null;
-  createdAt:string;updatedAt:string;tags:string[];stillUrl:string|null;
+  createdAt:string;updatedAt:string;stillUrl:string|null;
 }
 export interface Snapshot extends Summary {document:ProjectDocument}
 export interface List {items:Summary[];total:number;nextCursor:string|null;creator?:Account}
@@ -66,14 +66,32 @@ export async function signOut(){
   sessionStorage.removeItem('pixi.authAction');localStorage.removeItem('pixi.sessionExpected');location.reload();
 }
 export class ApiError extends Error {constructor(public status:number,message:string,public code?:string){super(message)}}
-export async function api<T>(path:string,method='GET',body?:unknown,privateRead=false):Promise<T>{
-  const headers=new Headers();
-  if(method!=='GET'||privateRead){
+async function authorization(){
     const sdk=await auth();const token=(await sdk?.getSession())?.data?.session?.token;
     if(!token)throw new ApiError(401,'Sign in with GitHub to continue.');
     if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))throw new ApiError(401,'GitHub sign-in did not return an access token. Sign in again.','jwt_unavailable');
-    headers.set('Authorization','Bearer '+token);
-  }
+    return 'Bearer '+token;
+}
+export async function upload(path:string,file:File,progress:(percent:number)=>void):Promise<Mutation>{
+  const token=await authorization();
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST','/api/v2'+path);
+    xhr.setRequestHeader('Authorization',token);
+    xhr.responseType='json';
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)progress(Math.floor(100*e.loaded/e.total));};
+    xhr.upload.onload=()=>progress(100);
+    xhr.onerror=xhr.onabort=()=>reject(Error('Upload interrupted. Check your uploads before retrying.'));
+    xhr.onload=()=>{
+      if(xhr.status>=200&&xhr.status<300&&xhr.response?.snapshot)resolve(xhr.response);
+      else reject(new ApiError(xhr.status,xhr.response?.error||'Upload failed ('+xhr.status+').',xhr.response?.code));
+    };
+    xhr.send(file);
+  });
+}
+export async function api<T>(path:string,method='GET',body?:unknown,privateRead=false):Promise<T>{
+  const headers=new Headers();
+  if(method!=='GET'||privateRead)headers.set('Authorization',await authorization());
   const binary=body instanceof Blob;
   if(body!==undefined&&!binary)headers.set('Content-Type','application/json');
   let res:Response;

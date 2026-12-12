@@ -1,9 +1,9 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'preact/hooks';
 import {lazy,Suspense} from 'preact/compat';
 import {starterDocument,validateDocument,validateTitle,type ProjectDocument} from '@pixi-playground/shared';
-import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,X,Share2,Save,GitFork,Trash2,LogIn,Info,Keyboard,Square,Copy,Check,Flag} from 'lucide-preact';
+import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,X,Share2,Save,GitFork,Trash2,LogIn,Info,Keyboard,Square,Flag} from 'lucide-preact';
 import {api,ApiError,consumeReturn,environment,projectPath,publicationNotice,signIn,signedIn,type Library,type Mutation,type Snapshot,type Summary} from './client';
-import {Brand,Menu,Missing,Modal,NameEdit,PolicyLinks,LoginNotice,type MenuItem} from './ui';
+import {Brand,Menu,Missing,Modal,CopyLink,NameEdit,PolicyLinks,LoginNotice,type MenuItem} from './ui';
 import {loadDraft,saveDraft,type Draft} from './drafts';
 import {contactEmail,linkedLine} from './routes';
 import {Preview,externalOrigins,type Log,type Meter} from './preview';
@@ -11,28 +11,6 @@ import {Files} from './files';
 import {Packages} from './packages';
 import {Uploads} from './uploads';
 const Code=lazy(()=>import('./code'));
-function TagEditor({tags,update}:{tags:string[];update:(tags:string[])=>void}){
-    const [input,setInput]=useState(''),[error,setError]=useState('');
-    function add(value:string){
-        const next=[...new Set([...tags,...value.split(',').map(tag=>tag.trim()).filter(Boolean)])];
-        if(next.length>32||next.some(tag=>[...tag].length>64)){
-            setInput(value);setError('Use up to 32 tags of 64 characters each.');return;
-        }
-        if(next.length!==tags.length)update(next);
-        setInput('');setError('');
-    }
-    return <>
-        <label>Tags<input value={input} placeholder="particles, animation" aria-describedby="tag-help"
-            onInput={e=>{setInput(e.currentTarget.value);setError('');}}
-            onKeyDown={e=>{
-                if(!e.isComposing&&(e.key==='Enter'||e.key===',')){e.preventDefault();add(e.currentTarget.value);}
-            }} onBlur={e=>add(e.currentTarget.value)}/></label>
-        <p class="hint" id="tag-help">Tags help people find public playgrounds in Discover. Press Enter or use commas to add tags, then save the playground.</p>
-        {error&&<p role="alert">{error}</p>}
-        <div class="tags">{tags.map(tag=><button class="chip" key={tag} aria-label={'Remove tag '+tag}
-            onClick={()=>update(tags.filter(other=>other!==tag))}>{tag}<X size={13}/></button>)}</div>
-    </>;
-}
 function ReportPlayground({url}:{url:string}){
     const reasons=['Adult or sexually explicit content','Graphic violence or cruelty','Copyright infringement','Harassment or private information','Malicious code or phishing','Illegal material or exploitation','Other Terms violation'];
     const [reason,setReason]=useState(reasons[0]);
@@ -44,14 +22,14 @@ function ReportPlayground({url}:{url:string}){
         <a class="button primary" href={'mailto:'+contactEmail+'?subject=Pixi%20Playground%20report&body='+encodeURIComponent(body)}>Open email draft</a>
     </>;
 }
-function ShareLink({title,url,disabled=false}:{title:string;url:string;disabled?:boolean}){
-    const input=useRef<HTMLInputElement>(null),[copied,setCopied]=useState(false);
-    async function copy(){
-        try{await navigator.clipboard.writeText(url);setCopied(true);}
-        catch{input.current?.focus();input.current?.select();}
-    }
-    return <div class="share-link"><label>{title}<input ref={input} readOnly value={url} onFocus={e=>e.currentTarget.select()}/></label>
-        <button disabled={disabled} aria-label={title} onClick={copy}>{copied?<Check size={16}/>:<Copy size={16}/>} {copied?'Copied':'Copy'}</button></div>;
+function Share({url,lineUrl,unlisted,active}:{url:string;lineUrl:string;unlisted:boolean;active:string}){
+    const [include,setInclude]=useState(false);
+    return <>
+        {unlisted&&<p>This playground is unlisted. Anyone with the URL can view it.</p>}
+        <CopyLink label="playground link" url={include&&lineUrl?lineUrl:url}/>
+        <label class="checkbox"><input type="checkbox" checked={include&&!!lineUrl} disabled={!lineUrl} onChange={e=>setInclude(e.currentTarget.checked)}/>Include file and line</label>
+        {!lineUrl&&<p class="hint">{active?'Save or fork this file to share its location.':'Open a file to share its location.'}</p>}
+    </>;
 }
 function Shortcuts({touch}:{touch:boolean}){
     const mac=/Mac|iPhone|iPad/.test(navigator.platform),mod=mac?'⌘':'Ctrl';
@@ -63,7 +41,7 @@ function Shortcuts({touch}:{touch:boolean}){
     return <table class="shortcuts">{groups.map(group=><tbody key={group.title}><tr><th colSpan={2}>{group.title}</th></tr>
         {group.rows.map(([action,keys])=><tr key={action}><td>{action}</td><td><kbd>{keys}</kbd></td></tr>)}</tbody>)}</table>;
 }
-const starter=():Draft=>({document:starterDocument(),active:'src/main.ts',line:1,title:'Untitled playground',description:'',visibility:'public',tags:[],dirty:false});
+const starter=():Draft=>({document:starterDocument(),active:'src/main.ts',line:1,title:'Untitled playground',description:'',visibility:'public',dirty:false});
 const label=(e:unknown)=>e instanceof Error?e.message:String(e);
 function mergeRows(old:Log[],next:Log[]):Log[]{
   const rows=[...old];
@@ -87,6 +65,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   const [titleEdit,setTitleEdit]=useState<string|null>(null),titleButton=useRef<HTMLButtonElement>(null),[titleBusy,setTitleBusy]=useState(false);
   const [reveal,setReveal]=useState({path:'',line:1,column:1,tick:0});
   const [run,setRun]=useState('Opening…'),[logs,setLogs]=useState<Log[]>([]),[meters,setMeters]=useState<Meter[]>([]),[consoleOpen,setConsoleOpen]=useState(false),[severity,setSeverity]=useState('all'),[search,setSearch]=useState('');
+  const [scriptOrigins,setScriptOrigins]=useState<string[]>([]);
   const [knownOrigins,setKnownOrigins]=useState<string[]>([]),[media,setMedia]=useState(''),[extraOrigin,setExtraOrigin]=useState('');
   const [lineage,setLineage]=useState<{parent:Summary|null;sourceUnavailable:boolean}|null>(null);
   const [stale,setStale]=useState(false),[pendingReturn,setPendingReturn]=useState<string|null>(null);
@@ -104,7 +83,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   const draftRef=useRef(draft),slugRef=useRef(slug);draftRef.current=draft;slugRef.current=slug;
   const key=()=>slugRef.current?'p:'+slugRef.current:'new';
   const owner=!!lib&&saved?.owner?.id===lib.account.id;
-  const close=()=>{setPanel('');setError('');};
+  const close=()=>{setPanel(p=>p==='Script permissions'?'Runtime & scripts':'');setError('');};
   const fail=(err:unknown)=>setError(label(err));
   function chooseTab(t:string){setTab(t);if(t==='Code')mountCode(true);}
   function persist(d:Draft){
@@ -161,7 +140,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
         }
       }
       const cached=await local;if(!active)return;
-      const baseline=snapshot?{...starter(),document:snapshot.document,active:snapshot.document.entry,title:snapshot.title||'Untitled playground',description:snapshot.description??'',tags:snapshot.tags,visibility:snapshot.visibility}:starter();
+      const baseline=snapshot?{...starter(),document:snapshot.document,active:snapshot.document.entry,title:snapshot.title||'Untitled playground',description:snapshot.description??'',visibility:snapshot.visibility}:starter();
       const d=cached&&(!initialSlug||cached.dirty||!snapshot)?cached:baseline;
       validateDocument(d.document,{allowOversized:true});
       if(d.active&&!Object.hasOwn(d.document.files,d.active))d.active=d.document.entry;
@@ -192,7 +171,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       const action=pendingReturn;setPendingReturn(null);
       if(!lib){setError('Sign-in did not complete. Your draft is still here.');return;}
       if(action==='Uploads')setPanel('Uploads');
-      else if(['Save','Fork','Claim'].includes(action))void mutate(action);
+      else if(['Save','Fork','Claim'].includes(action))void mutate(action,true);
     }
   },[pendingReturn,sessionReady,!!draft,lib]);
   useEffect(()=>{const timer=setInterval(()=>{const m=meters.at(-1);if(m&&performance.now()-m.time>1800)setStale(true);},1000);return()=>clearInterval(timer);},[meters.at(-1)?.time]);
@@ -220,16 +199,17 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       leaving.current=true;await signIn(action);
     }catch(e){leaving.current=false;fail(e);}
   }
-  async function mutate(action:string){
+  async function mutate(action:string,confirmed=false){
     const d=draftRef.current;if(!d||busy)return;
-    const resumeUploads=panel==='Uploads';
+    if(action==='Fork'&&!confirmed){show(panel==='Uploads'?'Fork for uploads':'Fork');return;}
+    const resumeUploads=panel==='Uploads'||panel==='Fork for uploads';
     setError('');
     if(!sessionReady)return;
     if(!lib){setIntent(action);setPanel('Sign in');return;}
     setBusy(true);
     try{
       const url=slug?projectPath(slug):'/playgrounds';
-      const body=action==='Claim'?{}:{document:d.document,title:d.title,description:d.description,tags:d.tags,visibility:d.visibility,still:await preview.current?.capture()??undefined};
+      const body=action==='Claim'?{}:{document:d.document,title:d.title,description:d.description,visibility:d.visibility,still:await preview.current?.capture()??undefined};
       const result=await api<Mutation>(url+(action==='Claim'?'/claim':action==='Fork'?'/forks':''),slug&&action==='Save'?'PUT':'POST',body);
       setSaved(result.snapshot);setPublished(result.published);
       const current=draftRef.current!;
@@ -301,7 +281,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     {error&&!panel&&<div class="notice" role="alert">{error}<button class="tool" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></button></div>}
     <div class="work" style={{'--split':split+'%'} as Record<string,string>}>
       <div class="left">{doc&&<aside class={'tree '+(!tree?'collapsed':'')}>
-        <Files doc={doc} phone={phone} active={active} open={p=>file(p)} collapse={()=>setTree(false)} panel={show} change={(document,move)=>{
+        <Files doc={doc} active={active} open={p=>file(p)} collapse={()=>setTree(false)} panel={show} change={(document,move)=>{
           const current=draftRef.current!,path=move?.(current.active)??current.active;
           const selected=Object.hasOwn(document.files,path)?path:current.active?document.entry:'';
           moved.current=new Map(move?Object.keys(current.document.files).filter(p=>move(p)&&move(p)!==p).map(p=>[move(p),p]):[]);
@@ -341,8 +321,8 @@ export function Editor({slug:initialSlug}:{slug?:string}){
           {l.stack?<details><summary>{l.message}{l.count?' ×'+l.count:''}</summary><pre>{l.stack}</pre></details>:<span>{l.message}{l.count?' ×'+l.count:''}</span>}{l.file&&<button onClick={()=>file(l.file!,l.line??1)}>{l.file}:{l.line}</button>}</div>)}
         {!logs.some(l=>(severity==='all'||severity===l.level)&&l.message.toLowerCase().includes(search.toLowerCase()))&&<p>{logs.length?'No matching messages':'No messages yet'}</p>}
       </div></section><footer class="status"><span role="status">{status}</span>{active&&<span>Ln {position.line}, Col {position.column}</span>}<PolicyLinks newTab/></footer>
-    {doc&&draft&&panel==='Runtime & packages'&&<Packages doc={doc} close={close} apply={(packages,runtime)=>change({document:{...doc,packages,runtime}})}/>}
-    {panel==='Uploads'&&canUpload&&<Uploads snapshot={saved!} draft={doc!} library={lib!} close={close} onChange={snapshot=>{
+    {doc&&draft&&(panel==='Runtime & scripts'||panel==='Script permissions')&&<Packages doc={doc} permissions={packages=>{setScriptOrigins(externalOrigins({...doc,packages}));setPanel('Script permissions');}} close={close} apply={(packages,runtime)=>change({document:{...doc,packages,runtime}})}/>}
+    {panel==='Uploads'&&canUpload&&<Uploads snapshot={saved!} draft={doc!} library={lib!} close={close} onChange={async snapshot=>{
       const prior=saved!.document.assets,updated=snapshot.document.assets,d=draftRef.current!,assets={...d.document.assets};
       for(const [path,asset] of Object.entries(prior)){
         if(updated[path])continue;
@@ -350,28 +330,26 @@ export function Editor({slug:initialSlug}:{slug?:string}){
         else if(!Object.values(updated).some(a=>a.id===asset.id))for(const [p,a] of Object.entries(assets))if(a.id===asset.id)delete assets[p];
       }
       for(const [path,asset] of Object.entries(updated))if(prior[path]?.id!==asset.id)assets[path]=asset;
-      setSaved(snapshot);const next={...d,document:{...d.document,assets}};value(next);persist(next);void refreshLibrary().catch(fail);
+      setSaved(snapshot);const next={...d,document:{...d.document,assets}};value(next);persist(next);await refreshLibrary().catch(fail);
     }}/>}
-    {!!panel&&panel!=='Runtime & packages'&&!(panel==='Uploads'&&canUpload)&&<Modal title={panel==='Uploads'&&!lib?'Sign in to use Uploads':panel==='Sign in'?'Sign in with GitHub':panel==='Delete'?'Delete playground?':panel==='Claim'?'Claim playground':panel} close={close}>
+    {!!panel&&panel!=='Runtime & scripts'&&!(panel==='Uploads'&&canUpload)&&<Modal key={panel} title={panel==='Script permissions'?'Network permissions':panel==='Fork'||panel==='Fork for uploads'?'Fork playground?':panel==='Uploads'&&!lib?'Sign in to use Uploads':panel==='Sign in'?'Sign in with GitHub':panel==='Delete'?'Delete playground?':panel==='Claim'?'Claim playground':panel} close={close}>
       {(panel==='Sign in'||panel==='Uploads'&&!lib)&&<LoginNotice/>}
       {panel==='Report playground'&&slug&&<ReportPlayground url={shareURL}/>}
       {panel==='Sign in'&&<><p>Continue with GitHub to {intent==='Fork'?'fork this playground':intent==='Claim'?'claim this playground':intent==='Save'?'save your playground':'sign in'}. Your draft stays on this device.</p><button class="primary" onClick={()=>beginLogin(intent)}>Continue with GitHub</button></>}
       {panel==='Uploads'&&!canUpload&&<><p>{!lib?'Sign in before choosing a file.':!slug?'Save this playground before adding an upload.':'Fork this playground to upload your own files.'}</p><button class="primary" onClick={()=>!lib?beginLogin('Uploads'):mutate(slug?'Fork':'Save')}>{!lib?'Continue with GitHub':slug?'Fork playground':'Save playground'}</button></>}
+      {(panel==='Fork'||panel==='Fork for uploads')&&<><p>Create a new playground with a copy of the current files and your edits? The original playground will stay unchanged.</p>
+        <div class="actions"><button disabled={busy} onClick={()=>panel==='Fork for uploads'?show('Uploads'):close()}>Cancel</button>
+          <button class="primary" disabled={busy} onClick={()=>mutate('Fork',true)}>Fork playground</button></div></>}
       {panel==='Claim'&&<><p>Claim “{draft?.title}” to become its owner at this link.</p><div class="actions"><button onClick={close}>Cancel</button><button class="primary" onClick={()=>mutate('Claim')}>Claim playground</button></div></>}
       {panel==='Delete'&&<><p>Remove “{draft?.title}” and its shared link?</p><div class="actions"><button onClick={close}>Cancel</button><button class="destructive" onClick={async()=>{try{const res=await api<Mutation>(projectPath(slug!),'DELETE');sessionStorage.setItem('pixi.publicationNotice',publicationNotice(res));await saveDraft(key(),null);leaving.current=true;location.assign('/me');}catch(e){fail(e);}}}>Delete playground</button></div></>}
-      {panel==='Share'&&<>{slug&&published?<><p>{saved?.visibility==='unlisted'?'Unlisted · Anyone with the link':'Public playground'}</p><ShareLink title="Copy playground link" url={shareURL}/>
-      <ShareLink title="Copy link to file and line" url={lineURL} disabled={!canShareLine}/>
-      <p>See the <a href="/terms#forks" target="_blank" rel="noopener">fork permissions</a> for shared and legacy playgrounds.</p>
-      {!canShareLine&&<p>{active?'Save or fork this file to share its location.':'Open a file to share its location.'}</p>}</>:<><p>{slug?'The shared snapshot is unavailable.':'Save to create a shared link.'}</p><button onClick={()=>mutate('Save')}>Save playground</button></>}</>}
+      {panel==='Share'&&<>{slug&&published?<Share url={shareURL} lineUrl={lineURL} active={active} unlisted={saved?.visibility==='unlisted'}/>:<><p>{slug?'The shared snapshot is unavailable.':'Save to create a shared link.'}</p><button onClick={()=>mutate('Save')}>Save playground</button></>}</>}
       {panel==='Project details'&&draft&&doc&&<><label>Visibility<select disabled={!!slug&&!owner||titleBusy} value={draft.visibility} onChange={e=>metadata('visibility',e.currentTarget.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option></select></label>
         <label>Description<textarea value={draft.description} onInput={e=>change({description:e.currentTarget.value})}/></label>
-        <TagEditor tags={draft.tags} update={tags=>change({tags})}/>
         <label>Entry file<select value={doc.entry} onChange={e=>change({document:{...doc,entry:e.currentTarget.value}})}>{Object.keys(doc.files).filter(p=>/\.[jt]s$/i.test(p)).map(p=><option>{p}</option>)}</select></label>
         <p>Runtime • {doc.runtime.kind==='classic'?doc.runtime.selector:'PixiJS '+doc.runtime.version}</p>
         {lineage?.sourceUnavailable&&<p>Source unavailable</p>}{lineage?.parent&&<p>Forked from <a href={'/p/'+encodeURIComponent(lineage.parent.slug)}>{lineage.parent.title||'Untitled playground'}</a></p>}
-        <button onClick={()=>show('Network permissions')}>Network permissions</button>
-        <p class="hint">Allow the preview to load scripts, images or data from other websites.</p></>}
-      {panel==='Network permissions'&&doc&&<><p>If a script, image or request is blocked, allow the site it comes from. Only allow sites you trust. The preview can send data to them until you revoke access or reload this page.</p>{requested.map(o=><button class="choice" onClick={()=>{const next=[...knownOrigins,o];setKnownOrigins(next);preview.current?.update(doc,next,'refresh');}} >Allow {o}</button>)}
+        </>}
+      {(panel==='Network permissions'||panel==='Script permissions')&&doc&&<><p>If a script, image or request is blocked, allow the site it comes from. Only allow sites you trust. The preview can send data to them until you revoke access or reload this page.</p>{(panel==='Script permissions'?scriptOrigins.filter(o=>o!==media&&!knownOrigins.includes(o)):requested).map(o=><button class="choice" onClick={()=>{const next=[...knownOrigins,o];setKnownOrigins(next);preview.current?.update(doc,next,'refresh');}} >Allow {o}</button>)}
         <form onSubmit={e=>{e.preventDefault();try{const u=new URL(extraOrigin);if(u.protocol!=='https:'||u.username||u.password)throw Error('Enter an HTTPS origin.');const next=[...new Set([...knownOrigins,u.origin])];setKnownOrigins(next);setExtraOrigin('');preview.current?.update(doc,next,'refresh');}catch(err){fail(err);}}}><label>Other website<input type="url" placeholder="https://example.com" required value={extraOrigin} onInput={e=>setExtraOrigin(e.currentTarget.value)}/></label><button>Allow website</button></form>{knownOrigins.map(o=><p>{o} <button onClick={()=>{const next=knownOrigins.filter(x=>x!==o);setKnownOrigins(next);preview.current?.update(doc,next,'refresh');}}>Revoke</button></p>)}</>}
       {panel==='Keyboard shortcuts'&&<Shortcuts touch={touch}/>}
       {error&&<p role="alert">{error}</p>}

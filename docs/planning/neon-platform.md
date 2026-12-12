@@ -28,7 +28,7 @@ The branch-specific runtime roles are provisioned. For their pooled connection r
 | Read a published upload | The browser requests its stable URL at the Cloudflare media host. An edge miss fetches the published object directly from storage. The application API and Postgres receive zero requests for those reads. |
 | Open My playgrounds | One authenticated read returns all owned summaries and account totals. Filtering or sorting the list uses only the browser. |
 | Select a creator byline | Run a parameterized SQL query for active, publicly listed projects by creator ID. Filter before counting or paging. Serve uncached so the next request reflects unlisting. |
-| Browse Discover | Cloudflare serves a published page of summaries. The default view and its cache misses do not query Postgres. Submitting a search, selecting a tag or requesting another page calls the Function for uncached, paginated SQL results. |
+| Browse Discover | Cloudflare serves a published page of summaries. The default view and its cache misses do not query Postgres. Submitting a search or requesting another page calls the Function for uncached, paginated SQL results. |
 
 ### Published project reads
 

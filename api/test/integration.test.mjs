@@ -132,7 +132,9 @@ test('restricted-role guest, save, owner metadata, purge, library and visibility
   assert.equal(feed().items[0].id,first.id);
   assert.equal((await call('GET','playgrounds?q=%25')).data.total,1);
   assert.equal((await call('GET','playgrounds?q=x%25')).data.total,0);
-  assert.equal((await call('GET','playgrounds?tag=a_b')).data.total,1);
+  assert.equal(Object.hasOwn(first,'tags'),false);
+  assert.equal((await call('GET','playgrounds?q=a_b')).data.total,0);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM tag')).rows[0].n,0);
   const renamed=await call('PATCH',route+'/title','Ada',{title:' Renamed '});
   assert.equal(renamed.status,200); assert.equal(snapshot(slug).title,'Renamed');
   assert.deepEqual(snapshot(slug).document,first.document);

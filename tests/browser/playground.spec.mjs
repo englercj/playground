@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import '../../web/browser-checks.mjs';
 import {starterDocument} from '@pixi-playground/shared';
 
-test('owners fork from the menu with tags and only see a link back to the parent',async({page})=>{
+test('owners confirm forks from the menu and only see a link back to the parent',async({page})=>{
     const owner=await signedInFixture(page);
     const parent={id:'parent',slug:'Parent',title:'My artwork',document:starterDocument(),tags:[],visibility:'public',owner};
     await page.route('**/api/v2/playgrounds/Parent',route=>route.fulfill({json:parent}));
@@ -11,7 +11,7 @@ test('owners fork from the menu with tags and only see a link back to the parent
     }}));
     await page.route('**/api/v2/playgrounds/Parent/forks',route=>{
         const body=route.request().postDataJSON();
-        expect(body.tags).toEqual(['waves','graphics']);
+        expect(body).not.toHaveProperty('tags');
         return route.fulfill({json:{slug:'Child',snapshot:{...parent,...body,slug:'Child'},published:true,feedPublished:true}});
     });
     await page.goto('/p/Parent');
@@ -20,14 +20,15 @@ test('owners fork from the menu with tags and only see a link back to the parent
     const menu=page.getByRole('button',{name:'Playground actions'});
     const details=page.getByRole('menuitem',{name:'Project details'});
     await menu.click();await details.click();
-    const tags=page.getByLabel('Tags',{exact:true});
-    await tags.fill('waves, blue');await tags.press('Enter');
-    await page.getByRole('button',{name:'Remove tag blue'}).click();
-    await tags.fill('graphics');await tags.press(',');
-    await page.getByRole('button',{name:'Network permissions'}).click();
-    await expect(page.getByRole('dialog')).toContainText('Only allow sites you trust');
+    await expect(page.getByLabel('Tags',{exact:true})).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'Network permissions'})).toHaveCount(0);
     await page.getByRole('button',{name:'Close dialog'}).click();
     await menu.click();await page.getByRole('menuitem',{name:'Fork'}).click();
+    await expect(page.getByRole('dialog')).toContainText('new playground');
+    await page.getByRole('button',{name:'Cancel'}).click();
+    await expect(page).toHaveURL(/\/p\/Parent$/);
+    await menu.click();await page.getByRole('menuitem',{name:'Fork'}).click();
+    await page.getByRole('button',{name:'Fork playground'}).click();
     await expect(page).toHaveURL(/\/p\/Child$/);
     await menu.click();await details.click();
     await expect(page.getByRole('link',{name:'My artwork'})).toHaveAttribute('href','/p/Parent');
@@ -122,15 +123,81 @@ test('creator heading clears the first playground image',async({page})=>{
     expect(art.y-(header.y+header.height)).toBeGreaterThanOrEqual(16);
 });
 
-async function signedInFixture(page){
+async function signedInFixture(page,dbBytes=0){
     const account={id:'layout-fixture',displayName:'Layout fixture'};
     await page.addInitScript(()=>localStorage.setItem('pixi.sessionExpected','1'));
     await page.route('**/environment.json',route=>route.fulfill({json:{authUrl:new URL('/fixture-auth',route.request().url()).href,mediaOrigin:null}}));
     await page.route('**/fixture-auth/**',route=>route.fulfill({json:{session:{token:'layout.fixture.only',expiresAt:'2099-01-01T00:00:00Z'},user:account}}));
-    await page.route('**/api/v2/me/playgrounds',route=>route.fulfill({json:{account,usage:{projects:0,dbBytes:0,uploadBytes:0},
-        limits:{projects:200,bytes:52428800,uploadBytes:52428800},items:[],total:0,nextCursor:null}}));
+    await page.route('**/api/v2/me/playgrounds',route=>route.fulfill({json:{account,usage:{projects:0,dbBytes,uploadBytes:0},
+        limits:{projects:200,bytes:52428800,uploadBytes:5242880},items:[],total:0,nextCursor:null}}));
     return account;
 }
+test('one-step uploads check limits, show progress, copy the URL and confirm removal',async({page,context},info)=>{
+    await context.grantPermissions(['clipboard-read','clipboard-write']);
+    const owner=await signedInFixture(page,52428800-100);
+    const snapshot={slug:'UploadOwner',title:'My files',document:starterDocument(),visibility:'public',owner};
+    const path='assets/data.json',url='https://media.example.org/test.json';
+    const finish=Promise.withResolvers();
+    let posts=0,deletes=0;
+    await page.route('**/api/v2/playgrounds/UploadOwner',route=>route.fulfill({json:snapshot}));
+    await page.route('**/api/v2/playgrounds/UploadOwner/lineage',route=>route.fulfill({json:{parent:null}}));
+    await page.route('**/api/v2/playgrounds/UploadOwner/attachments**',async route=>{
+        const request=route.request();
+        expect(new URL(request.url()).searchParams.get('path')).toBe(path);
+        expect(request.headers().authorization).toBe('Bearer layout.fixture.only');
+        if(request.method()==='POST'){
+            posts++;
+            expect(request.postData()).toBe('{}');
+            await finish.promise;
+            snapshot.document.assets[path]={id:'upload',mime:'application/json',digest:'a'.repeat(64),url};
+        }else{
+            expect(request.method()).toBe('DELETE');
+            deletes++;
+            delete snapshot.document.assets[path];
+        }
+        return route.fulfill({json:{snapshot,published:true,feedPublished:true}});
+    });
+    await page.goto('/p/UploadOwner');
+    await expect(page.getByRole('button',{name:'Save',exact:true})).toBeEnabled();
+    if(info.project.use.hasTouch)await page.getByRole('button',{name:'Files',exact:true}).click();
+    const uploads=page.getByRole('button',{name:'Uploads',exact:true});
+    await uploads.click();
+    async function select(buffer){
+        const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'Upload',exact:true}).click()]);
+        await chooser.setFiles({name:'data.json',mimeType:'application/json',buffer});
+    }
+    await select(Buffer.alloc(5242881));
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('5 MiB');
+    await select(Buffer.alloc(101));
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('storage quota');
+    expect(posts).toBe(0);
+    await select(Buffer.from('{}'));
+    await expect(page.getByRole('progressbar',{name:'Uploading '+path})).toBeVisible();
+    finish.resolve();
+    const copy=page.getByRole('button',{name:'Copy '+path+' URL'});
+    await copy.click();
+    await expect(copy).toHaveText('Copied');
+    await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(url);
+    await page.getByRole('button',{name:'Close dialog'}).click();
+    await expect(page.getByRole('button',{name:'Actions for assets',exact:true})).toHaveCount(0);
+    await page.getByRole('button',{name:'Actions for '+path}).click();
+    await expect(page.getByRole('menuitem',{name:'Rename'})).toHaveCount(0);
+    await page.evaluate(()=>navigator.clipboard.writeText(''));
+    await page.getByRole('menuitem',{name:'Copy URL'}).click();
+    await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(url);
+    await uploads.click();
+    const remove=page.getByRole('button',{name:'Remove '+path});
+    await remove.click();
+    await expect(page.getByRole('dialog')).toContainText('cannot be undone');
+    await page.getByRole('button',{name:'Cancel'}).click();
+    expect(deletes).toBe(0);
+    await remove.click();
+    await page.getByRole('button',{name:'Remove',exact:true}).click();
+    await expect(page.getByRole('dialog',{name:'Uploads'})).toBeVisible();
+    await expect(remove).toHaveCount(0);
+    expect([posts,deletes]).toEqual([1,1]);
+});
+
 test('the signed-in library header leaves space for Sign out',async({page})=>{
     const account=await signedInFixture(page);
     await page.route('**/api/v2/me/profile',route=>{

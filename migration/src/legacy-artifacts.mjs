@@ -1,8 +1,7 @@
-import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import cdn from '../legacy-cdn.json' with {type:'json'};
 
 const version = /^v?\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/;
 const origin='https://d157l7jdn8e5sf.cloudfront.net';
@@ -74,44 +73,24 @@ async function capture(inventory,output) {
     unique:unique.length,bytes:unique.reduce((sum,e)=>sum+e.bytes,0),largest:Math.max(...unique.map(e=>e.bytes))}));
 }
 
-export async function provision(output,cache) {
-  const pins=JSON.parse(await readFile(new URL('../legacy-pins.json',import.meta.url),'utf8'));
-  const declarations=JSON.parse(await readFile(new URL('../legacy-types.json',import.meta.url),'utf8'));
-  await mkdir(output,{recursive:true});
-  const unique=[...new Map(pins.map(p=>[p.sha256,p])).values()];
-  const mirrors=unique.filter(p=>!Object.hasOwn(cdn,p.sha256));
-  await parallel([...mirrors,...declarations],async pin=>{
-    const file=pin.sha256+(pin.path?'.d.ts':'.js');
-    if(!/^[a-f0-9]{64}$/.test(pin.sha256) || (pin.path ?
-      !/^client\/definitions\/v(?:4\.\d+\.\d+|5\.0\.[0-4])\/pixi(?:\.js)?\.d\.ts$/.test(pin.path) :
-      officialUrl(pin.pinned)!==pin.pinned)) throw Error('Invalid release pin');
-    for (const dir of [output,cache].filter(Boolean)) {
-      try {
-        const bytes=await readFile(join(dir,file));
-        if(bytes.length!==pin.bytes || hash(bytes)!==pin.sha256) throw Error('Cached runtime digest mismatch');
-        if(dir!==output) await copyFile(join(dir,file),join(output,file));
-        return;
-      } catch (error) { if(error.code!=='ENOENT') throw error; }
-    }
-    let bytes;
-    if(pin.path) {
-      const url='https://raw.githubusercontent.com/englercj/playground/fda63c9a6c9441d8fe8f1b405b1f39814c769d38/'+pin.path;
-      const res=await fetch(url,{redirect:'error',credentials:'omit',signal:AbortSignal.timeout(30_000)});
-      if(!res.ok) throw Error('Cannot read pinned historical declarations');
-      bytes=Buffer.from(await res.arrayBuffer());
-    } else bytes=await bytesFromOfficial(pin.pinned);
-    if(bytes.length!==pin.bytes || hash(bytes)!==pin.sha256) throw Error('Upstream runtime differs from pin '+pin.pinned);
-    await writeFile(join(output,file),bytes);
+async function verifyCdn() {
+  const {default:cdn}=await import('../legacy-cdn.json',{with:{type:'json'}});
+  const {default:changes}=await import('../legacy-changes.json',{with:{type:'json'}});
+  const {isPixiCdnScript}=await import('@pixi-playground/shared');
+  const paths=Object.entries(cdn);
+  await parallel(paths,async ([original,path])=>{
+    const url='https://cdn.jsdelivr.net/npm/pixi.js@'+path;
+    if(!isPixiCdnScript(url))throw Error('Unexpected Pixi path '+path);
+    const res=await fetch(url,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(30000)});
+    if(!res.ok)throw Error(path+' returned '+res.status);
+    if(hash(Buffer.from(await res.arrayBuffer()))!==(changes[original]?.sha256??original))throw Error('Digest mismatch for '+path);
   });
-  await copyFile(new URL('../DefinitelyTyped-LICENSE.txt',import.meta.url),join(output,'DefinitelyTyped-LICENSE.txt'));
-  await copyFile(new URL('../../LICENSE',import.meta.url),join(output,'Playground-LICENSE.txt'));
-  await copyFile(new URL('../PixiJS-LICENSE.txt',import.meta.url),join(output,'PixiJS-LICENSE.txt'));
-  console.log('Verified '+mirrors.length+' historical runtime mirrors and '+declarations.length+' declaration files.');
+  console.log('Verified '+paths.length+' historical jsDelivr browser builds.');
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const [op,input,output]=process.argv.slice(2);
   if(op==='capture' && input && output) await capture(input,output);
-  else if(op==='provision' && input) await provision(input,output);
-  else throw Error('Expected capture <inventory.json> <cache> or provision <assets-folder> [cache]');
+  else if(op==='verify') await verifyCdn();
+  else throw Error('Expected verify or capture <inventory.json> <cache>');
 }

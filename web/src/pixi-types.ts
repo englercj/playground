@@ -108,10 +108,6 @@ async function releaseTypes(version:string,signal:AbortSignal):Promise<Declarati
 
 export async function pixiTypes(runtime:ProjectDocument['runtime'],signal:AbortSignal):Promise<Declarations>{
     if(runtime.kind!=='classic')return releaseTypes(runtime.version,signal);
-    const legacy=runtime.declarations;
-    if(legacy&&legacy.url==='/legacy/pixi/'+legacy.sha256+'.d.ts'){
-        return bundled(decoder.decode(await packBytes(legacy.url,legacy.sha256)));
-    }
     const tagged=runtime.artifact&&typeof runtime.resolvedFrom==='string'?runtime.resolvedFrom.match(/\/v([^/]+)\/pixi(?:\.min)?\.js$/)?.[1]:null;
     const version=tagged??runtime.selector.replace(/^v/,'');
     if(supportedPixiVersion(version))return releaseTypes(version,signal);

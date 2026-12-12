@@ -1,4 +1,4 @@
-import {cdnRuntimeUrl,defaultRuntime,type ProjectDocument} from '@pixi-playground/shared';
+import {cdnRuntimeUrl,defaultRuntime,isPixiCdnScript,type ProjectDocument} from '@pixi-playground/shared';
 import {TraceMap,originalPositionFor} from '@jridgewell/trace-mapping';
 import {environment} from './client';
 
@@ -27,9 +27,14 @@ export function packBytes(path:string,digest:string) {
   return request;
 }
 async function legacyBytes(artifact:{url:string;sha256:string}){
+  if(isPixiCdnScript(artifact.url))return packBytes(artifact.url,artifact.sha256);
+  // Read pre-migration draft locks without requesting local mirrors.
   const {default:pins}=await import('../../migration/legacy-cdn.json');
   const path=(pins as Record<string,string>)[artifact.sha256];
-  return packBytes(path?'https://cdn.jsdelivr.net/npm/pixi.js@'+path:artifact.url,artifact.sha256);
+  if(!path)return null;
+  const {default:changes}=await import('../../migration/legacy-changes.json');
+  const change=(changes as Record<string,{sha256?:string}>)[artifact.sha256];
+  return packBytes('https://cdn.jsdelivr.net/npm/pixi.js@'+path,change?.sha256??artifact.sha256);
 }
 export function externalOrigins(doc:ProjectDocument):string[]{
   const candidates=[...doc.packages.flatMap(p=>p.kind==='catalog'?[]:[p.kind==='classic'?classicUrl(p.url):p.url]),...Object.values(doc.assets).map(a=>a.url)];
@@ -93,7 +98,7 @@ export class Preview {
     const artifact=doc.runtime.kind==='classic'?doc.runtime.artifact:null;
     const [pixi,config]=await Promise.all([
       doc.runtime.kind==='cdn'?packBytes(cdnRuntimeUrl(doc.runtime),doc.runtime.digest):doc.mode==='module'?packBytes(cdnRuntimeUrl(defaultRuntime),defaultRuntime.digest):
-      artifact&&artifact.url==='/legacy/pixi/'+artifact.sha256+'.js'?legacyBytes(artifact):null,
+      artifact?legacyBytes(artifact):null,
       environment()
     ]);
     const imports:Record<string,string|ArrayBuffer>={};
@@ -117,7 +122,7 @@ export class Preview {
       if(this.id!==id || !data || data.id!==id)return;
       if(data.type==='connected'&&!connected){
         connected=true;
-        channel.port1.postMessage({type:'start',id,payload:{mode:doc.mode,code,css,pixi,globalBuild:doc.runtime.kind==='cdn'&&doc.runtime.file.endsWith('.js'),imports,scripts,origins,runtime:doc.runtime.kind==='classic'?doc.runtime.url:null}});
+        channel.port1.postMessage({type:'start',id,payload:{mode:doc.mode,code,css,pixi,globalBuild:doc.runtime.kind==='cdn'&&doc.runtime.file.endsWith('.js'),imports,scripts,origins,runtime:doc.runtime.kind==='classic'&&!artifact?doc.runtime.url:null}});
       }
       if(gen!==this.generation)return;
       if(data.type==='frame'&&!measured){

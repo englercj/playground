@@ -5,6 +5,9 @@ import {fileDigests} from './digests.mjs';
 
 const commit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 if (execFileSync('git',['status','--porcelain','--untracked-files=normal'],{encoding:'utf8'}).trim()) throw new Error('Build from a clean checkout');
+if ((await readdir('web/dist/legacy').catch(e=>{if(e.code==='ENOENT')return [];throw e;})).includes('pixi')) {
+    throw Error('Historical Pixi files belong in the private comparison cache. Rebuild web before packaging.');
+}
 await mkdir('release'); // Never overlay an older candidate with stale files.
 await cp('web/dist','release/web',{recursive:true});
 await cp('api/dist','release/api/dist',{recursive:true});

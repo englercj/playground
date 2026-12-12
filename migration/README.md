@@ -54,19 +54,24 @@ Restricted evidence is under `%LOCALAPPDATA%\PixiPlayground\rehearsal\v2-6ffdc4c
 
 The v1 Sequelize read joins external scripts without an order clause. The import uses ascending `external_js.id`, records original IDs and ordinals, and collects the observed legacy join order for a sample of multi-script projects. Snapshot metadata retains the exact selector. Unresolvable relative selectors open with a diagnostic. Custom URLs and ordered dependencies remain external. The frozen dump supplies no historical binary for a moving URL.
 
-The official historical Pixi CDN served tested classic scripts without a CORS grant. The preview looks up the pinned SHA-256 in `legacy-cdn.json` and fetches matching browser builds directly from jsDelivr. Only unmatched builds are distributed under `/legacy/pixi/<digest>.js`. Both paths verify the digest before execution. The local playback comparison fetches only approved public distribution paths and keeps archived source local. `legacy-pins.json` records source, tagged URL, size and digest. The observed floating `release` matches the immutable v8.23.0 bytes. Original v6.4.1 and v7.4.1 artifact requests returned HTTP 403 during the rehearsal. Their documents retain the original URLs. Historical v4 and early-v5 declaration files use the pinned `release/v1.x` commit and their individual hashes in `legacy-types.json`. The provisioning command retains attribution and licenses alongside the assets.
+The public distribution for migrated Pixi releases is jsDelivr. The original bytes in the private comparison cache are for v1 playback only. Never include these files in a deployment. The importer uses `legacy-pins.json` to identify the original build, `legacy-cdn.json` for the exact jsDelivr version and file, and `legacy-changes.json` for substitutions or missing builds. Keep the original selector. An unavailable version has no selected script. Custom URLs retain the usual viewer permissions.
+
+Audit individual differences locally in `reconciliation.ndjson` by source `id` and `playback`. For `cdnChanged`, compare `runtime.originalSha256` with `runtime.artifact.sha256` and inspect `runtime.difference`. For `cdnUnavailable`, the original digest can also be absent. The receipt groups outcomes. A byte difference alone says nothing about whether a playground still runs.
 
 ```powershell
-node migration/src/legacy-artifacts.mjs provision web/dist/legacy/pixi
+# Live integrity check of the public mappings after the workspace build.
+node migration/src/legacy-artifacts.mjs verify
+# Private cache of historical originals keyed by SHA-256, populated by capture below.
+$archive = Join-Path $env:LOCALAPPDATA 'PixiPlayground/rehearsal/originals'
 $v1 = 'C:/Users/engle/source/repos/.worktrees/playground_v1'
 $env:PLAYWRIGHT_CHANNEL = 'chrome'
 # Set $runDir to the exact private directory printed by rehearse.ps1.
-node migration/test/replay.mjs $v1 web/dist/legacy/pixi (Join-Path $runDir 'playback') $runDir
+node migration/test/replay.mjs $v1 $archive (Join-Path $runDir 'playback') $runDir
 ```
 
 Omit the final argument for synthetic-only comparisons. The harness compiles the unmodified v1 results entry from commit `fda63c9` and opens its loader and the built v2 runner in fresh scripts-only frames. Browser requests are intercepted locally, including each allowed fixture dependency. Synthetic coverage includes v4, v5 with ordered scripts, phone-sized v6, the observed floating release, a large Unicode custom-runtime playground, missing resources and an unresolved selector with both Pixi-dependent and native-canvas code. With a restricted run directory, it also selects straight-line archived drawing examples and compares decoded screenshot pixels after two consecutive stable, nonblank captures. Private screenshots stay beside the rehearsal. These timings cover local runner playback.
 
-To inventory historical official URLs against a later frozen backup, run `node migration/src/legacy-artifacts.mjs capture <private-inventory.json> <private-cache-directory>`. Only validated first-party Pixi distribution URLs can be requested. Inspect new pins and unavailable artifacts. Ship any additional verified pins through a new candidate before scheduling cutover. An optional last argument to `provision` reuses already verified local files.
+To inventory historical official URLs against a later frozen backup, run `node migration/src/legacy-artifacts.mjs capture <private-inventory.json> <private-cache-directory>`. Only validated first-party Pixi distribution URLs can be requested. Inspect new pins and unavailable artifacts. Record new mapping decisions in a candidate before scheduling cutover. Never substitute another release or add a fallback host.
 
 ## Production freeze and rollback
 

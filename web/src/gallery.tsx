@@ -9,6 +9,7 @@ function Art({p}:{p:Summary}){
 }
 export function Gallery({creator,privateList}:{creator?:string;privateList:boolean}){
   const initial=new URLSearchParams(location.search);
+  initial.delete('tag');
   const [query,setQuery]=useState(initial.get('q')??''),[sort,setSort]=useState(false);
   const [params,setParams]=useState(initial.toString()),[data,setData]=useState<List|null>(null);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[missing,setMissing]=useState(false);
@@ -26,8 +27,8 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
       if(!result.published||!result.feedPublished)setNotice('Name saved. Some bylines could not be refreshed. Save your display name again to retry.');
     }catch(err){setNotice(String(err));}finally{setBusy(false);}
   }
-  function filter(q:string,tag:string){
-    const p=new URLSearchParams();if(q.trim())p.set('q',q.trim());if(tag)p.set('tag',tag);
+  function filter(q:string){
+    const p=new URLSearchParams();if(q.trim())p.set('q',q.trim());
     history.pushState(null,'',location.pathname+(p.size?'?'+p:''));setParams(p.toString());setQuery(q);
   }
   async function load(append=false){
@@ -69,7 +70,7 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
     }catch(err){setNotice(String(err));}finally{setBusy(false);}
   }
   if(missing)return <Missing detail="This creator is unavailable."/>;
-  const list=data as Library|null,p=new URLSearchParams(params);
+  const list=data as Library|null;
   let items=data?.items??[];
   if(privateList)items=items.filter(x=>title(x).toLocaleLowerCase().includes(query.toLocaleLowerCase())).sort((a,b)=>(sort?title(a).localeCompare(title(b)):b.updatedAt.localeCompare(a.updatedAt))||a.id.localeCompare(b.id));
   return <><Header/><main class="page">{privateList?<header class="library-heading"><h1>My playgrounds</h1>
@@ -83,16 +84,16 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
         <button aria-label="Edit display name" onClick={()=>setEditing(list.account.displayName)}><span>{list.account.displayName}</span><Pencil size={14}/></button>}
     </div>}
     {privateList&&list&&<Meters used={list.usage.dbBytes+list.usage.uploadBytes} count={list.usage.projects} maxBytes={list.limits.bytes} maxProjects={list.limits.projects}/>}
-    {!creator&&<form class="filters" onSubmit={e=>{e.preventDefault();if(!privateList)filter(query,p.get('tag')??'');}}>
+    {!creator&&<form class="filters" onSubmit={e=>{e.preventDefault();if(!privateList)filter(query);}}>
       <label class="search"><Search size={17}/><input type="search" aria-label="Search playgrounds" placeholder={privateList?'Filter by title':'Search playgrounds'} value={query} onInput={e=>setQuery(e.currentTarget.value)}/></label>
       {privateList?<select aria-label="Sort playgrounds" value={sort?'title':'recent'} onChange={e=>setSort(e.currentTarget.value==='title')}><option value="recent">Last saved</option><option value="title">Title A–Z</option></select>:<><button>Search</button>
-      {[...new Set([p.get('tag'),...(data?.items??[]).flatMap(row=>row.tags??[])].filter(Boolean))].slice(0,6).map(tag=><button type="button" class="chip" aria-pressed={p.get('tag')===tag} onClick={()=>filter(p.get('q')??'',p.get('tag')===tag?'':tag!)}>{tag}</button>)}</>}
+      </>}
     </form>}
     {error&&<p role="alert">{error} <button onClick={()=>load()}>Retry</button></p>}
     {!action&&notice&&<p role="alert">{notice}</p>}
     {privateList&&!data&&!busy&&!action&&<button onClick={()=>setAction({kind:'login'})}>Sign in to My playgrounds</button>}
     {!data&&busy&&<p role="status">Loading playgrounds…</p>}
-    {data&&!items.length&&<p>{creator?'No public playgrounds yet':privateList?'No matching playgrounds':'No playgrounds found'} {params&&<button onClick={()=>filter('','')}>Clear filters</button>}</p>}
+    {data&&!items.length&&<p>{creator?'No public playgrounds yet':privateList?'No matching playgrounds':'No playgrounds found'} {params&&<button onClick={()=>filter('')}>Clear filters</button>}</p>}
     <section class={privateList?'library':'gallery'}>{items.map(item=><article key={item.id} class={privateList?'library-row':'card'}>
       <a class="project-link" href={'/p/'+encodeURIComponent(item.slug)+(privateList?'?owner=1':'')}><Art p={item}/><h2>{title(item)}</h2></a>
       {privateList?<><span class="chip">{item.visibility}</span><time>{new Date(item.updatedAt).toLocaleDateString()}</time><Menu label={'Actions for '+title(item)} items={[
