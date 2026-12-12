@@ -44,12 +44,14 @@ async function deployFull() {
     for (const key of ['MIGRATION_DATABASE_URL','RUNTIME_DATABASE_URL']) {
         const runtime=key==='RUNTIME_DATABASE_URL';
         env[key] ||= execFileSync(process.execPath,[neonEntry,'connection-string',config.branch,'--project-id',config.project,
-            '--database-name','neondb','--ssl','verify-full','--role-name',(runtime?'pixi_app_':'pixi_migrate_')+target,...(runtime?['--pooled']:[])],{encoding:'utf8'}).trim();
+            '--database-name','neondb','--ssl','verify-full','--role-name',runtime?'pixi_app':'pixi_migrate',...(runtime?['--pooled']:[])],{encoding:'utf8'}).trim();
         const url=new URL(required(key));
         assert.ok(hosts.includes(url.hostname.replace('-pooler.','.')),'DB endpoint must belong to '+target);
-        assert.equal(url.searchParams.get('sslmode'),'verify-full');
-        if(key==='RUNTIME_DATABASE_URL')assert.equal(url.username,'pixi_app_'+target);
-        else assert.ok(!url.hostname.includes('-pooler.') && url.username!=='pixi_app_'+target);
+        assert.equal(url.pathname,'/neondb');
+        assert.equal(url.searchParams.getAll('sslmode').join(),'verify-full');
+        assert.ok([...url.searchParams.keys()].every(k=>['sslmode','channel_binding'].includes(k)));
+        assert.equal(url.username,runtime?'pixi_app':'pixi_migrate');
+        assert.equal(url.hostname.includes('-pooler.'),runtime);
     }
     const state=neon(['api','/projects/'+config.project+'/branches/'+config.branch+'/storage'],true);
     assert.equal(state.s3_endpoint,env.AWS_ENDPOINT_URL_S3);

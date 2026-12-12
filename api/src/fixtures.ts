@@ -13,7 +13,9 @@ const fixtures=[
 ];
 export function assertStagingDatabase(connectionString:string,branch:string) {
   const url=new URL(connectionString);
-  if (branch!=='br-silent-shadow-bdllvhiu' || url.username!=='pixi_app_staging' ||
+  if (branch!=='br-silent-shadow-bdllvhiu' || url.username!=='pixi_app' ||
+    url.pathname!=='/neondb' || url.searchParams.getAll('sslmode').join()!=='verify-full' ||
+    [...url.searchParams.keys()].some(k=>!['sslmode','channel_binding'].includes(k)) ||
     !/^ep-broad-wildflower-bderrqs9(?:-pooler)?\.c-8\.us-east-2\.aws\.neon\.tech$/.test(url.hostname))
     throw Error('Expected the verified staging compute and staging runtime role');
 }
@@ -65,7 +67,7 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const pool=new pg.Pool({connectionString:url});
   try {
     const {rows:[role]}=await pool.query('SELECT current_user AS name');
-    if (role.name!=='pixi_app_staging') throw Error('Expected staging runtime role');
+    if (role.name!=='pixi_app') throw Error('Expected staging runtime role');
     await seedFixtures(pool,deployedStore(),origin);
     console.log('Published synthetic fixtures: '+fixtures.map(f=>f.slug).join(', '));
   } finally {await pool.end();}

@@ -12,7 +12,7 @@ export async function verifyHostedTarget(mode, env, request = fetch) {
     const url = new URL(env.MIGRATION_DATABASE_URL);
     if (!['postgres:', 'postgresql:'].includes(url.protocol) || url.pathname !== '/neondb' ||
         url.searchParams.getAll('sslmode').join() !== 'verify-full' || url.hostname.includes('-pooler.') ||
-        url.username !== 'pixi_migrate_' + name || ['host','hostaddr','user','database','ssl'].some(k => url.searchParams.has(k))) {
+        url.username !== 'pixi_migrate' || [...url.searchParams.keys()].some(k => !['sslmode','channel_binding'].includes(k))) {
         throw new Error('Expected direct TLS-verified ' + name + ' migration login');
     }
     async function inspect(path) {

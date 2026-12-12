@@ -9,7 +9,7 @@ function bindings(name) {
         APP_ORIGIN:app, NEON_PROJECT_ID:project, NEON_BRANCH_ID:branch, NEON_API_KEY:'fixture',
         SNAPSHOT_BUCKET:'pixi-snapshots', AWS_REGION:'us-east-2', AWS_ACCESS_KEY_ID:'test', AWS_SECRET_ACCESS_KEY:'test',
         AWS_ENDPOINT_URL_S3:'https://' + name + '.storage.test',
-        MIGRATION_DATABASE_URL:'postgresql://pixi_migrate_' + name + '@' + name + '.db.test/neondb?sslmode=verify-full'
+        MIGRATION_DATABASE_URL:'postgresql://pixi_migrate@' + name + '.db.test/neondb?sslmode=verify-full'
     };
 }
 async function provider(url) {
@@ -27,7 +27,8 @@ for (const [mode,name,other] of [['staging','staging','production'],['cutover','
         for (const key of ['AWS_ENDPOINT_URL_S3','NEON_BRANCH_ID','APP_ORIGIN','MIGRATION_DATABASE_URL']) {
             await assert.rejects(verifyHostedTarget(mode,{...env,[key]:bindings(other)[key]},provider));
         }
-        for (const url of [env.MIGRATION_DATABASE_URL.replace('migrate','app'),env.MIGRATION_DATABASE_URL.replace('verify-full','require'),
+        for (const url of [env.MIGRATION_DATABASE_URL.replace('migrate','app'),env.MIGRATION_DATABASE_URL+'&user=neondb_owner',
+            env.MIGRATION_DATABASE_URL.replace('migrate','migrate_'+name),env.MIGRATION_DATABASE_URL.replace('verify-full','require'),
             env.MIGRATION_DATABASE_URL.replace(name+'.db.test',other+'.db.test'),env.MIGRATION_DATABASE_URL+'&host=other.db.test']) {
             await assert.rejects(verifyHostedTarget(mode,{...env,MIGRATION_DATABASE_URL:url},provider));
         }

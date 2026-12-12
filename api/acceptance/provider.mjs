@@ -11,7 +11,7 @@ export async function sqlCounter(pool) {
   const {rows:[row]}=await pool.query(`SELECT COALESCE(sum(calls),0)::text AS total,
     COALESCE(sum(calls) FILTER (WHERE query ~* $2),0)::text AS project FROM pg_stat_statements
     WHERE dbid=(SELECT oid FROM pg_database WHERE datname=current_database()) AND userid=(SELECT oid FROM pg_roles WHERE rolname=$1)
-    AND query !~* $3`,['pixi_app_staging','\\m(playground|playground_asset|playground_tag)\\M','pg_stat_statements']);
+    AND query !~* $3`,['pixi_app','\\m(playground|playground_asset|playground_tag)\\M','pg_stat_statements']);
   return {total:BigInt(row.total),project:BigInt(row.project)};
 }
 export function observerPool() {

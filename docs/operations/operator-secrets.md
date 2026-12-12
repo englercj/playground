@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | Neon Project Deployment | `neon-project` | Project-wide Neon API key in the concealed `api_key` field. Supplies `NEON_API_KEY` for authorized deployment and telemetry access. |
 | Neon Staging | `neon-staging`, `endpoints-staging`, `storage-staging` | Staging project and branch IDs, Auth and Function endpoints, and staging bucket bindings. |
-| Neon Staging | `database-staging` | Pooled runtime login `pixi_app_staging` on staging. |
-| Neon Production | `database-production` | Pooled runtime login `pixi_app_production` on production. |
+| Neon Staging | `database-staging` | Pooled runtime login `pixi_app` on staging. |
+| Neon Production | `database-production` | Pooled runtime login `pixi_app` on production. |
 | Neon Staging | `migration-staging` | Separate direct schema-owner connection for the migration CLI, which reads `MIGRATION_DATABASE_URL`. |
 
 ## Set up and run
