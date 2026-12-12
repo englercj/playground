@@ -58,6 +58,13 @@ test('release, custom URLs, empty text and blank selectors survive import',() =>
   assert.throws(()=>classicDocument({...base,utf8Digest:digest('else')},[]),/digest mismatch/);
   assert.throws(()=>classicDocument({...base,source:null},[]),/digest mismatch/);
 });
+test('explicit development URLs stay external even on official Pixi hosts',()=>{
+  for(const url of ['https://pixijs.download/dev/pixi.js','https://d157l7jdn8e5sf.cloudfront.net/next/pixi.min.js']){
+    assert.equal(runtimeAudit(url).playback,'externalHttps');
+    assert.equal(classicDocument({...base,pixiVersion:url},[]).runtime.url,url);
+  }
+});
+
 test('timestamps use UTC, and local rehearsals only use loopback',() => {
   assert.equal(isoUtc('2020-03-08 02:09:00.001'),'2020-03-08T02:09:00.001Z');
   assert.equal(isoUtc(null),null);

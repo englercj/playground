@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import mysql from 'mysql2/promise';
+import {officialUrl} from './official-url.mjs';
 import pins from '../legacy-pins.json' with { type: 'json' };
 import cdn from '../legacy-cdn.json' with {type:'json'};
 import changes from '../legacy-changes.json' with {type:'json'};
@@ -129,8 +130,7 @@ export function runtimeAudit(selector) {
   const original=runtimeUrl(selector);
   const pin=artifacts.get(original);
   if(!pin){
-    const official=semver.test(selector)||selector==='release'||/^https:\/\/(?:pixijs\.download|d157l7jdn8e5sf\.cloudfront\.net)\/v?[\w.-]+\/pixi(?:\.min)?\.js$/.test(original);
-    if(official)return {playback:'cdnUnavailable',selector,original,difference:'noVerifiedBuild'};
+    if(original&&officialUrl(original))return {playback:'cdnUnavailable',selector,original,difference:'noVerifiedBuild'};
     return {playback:!original?'unresolvedRelative':original.startsWith('https:')?'externalHttps':'mixedContent'};
   }
   const path=cdn[pin.sha256],change=changes[pin.sha256];

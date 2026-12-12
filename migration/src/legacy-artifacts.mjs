@@ -3,16 +3,10 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const version = /^v?\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/;
-const origin='https://d157l7jdn8e5sf.cloudfront.net';
+import {officialUrl} from './official-url.mjs';
 const limit=25*1024*1024;
 const hash = value => createHash('sha256').update(value).digest('hex');
 
-export function officialUrl(selector) {
-  if (selector==='release' || version.test(selector)) return origin+'/'+selector+'/pixi.js';
-  if (typeof selector !== 'string' || !/^https:\/\/(?:pixijs\.download|d157l7jdn8e5sf\.cloudfront\.net)\/(?:release|v?\d+\.\d+\.\d+(?:[-+][\w.+-]+)?)\/pixi(?:\.min)?\.js$/.test(selector)) return null;
-  return selector;
-}
 async function bytesFromOfficial(url) {
   if (officialUrl(url)!==url) throw Error('Unsupported artifact URL');
   const r=await fetch(url,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(30_000)});
