@@ -115,11 +115,11 @@ After creation, select the new folder or open the new file in Code. An empty nam
 
 ![Uploads manager listing an asset with copy and remove actions](mockups/uploads.png)
 
-Open **Files → Uploads** on desktop or phone. Guests see **Sign in to use Uploads**, with **Continue with GitHub** and **Cancel**. A signed-in user must Save a new project or Fork someone else’s project before opening the picker. Owners select **Upload** and choose one image or JSON file. Show validation errors or start transfer and display progress in the list. Each saved row offers **Copy URL** and confirmed removal. Changes in this panel affect the saved attachments immediately and preserve unsaved code edits. [Guest prompt](mockups/guest-uploads.png) · [Mobile manager](mockups/mobile-uploads.png) · [Attachment lifecycle](editor-interactions.md#uploads)
+Open **Files → Uploads** on desktop or phone. Guests see **Sign in to use Uploads**, with **Continue with GitHub** and **Cancel**. A signed-in user must Save a new project or Fork someone else’s project before opening the picker. Owners select **Upload** and choose one supported asset. Show validation errors or start transfer and display progress in the list. Each saved row offers **Copy URL** and confirmed removal. Changes in this panel affect the saved attachments immediately and preserve unsaved code edits. [Guest prompt](mockups/guest-uploads.png) · [Mobile manager](mockups/mobile-uploads.png) · [Attachment lifecycle](editor-interactions.md#uploads)
 
 ### Runtime and scripts
 
-**Files → Runtime & scripts** shows a PixiJS version picker, ordered external scripts and Network permissions. **Add external script** opens the HTTPS field directly. Use read-only URL fields and icon buttons for ordering and removal. [Runtime resolution and failures](editor-interactions.md#runtime-and-scripts)
+**Files → Runtime & scripts** shows a PixiJS version picker, ordered external scripts and inline Network permissions. **Add external script** opens the HTTPS field directly. Use read-only URL fields and icon buttons for ordering and removal. [Runtime resolution and failures](editor-interactions.md#runtime-and-scripts)
 
 ## My playgrounds
 

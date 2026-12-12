@@ -57,7 +57,11 @@ test('bounded transfer counts bytes as they arrive',async()=>{
   const body=new ReadableStream({start(c){c.enqueue(Uint8Array.of(1,2));c.enqueue(Uint8Array.of(3));c.close();}});
   await assert.rejects(readBounded(new Request('https://app.test',{method:'POST',body,duplex:'half'}),2),{status:413});
   assert.deepEqual(uploadedType('nested/a.JPG'),{extension:'.jpg',mime:'image/jpeg'});
-  assert.throws(()=>uploadedType('a.svg'),{status:422});
+  assert.deepEqual(uploadedType('assets/a.WoFF2'),{extension:'.woff2',mime:'font/woff2'});
+  assert.equal(uploadedType('assets/a.xml').mime,'text/plain');
+  for(const path of ['a.svg','a.html','a.png.js','a.constructor','.gif','a']){
+    assert.throws(()=>uploadedType(path),{status:422});
+  }
 });
 test('still is a bounded re-encoded 640 by 360 image',()=>{
   const source=new PNG({width:640,height:360}); source.data.fill(128);

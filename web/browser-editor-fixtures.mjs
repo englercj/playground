@@ -215,8 +215,10 @@ test('ordered HTTPS scripts and a relative module load only after origin approva
   await page.goto('/p/ExternalDeps');await expect(page.getByText('Preview failed',{exact:true})).toBeVisible();
   expect(requested).toEqual([]);
   await page.getByRole('button',{name:/Review external resources/}).click();
+  await expect(page.getByRole('dialog',{name:'Runtime & scripts'})).toBeVisible();
   await page.getByRole('button',{name:'Allow '+origin,exact:true}).click();
-  await page.getByRole('button',{name:'Close dialog'}).click();await page.getByRole('button',{name:/^Console/}).click();
+  expect(requested).toEqual([]);
+  await page.getByRole('button',{name:'Apply',exact:true}).click();await page.getByRole('button',{name:/^Console/}).click();
   await expect(page.locator('#logs')).toContainText('Fixture total 42');
   expect(requested.indexOf('/first.js')).toBeLessThan(requested.indexOf('/second.js'));
 });

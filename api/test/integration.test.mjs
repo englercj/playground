@@ -173,6 +173,13 @@ test('attachment limits, references, fork accounting and physical release',async
   const {slug}= (await save('Ada',{visibility:'unlisted'})).data, path='playgrounds/'+slug;
   const post=(file,bytes)=>call('POST',path+'/attachments?path='+file,'Ada',bytes);
   assert.equal((await post('bad.svg',Buffer.from('x'))).status,422);
+  assert.equal((await post('empty.mp3',Buffer.alloc(0))).status,422);
+  const font=await post('assets/Font.WOFF2',Buffer.from('font'));
+  assert.equal(font.status,200);
+  const file=font.data.snapshot.document.assets['assets/Font.WOFF2'];
+  assert.equal(file.mime,'font/woff2');
+  assert.match(file.url,/\.woff2$/);
+  assert.equal((await call('DELETE',path+'/attachments/'+file.id+'?path=assets%2FFont.WOFF2','Ada')).status,200);
   assert.equal((await post('big.png',Buffer.alloc(limits.uploadBytes+1))).status,413);
   const bytes=Buffer.alloc(limits.uploadBytes,65);
   assert.equal((await post('tex/a.PNG',bytes)).status,200);

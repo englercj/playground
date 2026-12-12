@@ -16,10 +16,13 @@ button.destructive{background:#a1233c;border-color:#a1233c;color:white}button.de
 .share-link{display:flex;align-items:flex-end;gap:8px;margin:14px 0}.share-link input{min-width:0;flex:1;font-size:13px}.share-link button{flex:none}
 .field-title{font-size:13px;font-weight:600;margin:20px 0 8px}
 .script-list,.upload-list{max-height:min(36dvh,300px);overflow-y:auto;margin-bottom:14px}
-.script-row,.upload-title,.script-tools{display:flex;align-items:center;gap:4px}
+.script-row,.upload-title{display:flex;align-items:center;gap:4px}
 .script-row+.script-row{margin-top:6px}
 .script-row input{min-width:0;flex:1}
-.script-tools{gap:8px;flex-wrap:wrap}
+.script-row small{white-space:nowrap;color:#52515c}
+.script-row button{flex:none}
+dialog details.hint summary{cursor:pointer}
+dialog details.hint p{overflow-wrap:anywhere}
 .upload-title{justify-content:space-between}
 .upload-title strong,.dialog-title h2{overflow-wrap:anywhere}
 .upload-item{border-top:1px solid #d7d4d6;padding:8px 0}
@@ -58,6 +61,15 @@ dialog.declaration-reader[open]{display:flex;flex-direction:column;width:min(94v
 .status .policy-links{margin-left:auto}
 .status .policy-links a{color:inherit}
 .type-warning{background:var(--surface);color:#ffcf96;padding:4px 12px;font-size:13px}
+select,dialog select,.work select,.console select,.filters select{
+    appearance:none;
+    padding-right:32px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23565561' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 10px center;
+}
+.work select,.console select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23dbdbe2' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E")}
+@media(forced-colors:active){select,dialog select,.work select,.console select,.filters select{appearance:auto;background-image:none}}
 dialog .hint{font-size:13px;margin-top:4px}
 .policy-page{max-width:76ch;padding:clamp(24px,5vw,64px) 20px;line-height:1.6}
 .policy-page h1{margin:0 0 .4em}

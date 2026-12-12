@@ -8,7 +8,7 @@ import {loadDraft,saveDraft,type Draft} from './drafts';
 import {contactEmail,linkedLine} from './routes';
 import {Preview,externalOrigins,type Log,type Meter} from './preview';
 import {Files} from './files';
-import {Packages} from './packages';
+import {Packages,type Grants} from './packages';
 import {Uploads} from './uploads';
 const Code=lazy(()=>import('./code'));
 function ReportPlayground({url}:{url:string}){
@@ -65,8 +65,10 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   const [titleEdit,setTitleEdit]=useState<string|null>(null),titleButton=useRef<HTMLButtonElement>(null),[titleBusy,setTitleBusy]=useState(false);
   const [reveal,setReveal]=useState({path:'',line:1,column:1,tick:0});
   const [run,setRun]=useState('Opening…'),[logs,setLogs]=useState<Log[]>([]),[meters,setMeters]=useState<Meter[]>([]),[consoleOpen,setConsoleOpen]=useState(false),[severity,setSeverity]=useState('all'),[search,setSearch]=useState('');
-  const [scriptOrigins,setScriptOrigins]=useState<string[]>([]);
-  const [knownOrigins,setKnownOrigins]=useState<string[]>([]),[media,setMedia]=useState(''),[extraOrigin,setExtraOrigin]=useState('');
+  const [grants,setGrants]=useState<Grants>(new Map()),[media,setMedia]=useState('');
+  const knownOrigins=[...grants.keys()];
+  const [removeUpload,setRemoveUpload]=useState('');
+
   const [lineage,setLineage]=useState<{parent:Summary|null;sourceUnavailable:boolean}|null>(null);
   const [stale,setStale]=useState(false),[pendingReturn,setPendingReturn]=useState<string|null>(null);
   const moved=useRef(new Map<string,string>());
@@ -83,7 +85,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   const draftRef=useRef(draft),slugRef=useRef(slug);draftRef.current=draft;slugRef.current=slug;
   const key=()=>slugRef.current?'p:'+slugRef.current:'new';
   const owner=!!lib&&saved?.owner?.id===lib.account.id;
-  const close=()=>{setPanel(p=>p==='Script permissions'?'Runtime & scripts':'');setError('');};
+  const close=()=>{setPanel('');setRemoveUpload('');setError('');};
   const fail=(err:unknown)=>setError(label(err));
   function chooseTab(t:string){setTab(t);if(t==='Code')mountCode(true);}
   function persist(d:Draft){
@@ -92,10 +94,10 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     void saveDraft(key(),stored).then(()=>{if(draftRef.current===d)setStatus(d.dirty?'Edited · On this device':slugRef.current?'Saved':'On this device');}).catch(()=>setStatus('Device storage unavailable'));
   }
   const value=(d:Draft)=>{draftRef.current=d;setDraft(d);};
-  function change(patch:Partial<Draft>,editTime=performance.now()){
+  function change(patch:Partial<Draft>,editTime=performance.now(),permissions=grants){
     const d=draftRef.current;if(!d)return;
     const next={...d,...patch,dirty:true};value(next);persist(next);
-    if(patch.document)preview.current?.update(next.document,knownOrigins,'edit',editTime);
+    if(patch.document)preview.current?.update(next.document,[...permissions.keys()],permissions===grants?'edit':'refresh',editTime);
   }
   function file(path:string,line?:number,column=1){
     const d=draftRef.current;if(!d||!Object.hasOwn(d.document.files,path))return;
@@ -281,7 +283,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     {error&&!panel&&<div class="notice" role="alert">{error}<button class="tool" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></button></div>}
     <div class="work" style={{'--split':split+'%'} as Record<string,string>}>
       <div class="left">{doc&&<aside class={'tree '+(!tree?'collapsed':'')}>
-        <Files doc={doc} active={active} open={p=>file(p)} collapse={()=>setTree(false)} panel={show} change={(document,move)=>{
+        <Files doc={doc} active={active} removeUpload={canUpload?path=>{show('Uploads');setRemoveUpload(path);}:undefined} open={p=>file(p)} collapse={()=>setTree(false)} panel={show} change={(document,move)=>{
           const current=draftRef.current!,path=move?.(current.active)??current.active;
           const selected=Object.hasOwn(document.files,path)?path:current.active?document.entry:'';
           moved.current=new Map(move?Object.keys(current.document.files).filter(p=>move(p)&&move(p)!==p).map(p=>[move(p),p]):[]);
@@ -310,7 +312,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
           <svg viewBox="0 0 80 24" aria-hidden="true"><defs><linearGradient id="fps-fill" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#80efbc" stop-opacity=".5"/><stop offset="1" stop-color="#80efbc" stop-opacity="0"/></linearGradient></defs>
             {graph&&<polygon points={graph+' 80,24 '+graph.split(',')[0]+',24'} fill="url(#fps-fill)"/>}<polyline points={graph} fill="none" stroke="#80efbc" stroke-width="1.6"/></svg></span>
         <button class="tool" aria-label="Refresh preview" title="Refresh preview" onClick={rerun}><RefreshCw size={16}/></button><button class="tool" aria-label="Fullscreen preview" onClick={()=>{void (document.fullscreenElement?document.exitFullscreen():view.current!.requestFullscreen()).catch(fail);}}><Maximize size={17}/></button></div>
-        {!!requested.length&&<button class="permission" onClick={()=>show('Network permissions')}>Review external resources ({requested.length})</button>}
+        {!!requested.length&&<button class="permission" onClick={()=>show('Runtime & scripts')}>Review external resources ({requested.length})</button>}
         <div class="stage-box" style={saved?.stillUrl?{backgroundImage:'url("'+encodeURI(saved.stillUrl)+'")'}:{}}><div class="stage" ref={stage} style={{width:doc?.settings.width||'100%',height:doc?.settings.height||'100%'}}/></div>
       </section>
     </div>
@@ -321,8 +323,13 @@ export function Editor({slug:initialSlug}:{slug?:string}){
           {l.stack?<details><summary>{l.message}{l.count?' ×'+l.count:''}</summary><pre>{l.stack}</pre></details>:<span>{l.message}{l.count?' ×'+l.count:''}</span>}{l.file&&<button onClick={()=>file(l.file!,l.line??1)}>{l.file}:{l.line}</button>}</div>)}
         {!logs.some(l=>(severity==='all'||severity===l.level)&&l.message.toLowerCase().includes(search.toLowerCase()))&&<p>{logs.length?'No matching messages':'No messages yet'}</p>}
       </div></section><footer class="status"><span role="status">{status}</span>{active&&<span>Ln {position.line}, Col {position.column}</span>}<PolicyLinks newTab/></footer>
-    {doc&&draft&&(panel==='Runtime & scripts'||panel==='Script permissions')&&<Packages doc={doc} permissions={packages=>{setScriptOrigins(externalOrigins({...doc,packages}));setPanel('Script permissions');}} close={close} apply={(packages,runtime)=>change({document:{...doc,packages,runtime}})}/>}
-    {panel==='Uploads'&&canUpload&&<Uploads snapshot={saved!} draft={doc!} library={lib!} close={close} onChange={async snapshot=>{
+    {doc&&draft&&panel==='Runtime & scripts'&&<Packages doc={doc} media={media} grants={grants} close={close} apply={(packages,runtime,permissions)=>{
+      if(knownOrigins.some(site=>!permissions.has(site)))preview.current?.stop();
+      setGrants(permissions);
+      if(packages!==doc.packages||runtime!==doc.runtime)change({document:{...doc,packages,runtime}},performance.now(),permissions);
+      else if(permissions!==grants)preview.current?.update(doc,[...permissions.keys()],'refresh');
+    }}/>}
+    {panel==='Uploads'&&canUpload&&<Uploads initialRemove={removeUpload} snapshot={saved!} draft={doc!} library={lib!} close={close} onChange={async snapshot=>{
       const prior=saved!.document.assets,updated=snapshot.document.assets,d=draftRef.current!,assets={...d.document.assets};
       for(const [path,asset] of Object.entries(prior)){
         if(updated[path])continue;
@@ -332,7 +339,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       for(const [path,asset] of Object.entries(updated))if(prior[path]?.id!==asset.id)assets[path]=asset;
       setSaved(snapshot);const next={...d,document:{...d.document,assets}};value(next);persist(next);await refreshLibrary().catch(fail);
     }}/>}
-    {!!panel&&panel!=='Runtime & scripts'&&!(panel==='Uploads'&&canUpload)&&<Modal key={panel} title={panel==='Script permissions'?'Network permissions':panel==='Fork'||panel==='Fork for uploads'?'Fork playground?':panel==='Uploads'&&!lib?'Sign in to use Uploads':panel==='Sign in'?'Sign in with GitHub':panel==='Delete'?'Delete playground?':panel==='Claim'?'Claim playground':panel} close={close}>
+    {!!panel&&panel!=='Runtime & scripts'&&!(panel==='Uploads'&&canUpload)&&<Modal key={panel} title={panel==='Fork'||panel==='Fork for uploads'?'Fork playground?':panel==='Uploads'&&!lib?'Sign in to use Uploads':panel==='Sign in'?'Sign in with GitHub':panel==='Delete'?'Delete playground?':panel==='Claim'?'Claim playground':panel} close={close}>
       {(panel==='Sign in'||panel==='Uploads'&&!lib)&&<LoginNotice/>}
       {panel==='Report playground'&&slug&&<ReportPlayground url={shareURL}/>}
       {panel==='Sign in'&&<><p>Continue with GitHub to {intent==='Fork'?'fork this playground':intent==='Claim'?'claim this playground':intent==='Save'?'save your playground':'sign in'}. Your draft stays on this device.</p><button class="primary" onClick={()=>beginLogin(intent)}>Continue with GitHub</button></>}
@@ -349,8 +356,6 @@ export function Editor({slug:initialSlug}:{slug?:string}){
         <p>Runtime • {doc.runtime.kind==='classic'?doc.runtime.selector:'PixiJS '+doc.runtime.version}</p>
         {lineage?.sourceUnavailable&&<p>Source unavailable</p>}{lineage?.parent&&<p>Forked from <a href={'/p/'+encodeURIComponent(lineage.parent.slug)}>{lineage.parent.title||'Untitled playground'}</a></p>}
         </>}
-      {(panel==='Network permissions'||panel==='Script permissions')&&doc&&<><p>If a script, image or request is blocked, allow the site it comes from. Only allow sites you trust. The preview can send data to them until you revoke access or reload this page.</p>{(panel==='Script permissions'?scriptOrigins.filter(o=>o!==media&&!knownOrigins.includes(o)):requested).map(o=><button class="choice" onClick={()=>{const next=[...knownOrigins,o];setKnownOrigins(next);preview.current?.update(doc,next,'refresh');}} >Allow {o}</button>)}
-        <form onSubmit={e=>{e.preventDefault();try{const u=new URL(extraOrigin);if(u.protocol!=='https:'||u.username||u.password)throw Error('Enter an HTTPS origin.');const next=[...new Set([...knownOrigins,u.origin])];setKnownOrigins(next);setExtraOrigin('');preview.current?.update(doc,next,'refresh');}catch(err){fail(err);}}}><label>Other website<input type="url" placeholder="https://example.com" required value={extraOrigin} onInput={e=>setExtraOrigin(e.currentTarget.value)}/></label><button>Allow website</button></form>{knownOrigins.map(o=><p>{o} <button onClick={()=>{const next=knownOrigins.filter(x=>x!==o);setKnownOrigins(next);preview.current?.update(doc,next,'refresh');}}>Revoke</button></p>)}</>}
       {panel==='Keyboard shortcuts'&&<Shortcuts touch={touch}/>}
       {error&&<p role="alert">{error}</p>}
     </Modal>}

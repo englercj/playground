@@ -1,10 +1,26 @@
-import {useEffect,useRef,useState} from 'preact/hooks';
+import {useEffect,useMemo,useRef,useState} from 'preact/hooks';
 import {httpsUrl,validateDocument,type ProjectDocument,type Dependency} from '@pixi-playground/shared';
-import {ArrowDown,ArrowUp,Plus,Trash2,Globe} from 'lucide-preact';
+import {ArrowDown,ArrowUp,Plus,Trash2} from 'lucide-preact';
 import {pixiVersions,pinPixi} from './pixi-versions';
 import {Modal} from './ui';
 
-export function Packages({doc,apply,close,permissions}:{doc:ProjectDocument;apply:(deps:Dependency[],runtime:ProjectDocument['runtime'])=>void;close:()=>void;permissions:(deps:Dependency[])=>void}){
+import {externalOrigins} from './preview';
+
+// Permissions belong to this viewer and page only. Saved documents can suggest sites, never grant them.
+export type Grants=Map<string,'script'|'manual'>;
+function scriptOrigin(dep:Dependency){
+    if(dep.kind!=='classic')return;
+    try{return new URL(dep.url.trim().replace(/^\/\//,'https://')).origin;}catch{return;}
+}
+interface Props {
+    doc:ProjectDocument;
+    grants:Grants;
+    media:string;
+    apply:(deps:Dependency[],runtime:ProjectDocument['runtime'],permissions:Grants)=>void;
+    close:()=>void;
+}
+export function Packages({doc,apply,close,grants,media}:Props){
+    const [allowed,setAllowed]=useState(grants),[website,setWebsite]=useState('');
     const [deps,setDeps]=useState(doc.packages),[adding,setAdding]=useState(false),[url,setUrl]=useState('');
     const [error,setError]=useState(''),[busy,setBusy]=useState(false);
     const lifetime=useRef(new AbortController());
@@ -17,27 +33,53 @@ export function Packages({doc,apply,close,permissions}:{doc:ProjectDocument;appl
         return()=>controller.abort();
     },[retry]);
     const currentLabel=doc.runtime.kind==='classic'?doc.runtime.selector:doc.runtime.version;
+    const sites=useMemo(()=>externalOrigins({...doc,packages:deps}).filter(site=>site!==media),[doc,deps,media]);
+    const rows=[...new Set([...sites,...allowed.keys()])];
+    function toggle(site:string) {
+        const next=new Map(allowed);
+        if(!next.delete(site))next.set(site,deps.some(dep=>scriptOrigin(dep)===site)?'script':'manual');
+        setAllowed(next);setError('');
+    }
+    function addWebsite() {
+        try {
+            const site=new URL(httpsUrl(website.trim())).origin;
+            if(site===media||allowed.has(site))throw Error('This website is already allowed.');
+            setAllowed(new Map(allowed).set(site,'manual'));setError('');setWebsite('');
+        }catch(e){setError((e as Error).message);}
+    }
+    function remove(index:number){
+        const next=deps.filter((_,n)=>n!==index);
+        const site=scriptOrigin(deps[index]);
+        if(site&&allowed.get(site)==='script'&&!next.some(dep=>scriptOrigin(dep)===site)){
+            const filtered=new Map(allowed);filtered.delete(site);setAllowed(filtered);
+        }
+        setDeps(next);
+    }
     function back(){setAdding(false);setError('');setUrl('');}
     function add(){
         try{
             const next:Dependency[]=[...deps,{kind:'classic',url:httpsUrl(url)}];
             validateDocument({...doc,packages:next},{allowOversized:true});
+            const site=new URL(url).origin;
+            if(site!==media&&!allowed.has(site))setAllowed(new Map(allowed).set(site,'script'));
             setDeps(next);back();
         }catch(e){setError((e as Error).message);}
     }
     async function finish(){
         setBusy(true);
         try{
+            if(website.trim())throw Error('Add the website or clear the field before applying.');
+            if(allowed.size>99)throw Error('Allow up to 99 websites.');
             const runtime=selected==='current'?doc.runtime:await pinPixi(selected,doc.mode,lifetime.current.signal);
             validateDocument({...doc,runtime,packages:deps},{allowOversized:true});
-            if(!lifetime.current.signal.aborted){apply(deps,runtime);close();}
+            if(!lifetime.current.signal.aborted){apply(deps,runtime,allowed);close();}
         }catch(e){setError(String(e));}finally{setBusy(false);}
     }
     function move(i:number,j:number){const next=[...deps];[next[i],next[j]]=[next[j],next[i]];setDeps(next);}
     if(adding)return <Modal key="add" title="Add external script" close={back}>
         <form onSubmit={e=>{e.preventDefault();add();}}>
             <label>HTTPS URL<input type="url" required autoFocus placeholder="https://example.com/script.js" value={url} onInput={e=>setUrl(e.currentTarget.value.trim())}/></label>
-            <p class="hint">Editor types unavailable.</p>
+            <p class="hint">Applying this script allows the preview to contact its site until you reload. Editor types unavailable.</p>
             {error&&<p role="alert">{error}</p>}
             <div class="actions"><button type="button" onClick={back}>Back</button><button class="primary">Add</button></div>
         </form>
@@ -54,12 +96,22 @@ export function Packages({doc,apply,close,permissions}:{doc:ProjectDocument;appl
             <input readOnly aria-label={'Script '+(i+1)+' URL'} title={dep.url} value={dep.url} onFocus={e=>e.currentTarget.select()}/>
             <button class="tool" title="Move up" aria-label={'Move script '+(i+1)+' up'} disabled={busy||!i} onClick={()=>move(i,i-1)}><ArrowUp size={16}/></button>
             <button class="tool" title="Move down" aria-label={'Move script '+(i+1)+' down'} disabled={busy||i===deps.length-1} onClick={()=>move(i,i+1)}><ArrowDown size={16}/></button>
-            <button class="tool" title="Remove" aria-label={'Remove script '+(i+1)} disabled={busy} onClick={()=>setDeps(deps.filter((_,n)=>n!==i))}><Trash2 size={16}/></button>
+            <button class="tool" title="Remove" aria-label={'Remove script '+(i+1)} disabled={busy} onClick={()=>remove(i)}><Trash2 size={16}/></button>
         </div>)}</div>}
-        <div class="script-tools">
-            <button disabled={busy} onClick={()=>{setError('');setAdding(true);}}><Plus size={16}/>Add external script</button>
-            <button disabled={busy} onClick={()=>permissions(deps)}><Globe size={16}/>Network permissions</button>
-        </div>
+        <button disabled={busy} onClick={()=>{setError('');setAdding(true);}}><Plus size={16}/>Add external script</button>
+        <h3 class="field-title">Network permissions</h3>
+        <p class="hint">The preview can send data to allowed sites until you reload. Only allow sites you trust.</p>
+        {!!rows.length&&<div class="script-list">{rows.map(site=><div class="script-row" key={site}>
+            <input readOnly aria-label="Website" title={site} value={site} onFocus={e=>e.currentTarget.select()}/>
+            {allowed.has(site)?<>
+                <small>{allowed.get(site)==='script'?'Via script':'Allowed'}</small>
+                <button class="tool" title="Revoke" aria-label={'Revoke '+site} disabled={busy} onClick={()=>toggle(site)}><Trash2 size={16}/></button>
+            </>:<button aria-label={'Allow '+site} disabled={busy} onClick={()=>toggle(site)}>Allow</button>}
+        </div>)}</div>}
+        <form class="script-row" onSubmit={e=>{e.preventDefault();addWebsite();}}>
+            <input type="url" aria-label="Other website" placeholder="https://example.com" required value={website} disabled={busy} onInput={e=>setWebsite(e.currentTarget.value)}/>
+            <button disabled={busy}><Plus size={16}/>Add website</button>
+        </form>
         {error&&<p role="alert">{error}</p>}
         <div class="actions"><button onClick={close}>Cancel</button><button class="primary" disabled={busy} onClick={finish}>{busy?'Checking runtime…':'Apply'}</button></div>
     </Modal>;

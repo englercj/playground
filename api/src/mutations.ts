@@ -140,6 +140,7 @@ export async function mutate(ctx:Context,identity:Identity,req:Request,action:Ac
         if (Object.hasOwn(document.assets,path) || Object.hasOwn(document.files,path)) throw new HttpError(409,'path','Path already exists');
         const {extension,mime}=uploadedType(path);
         const bytes=await readBounded(req,ctx.limits.uploadBytes);
+        if(!bytes.length)invalid('Choose a nonempty file');
         const media=makeMedia(bytes,extension,mime,ctx.mediaOrigin);
         allowed.set(media.id,media);
         pending.set(media,bytes);

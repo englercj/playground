@@ -166,6 +166,9 @@ test('one-step uploads check limits, show progress, copy the URL and confirm rem
         const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'Upload',exact:true}).click()]);
         await chooser.setFiles({name:'data.json',mimeType:'application/json',buffer});
     }
+    await expect(page.locator('input[type=file]')).toHaveAttribute('accept',/\.ktx2/);
+    await page.getByText('Supported formats',{exact:false}).click();
+    await expect(page.locator('dialog details')).toContainText('.woff2');
     await select(Buffer.alloc(5242881));
     await expect(page.getByRole('dialog').getByRole('alert')).toContainText('5 MiB');
     await select(Buffer.alloc(101));
@@ -196,6 +199,19 @@ test('one-step uploads check limits, show progress, copy the URL and confirm rem
     await expect(page.getByRole('dialog',{name:'Uploads'})).toBeVisible();
     await expect(remove).toHaveCount(0);
     expect([posts,deletes]).toEqual([1,1]);
+    await select(Buffer.from('{}'));await expect(remove).toBeVisible();
+    await page.getByRole('button',{name:'Close dialog'}).click();
+    const actions=page.getByRole('button',{name:'Actions for '+path});
+    await actions.click();await page.getByRole('menuitem',{name:'Delete'}).click();
+    await expect(page.getByRole('dialog',{name:/Remove .*data.json/})).toContainText('cannot be undone');
+    await page.getByRole('button',{name:'Cancel'}).click();
+    expect(deletes).toBe(1);
+    await actions.click();await page.getByRole('menuitem',{name:'Delete'}).click();
+    await page.getByRole('button',{name:'Remove',exact:true}).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(actions).toHaveCount(0);
+    await uploads.click();await expect(remove).toHaveCount(0);
+    expect([posts,deletes]).toEqual([2,2]);
 });
 
 test('the signed-in library header leaves space for Sign out',async({page})=>{

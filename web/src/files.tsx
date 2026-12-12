@@ -5,7 +5,7 @@ import {Menu,Modal,NameEdit,CopyLink,type MenuItem} from './ui';
 const parent=(path:string)=>path.split('/').slice(0,-1).join('/');
 const below=(path:string,root:string)=>path===root||path.startsWith(root+'/');
 type Operation='file'|'folder'|'rename'|'delete';
-export function Files({doc,active,open,change,panel,collapse}:{doc:ProjectDocument;active:string;open:(p:string)=>void;change:(d:ProjectDocument,moved?:(p:string)=>string)=>void;panel:(p:string)=>void;collapse:()=>void}){
+export function Files({doc,active,open,change,panel,collapse,removeUpload}:{doc:ProjectDocument;active:string;open:(p:string)=>void;change:(d:ProjectDocument,moved?:(p:string)=>string)=>void;panel:(p:string)=>void;collapse:()=>void;removeUpload?:(path:string)=>void}){
     const [selection,setSelection]=useState(active),[hidden,setHidden]=useState<string[]>([]);
     const [form,setForm]=useState<{op:Operation;path:string}|null>(null),[name,setName]=useState(''),[error,setError]=useState('');
     const [copy,setCopy]=useState(''),[notice,setNotice]=useState('');
@@ -79,6 +79,7 @@ export function Files({doc,active,open,change,panel,collapse}:{doc:ProjectDocume
         <div class="tree-scroll">{form?.path===''&&creation}{rows.filter(path=>!hidden.some(p=>path!==p&&below(path,p))).map(path=>{
             const folder=folders.has(path),asset=Object.hasOwn(doc.assets,path);
             const actions:MenuItem[]=asset?[['Copy URL',()=>copyUrl(doc.assets[path].url),Copy]]:[];
+            if(asset&&doc.assets[path].id&&removeUpload)actions.push(['Delete',()=>removeUpload(path),Trash2,'danger']);
             if(!locked(path))actions.push(['Rename',()=>start('rename',path),Pencil],['Delete',()=>start('delete',path),Trash2,'danger']);
             return <div key={path}>{rename&&form.path===path?field:<div class={'tree-row '+(active===path?'active':'')} style={{paddingLeft:8+(path.split('/').length-1)*14}}>
                 <button id={'tree-'+path} class="file" aria-label={'Open '+path} onClick={()=>{setSelection(path);if(folder)setHidden(hidden.includes(path)?hidden.filter(p=>p!==path):[...hidden,path]);else if(asset)panel('Uploads');else open(path);}}>

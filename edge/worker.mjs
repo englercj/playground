@@ -1,7 +1,7 @@
 import { AwsClient } from 'aws4fetch';
+import mediaTypes from '../shared/src/media.json' with {type:'json'};
 
 const collection = '/api/v2/playgrounds';
-const mediaTypes = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', json:'application/json' };
 const previewPolicy = [
     "default-src 'none'", "script-src 'self' https: blob: 'unsafe-inline' 'unsafe-eval'",
     "style-src 'unsafe-inline'", "img-src blob: data: https:", "connect-src blob: https:",
@@ -102,8 +102,8 @@ export async function routeRequest(request, env, cache, upstream) {
     }
     if (url.origin === env.MEDIA_ORIGIN) {
         if (!read) return error(405);
-        const match = /^\/v1\/[A-Za-z0-9_-]{1,160}\.(png|jpe?g|webp|json)$/.exec(url.pathname);
-        if (!match || url.search) return error(404);
+        const match = /^\/v1\/[A-Za-z0-9_-]{1,160}\.([a-z0-9]+)$/.exec(url.pathname);
+        if (!match || !Object.hasOwn(mediaTypes,match[1]) || url.search) return error(404);
         return readObject(request,env,{key:url.pathname.slice(1),bucket:env.MEDIA_BUCKET,type:mediaTypes[match[1]],private:false},cache,upstream);
     }
     if (url.origin !== env.APP_ORIGIN) return error(404);

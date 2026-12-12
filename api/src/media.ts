@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {extname} from 'node:path';
+import {uploadType} from '@pixi-playground/shared';
 import {PNG} from 'pngjs';
 import {digest,HttpError,invalid} from './accounting.js';
 import type {Db} from './queries.js';
@@ -23,11 +23,8 @@ export async function readBounded(req:Request,max:number) {
   }
   return Buffer.concat(parts,total);
 }
-const mimeTypes:Record<string,string>={'.json':'application/json','.png':'image/png','.webp':'image/webp','.jpeg':'image/jpeg','.jpg':'image/jpeg'};
 export function uploadedType(path:string) {
-  const extension=extname(path).toLowerCase(), mime=mimeTypes[extension];
-  if (!mime) invalid('Choose a PNG, JPEG, WebP or JSON file');
-  return {extension,mime};
+  return uploadType(path) ?? invalid('Unsupported asset extension');
 }
 export interface StoredMedia {id:string,url:string,mime:string,digest:string,size:number,key:string}
 export function makeMedia(bytes:Uint8Array,extension:string,mime:string,origin:string):StoredMedia {

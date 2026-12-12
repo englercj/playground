@@ -49,6 +49,17 @@ test('media GET and HEAD share a credentialless cached representation',async()=>
     assert.equal((await send(url+'?key=1')).status,404);
     assert.equal((await send(media+'/')).status,404);
 });
+test('media routes assign fixed types and never serve executable extensions',async()=>{
+    const {send,requests}=setup(()=>new Response('fixture',{headers:{'content-type':'text/html'}}));
+    for(const [ext,type] of Object.entries({gif:'image/gif',ktx2:'image/ktx2',mp3:'audio/mpeg',webm:'video/webm',woff2:'font/woff2',atlas:'text/plain',skel:'application/octet-stream'})){
+        const res=await send(media+'/v1/test.'+ext);
+        assert.equal(res.status,200);
+        assert.equal(res.headers.get('content-type'),type);
+        assert.equal(res.headers.get('x-content-type-options'),'nosniff');
+    }
+    for(const ext of ['html','js','svg','constructor','png.js'])assert.equal((await send(media+'/v1/test.'+ext)).status,404);
+    assert.equal(requests.length,7);
+});
 test('missing objects never populate a positive cache entry',async()=>{
     const {send,store}=setup(()=>new Response(null,{status:404}));
     assert.equal((await send(app+'/api/v2/playgrounds/Gone')).status,404);assert.equal(store.size,0);

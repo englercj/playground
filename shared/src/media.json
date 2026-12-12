@@ -1,0 +1,15 @@
+{
+  "png": "image/png", "apng": "image/apng", "jpg": "image/jpeg", "jpeg": "image/jpeg",
+  "webp": "image/webp", "gif": "image/gif", "avif": "image/avif", "bmp": "image/bmp",
+  "mp3": "audio/mpeg", "ogg": "audio/ogg", "oga": "audio/ogg", "opus": "audio/ogg",
+  "wav": "audio/wav", "aac": "audio/aac", "m4a": "audio/mp4", "flac": "audio/flac",
+  "mp4": "video/mp4", "webm": "video/webm", "ogv": "video/ogg", "mov": "video/quicktime",
+  "woff": "font/woff", "woff2": "font/woff2", "ttf": "font/ttf", "otf": "font/otf",
+  "ktx": "image/ktx", "ktx2": "image/ktx2", "dds": "application/octet-stream",
+  "basis": "application/octet-stream", "pvr": "application/octet-stream",
+  "json": "application/json", "gltf": "model/gltf+json", "glb": "model/gltf-binary",
+  "txt": "text/plain", "csv": "text/plain", "atlas": "text/plain", "fnt": "text/plain",
+  "xml": "text/plain", "tmx": "text/plain", "tsx": "text/plain", "tmj": "application/json",
+  "tsj": "application/json", "vert": "text/plain", "frag": "text/plain", "glsl": "text/plain",
+  "wgsl": "text/plain", "skel": "application/octet-stream", "bin": "application/octet-stream"
+}

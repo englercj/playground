@@ -2,7 +2,7 @@
 
 **Files → Runtime & scripts** selects a PixiJS release. The starter pins 8.23.0. New releases appear through jsDelivr metadata without an application release. The picker starts at 4.0.3. Module projects prefer an ES module and can use a global browser build. Classic projects require a global build. Apply verifies the file against the release SHA-256 and saves the exact version, path and digest in the draft. A failed selection preserves the previous runtime. Switching major versions can require source changes.
 
-**Add external script** opens one HTTPS URL field. Preview runs these classic scripts in list order after Pixi. Existing saved package locks remain readable. Review third-party origins under **Network permissions**. See [Runtime and scripts](editor-interactions.md#runtime-and-scripts).
+**Add external script** opens one HTTPS URL field. Preview runs these classic scripts in list order after Pixi. Existing saved package locks remain readable. Adding a script grants its site access when you apply the change. Existing scripts on a newly opened page require approval in the inline **Network permissions** list. Adding a site manually also allows requests to that HTTPS origin. Neither grant persists across reloads. See [Runtime and scripts](editor-interactions.md#runtime-and-scripts).
 
 ## Editor declarations
 

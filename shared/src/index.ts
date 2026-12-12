@@ -1,3 +1,12 @@
+import mediaTypes from './media.json' with {type:'json'};
+export const uploadExtensions=Object.keys(mediaTypes).map(ext=>'.'+ext);
+export function uploadType(path:string) {
+  const name=path.split('/').at(-1)!;
+  const dot=name.lastIndexOf('.');
+  const key=name.slice(dot+1).toLowerCase();
+  if(dot<=0||!Object.hasOwn(mediaTypes,key))return null;
+  return {extension:'.'+key,mime:mediaTypes[key as keyof typeof mediaTypes]};
+}
 import {entrySource,orbitSource} from './starter.js';
 export type ClassicRuntime = {kind: 'classic'; selector: string; url: string | null; resolvedFrom?:string; artifact?:{url:string;sha256:string}; declarations?:{url:string;sha256:string}};
 export type CdnRuntime = {kind:'cdn'; version:string; file:string; digest:string};
