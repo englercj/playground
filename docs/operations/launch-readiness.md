@@ -8,7 +8,7 @@ On December 12 the owner approved serving the real v1 snapshot on [staging](http
 
 | Check | Observed result |
 | --- | --- |
-| Deployed build | [`a248e94c597a4d8a9725213bd95a16603d9a8e29`](https://github.com/englercj/playground/commit/a248e94c597a4d8a9725213bd95a16603d9a8e29), [CI 49011128814](https://github.com/englercj/playground/actions/runs/49011128814), [full staging 49012944007](https://github.com/englercj/playground/actions/runs/49012944007) |
+| First hosted rehearsal | [`a248e94c597a4d8a9725213bd95a16603d9a8e29`](https://github.com/englercj/playground/commit/a248e94c597a4d8a9725213bd95a16603d9a8e29), [CI 49011128814](https://github.com/englercj/playground/actions/runs/49011128814), [full staging 49012944007](https://github.com/englercj/playground/actions/runs/49012944007) |
 | Package | All 56 files matched the clean local build and both hosted releases. Manifest SHA-256 `819e4ea63cd39b99a42fd0279d37a6f7d21c8c657bb488348b247b4480212d0b`. Only the edge Worker and importer changed from the acceptance baseline. |
 | Source | December 12 at 18:40 UTC, consistent binary MySQL export while v1 writes stayed open. Two records added since the previous rehearsal. |
 | Local and hosted verification | 17,678 playgrounds, 17,354 public, 324 unlisted, 1,983 external scripts, 724 pages, zero unmatched IDs and zero owners at import. Compared raw hashes, converted text, metadata and playback classifications for every row. |
@@ -18,7 +18,25 @@ On December 12 the owner approved serving the real v1 snapshot on [staging](http
 
 The child reset copied parent roles, credentials and the Auth signing key. Staging now uses dedicated database and storage bindings and a separate signing key. The production database still had zero public tables and zero Auth users after rehearsal. The new staging release was deployed **after** reconciliation to keep application traffic away during import. Production promotion instead deploys the candidate with writes gated before the final import.
 
-- [ ] Reconnect the staging GitHub app and check sign-in and a disposable save after the reset.
+### Reset automation and thumbnail trial
+
+The second rehearsal used [`6f4195a`](https://github.com/englercj/playground/commit/6f4195ad8a0ffe08930c44ac7f067c9fe987132b), [checks 49035847201](https://github.com/englercj/playground/actions/runs/49035847201) and [full staging 49037363974](https://github.com/englercj/playground/actions/runs/49037363974). All 56 files matched on Windows, GitHub CI and staging. Manifest SHA-256 `286d89af860dee83ea1d8c78d76de4e1827b38dbcb4f165338a16a25b1099993`. The same export reconciled against both earlier ledgers with 17,678 matches and zero differences in 644.311 seconds. The final parent metadata check failed after reconciliation. It passed in a fresh process before the operator dispatched the full deployment. The later retry fix was tested with a simulated dropped connection. The full reset was not repeated for that fix.
+
+Signed-out Chrome on desktop and a phone viewport passed pagination, search, missing pages, public and unlisted playback, legacy redirects and the three snapshot hash and CDN checks. The trial images were reattached after the reset. All source and image hashes passed again. See `.local/evidence/staging-thumbnails-20261212/` for receipts.
+
+The [staging reset procedure](../../migration/README.md#hosted-staging-rehearsal) uses the shared GitHub App with both callback URLs. The December 12 reset preserved the GitHub provider. The staging authorization request reached GitHub with the staging callback. The two Auth issuers exposed distinct Ed25519 keys. Staging trusts only its own app origin. The two branches use the same scoped role names and different passwords. The rehearsal also found inherited copies of the owner and previous production roles. Rotating those copies on staging left the production logins unchanged.
+
+| December 12 trial on migrated staging | Result |
+| --- | --- |
+| Most recently updated public playgrounds | 28 of 100 had nonblank stills, including 20 of the first 24 |
+| Failures | 67 unresolved runtimes, four without a visible canvas in the capture window and one blank canvas |
+| Timing on Windows, three isolated Chrome contexts at a time | 51.273 s for the measured capture pass, 19.652 s for publication and storage readback, 19.773 s for public verification. Excludes setup, the diagnostic pass, CDN purge and database restore. |
+| Storage | 145,534 bytes of 640 × 360 PNGs, 2,296 additional snapshot bytes and 1,640 additional feed bytes, excluding database and provider overhead |
+| Verification | All 100 document hashes and 28 media hashes matched. Signed-out Chrome loaded every available first-page image at 1,440 and 412 CSS pixels. |
+
+The capture only allowed the app, Pixi builds from jsDelivr and three reviewed Pixi sample image URLs. The pass skipped unresolved versions and excluded single-color canvases. No runtime substitutions or user edits were made. The 65 entries with selector `e` in this sample all had the same document. The staging database contained 1,506 public copies of that document. The overall success rate is a poor estimate for the rest of the library. The trial is separate from the importer. Decide whether to generate more images and how to handle repeated entries before a wider rollout.
+
+- [ ] Check a live GitHub sign-in and a disposable save after the reset.
 - [ ] Decide on a release tag only after reviewing the staging rehearsal. For production, take a new export under the approved write freeze.
 
 ## Acceptance baseline
@@ -57,7 +75,7 @@ All measurements below are from December 12 on the selected commit. No test resu
 Verified December 12. No production app deployment, migration or DNS change has run.
 
 - [x] Verified separate production runtime and migration grants with a rolled-back table test. The public schema and both buckets were empty. Snapshots are private and media allows public reads. Verified scoped reader and publisher access.
-- [x] Enabled production Auth and verified the separate GitHub provider registration and trusted candidate and www origins. The live OAuth round trip awaits the candidate deployment and import.
+- [x] Enabled production Auth and verified the GitHub provider registration and trusted candidate and www origins. The live OAuth round trip awaits the candidate deployment and import.
 - [x] Verified the GitHub production environment with 17 variables, owner review and only protected `v2.*` tags. The sole owner can approve their own job and bypass tag ruleset `29372250`. Both public gates are false. Confirmed the three [deployment secrets](operator-secrets.md) by name. The production deployment token expires January 11, 2027 at 17:40:55 UTC. The zone-only purge token has no expiry.
 - **Owner exception** — Neon branch protection is unavailable on Free. GitHub approvals cannot prevent direct branch deletion or reset. The project key in both environments can reach both branches. The owner also deferred independent backup copies. A fresh consistent export, checksum, tested restore and retention of v1 through verification remain necessary.
 - [x] Exercised [pre-DNS media testing](release.md#pre-dns-media-check) in Chrome with the packaged Worker, simulated storage and a loopback transport. An opaque frame decoded and read the expected pixel from the canonical URL. Actual candidate TLS, media and public routing checks await their respective deployments.

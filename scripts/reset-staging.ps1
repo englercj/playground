@@ -3,6 +3,8 @@
 param(
     [Parameter(Mandatory,ParameterSetName='Replace')][switch]$ReplaceStaging,
     [Parameter(Mandatory,ParameterSetName='Resume')][switch]$ResumeEmptyStaging,
+    [Parameter(ParameterSetName='Replace')][ValidateRange(0,2147483647)][int]$ExpectedStagingUsers = 0,
+    [Parameter(ParameterSetName='Replace')][ValidateRange(0,2147483647)][int]$ExpectedOwnedPlaygrounds = 0,
     [Parameter(Mandatory)][ValidatePattern('^\d+$')][string]$ChecksRun,
     [Parameter(Mandatory)][string]$DumpPath,
     [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$DumpSha256
@@ -36,7 +38,7 @@ try {
     if (!(Test-Path release)) { gh run download $ChecksRun --repo $repo --name playground-release --dir release }
     node scripts/release/verify.mjs
     $mode = if ($ResumeEmptyStaging) { '--resume-empty-staging' } else { '--replace-staging' }
-    & $ops -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/reset-staging.mjs',$mode,$dump,$DumpSha256)
+    & $ops -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/reset-staging.mjs',$mode,$dump,$DumpSha256,"$ExpectedStagingUsers","$ExpectedOwnedPlaygrounds")
     if ($LASTEXITCODE -ne 0) { throw 'Reset or reconciliation failed. Do not deploy.' }
     Assert-StagingTarget
     $since = (Get-Date -AsUTC).AddSeconds(-3)

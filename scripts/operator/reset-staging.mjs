@@ -3,9 +3,9 @@ import {setTimeout as pause} from 'node:timers/promises';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {verifyRelease,sha256} from '../release/artifacts.mjs';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
 import {S3Client,ListObjectsV2Command,DeleteObjectsCommand} from '@aws-sdk/client-s3';
-import {staging,production,neon,scope,inspect,connection,checkBranch,emptyDatabase,withRole,provision} from './branches.mjs';
+import {staging,production,neon,scope,inspect,connection,checkBranch,emptyDatabase,withRole,provision,isolateInheritedLogins,checkDiscardCounts} from './branches.mjs';
 
 const sc=scope(staging);
 const endpoint='https://br-silent-shadow-bdllvhiu.storage.c-8.us-east-2.aws.neon.tech';
@@ -111,12 +111,9 @@ async function reset(resume) {
         assert(!domains.includes(staging.app));
         if(!resume){
             await withRole(staging,'neondb_owner',async db=>{
-                const result=await db.query("SELECT EXISTS(SELECT FROM neon_auth.user) AS users, to_regclass('public.playground') AS app");
-                assert(!result.rows[0].users,'Review new staging users before reset');
-                if(result.rows[0].app){
-                    const claimed=await db.query('SELECT FROM playground WHERE owner_id IS NOT NULL LIMIT 1');
-                    assert(!claimed.rowCount,'Review new staging ownership before reset');
-                }
+                const {rows:[{users,app}]}=await db.query("SELECT (SELECT count(*)::int FROM neon_auth.user) AS users, to_regclass('public.playground') AS app");
+                const owned=app?(await db.query('SELECT count(*)::int AS n FROM playground WHERE owner_id IS NOT NULL AND deleted_at IS NULL')).rows[0].n:0;
+                checkDiscardCounts({users,owned},Number(process.argv[5]??0),Number(process.argv[6]??0));
             });
             step='reset staging from empty parent';
             neon(['branches','reset',staging.branch,'--project-id',staging.project,'--parent']);
@@ -129,6 +126,7 @@ async function reset(resume) {
         await isolateAuth(domains);
         console.log('Isolated signing keys and staging origin. GitHub provider present.');
         step='rotate child roles';
+        await isolateInheritedLogins();
         await provision(staging);
         const parentRoles=(await inspect(production,'/roles')).roles;
         for(const role of roles)if(parentRoles.some(r=>r.name===role)){
@@ -140,8 +138,15 @@ async function reset(resume) {
         step='verified staging import';
         const env={...process.env,...storage,NEON_PROJECT_ID:staging.project,NEON_BRANCH_ID:staging.branch,
             APP_ORIGIN:staging.app,MIGRATION_DATABASE_URL:connection(staging,'pixi_migrate')};
-        execFileSync('pwsh',['-NoProfile','-File','migration/rehearse.ps1','-StagingImport',
-            '-DumpPath',process.argv[3],'-DumpSha256',process.argv[4]],{env,stdio:'inherit',windowsHide:true});
+        // Keep the event loop running during the multi-minute restore so idle
+        // sockets and timeouts are handled before the final metadata checks.
+        await new Promise((resolve,reject)=>{
+            const child=spawn('pwsh',['-NoProfile','-File','migration/rehearse.ps1','-StagingImport',
+                '-DumpPath',process.argv[3],'-DumpSha256',process.argv[4]],{env,stdio:'inherit',windowsHide:true});
+            child.once('error',reject);
+            child.once('close',code=>code===0?resolve():reject(Error('Import exited '+code)));
+        });
+        step='post-import parent verification';
         assert.deepEqual(await parent(),domains);
     } catch(e) {
         console.error('Stopped during',step,e.code??e.name,e.stack?.split('\n').filter(s=>/at .*operator\//.test(s)).slice(0,2));

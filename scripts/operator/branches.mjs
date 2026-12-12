@@ -23,13 +23,29 @@ export function checkBranch(config,branch) {
     }
 }
 
+export function checkDiscardCounts({users,owned},expectedUsers=0,expectedOwned=0) {
+    if(![users,owned].every(n=>Number.isSafeInteger(n)&&n>=0) || users!==expectedUsers || owned!==expectedOwned){
+        console.error('Review staging before replacement. Auth users:',users,'owned playgrounds:',owned);
+        throw Error('Staging counts differ from approved replacement');
+    }
+}
+
 export async function inspect(config,path='') {
     assert([production,staging].includes(config));
-    const response=await fetch('https://console.neon.tech/api/v2/projects/'+config.project+'/branches/'+config.branch+path,{
-        redirect:'error',headers:{Authorization:'Bearer '+process.env.NEON_API_KEY},signal:AbortSignal.timeout(20000)
-    });
-    assert(response.ok,'Neon metadata unavailable '+response.status);
-    return response.json();
+    const url='https://console.neon.tech/api/v2/projects/'+config.project+'/branches/'+config.branch+path;
+    // A long import can outlive a pooled HTTPS connection. Only retry metadata GETs.
+    for(let attempt=0;attempt<3;attempt++){
+        try {
+            const response=await fetch(url,{
+                redirect:'error',headers:{Authorization:'Bearer '+process.env.NEON_API_KEY},signal:AbortSignal.timeout(20000)
+            });
+            assert(response.ok,'Neon metadata unavailable '+response.status);
+            return await response.json();
+        } catch(error) {
+            if(attempt===2 || !(error instanceof TypeError || error.name==='TimeoutError'))throw error;
+            await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));
+        }
+    }
 }
 
 export function neon(args,json=false) {
@@ -69,6 +85,28 @@ export async function emptyDatabase(config) {
             EXISTS(SELECT FROM neon_auth.user) AS users`);
         assert(!r.users && !r.tables,'Refusing a nonempty database');
     });
+}
+
+// A reset also copies unrelated passwords on an unprotected parent. Re-key only
+// known child copies. The current application logins rotate in provision().
+export async function isolateInheritedLogins() {
+    checkBranch(staging,(await inspect(staging)).branch);
+    await emptyDatabase(production);
+    const parent=(await inspect(production,'/roles')).roles;
+    const child=(await inspect(staging,'/roles')).roles;
+    const inherited=parent.filter(p=>child.some(c=>c.name===p.name));
+    const known=['neondb_owner','pixi_app_production','pixi_migrate_production'];
+    assert(inherited.every(r=>[...known,'pixi_app','pixi_migrate'].includes(r.name)),
+        'Review unexpected inherited database roles');
+    for(const {name} of inherited.filter(r=>known.includes(r.name))){
+        const password=config=>new URL(connection(config,name)).password;
+        const original=password(production);
+        if(password(staging)===original){
+            neon(['roles','reset-password',name,...scope(staging)]);
+            assert(password(production)===original,'Parent login changed');
+        }
+        assert(password(staging)!==original,'Password still shared');
+    }
 }
 
 export async function provision(config) {
