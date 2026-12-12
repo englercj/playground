@@ -168,6 +168,21 @@ test('restricted-role guest, save, owner metadata, purge, library and visibility
   assert.equal((await call('GET','me/playgrounds','Ada')).data.usage.dbBytes,0);
 });
 
+test('only the owner library includes each playground’s contribution to storage',async t=>{
+  const {call,save,snapshot,feed}=await fixture(t);
+  const small=(await save('Ada',{title:'Tiny',visibility:'public'})).data.snapshot;
+  const large=(await save('Ada',{title:'Textures',visibility:'unlisted'})).data.snapshot;
+  const path='playgrounds/'+large.slug+'/attachments?path=',bytes=Buffer.alloc(4096,65);
+  for(const file of ['one.png','two.png'])assert.equal((await call('POST',path+file,'Ada',bytes)).status,200);
+  const library=(await call('GET','me/playgrounds','Ada')).data;
+  const sizes=new Map(library.items.map(item=>[item.slug,item.storageBytes]));
+  assert.equal(sizes.get(small.slug),dbBytes(small.document,small.title,small.description,[]));
+  assert.equal(sizes.get(large.slug),library.usage.dbBytes-sizes.get(small.slug)+bytes.length);
+  assert.equal([...sizes.values()].reduce((sum,n)=>sum+n,0),library.usage.dbBytes+library.usage.uploadBytes);
+  assert.equal('storageBytes' in snapshot(small.slug),false);
+  assert.equal('storageBytes' in feed().items[0],false);
+});
+
 test('attachment limits, references, fork accounting and physical release',async t=>{
   const {call,save,snapshot,objects}=await fixture(t);
   const {slug}= (await save('Ada',{visibility:'unlisted'})).data, path='playgrounds/'+slug;

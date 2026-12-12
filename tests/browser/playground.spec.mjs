@@ -123,13 +123,13 @@ test('creator heading clears the first playground image',async({page})=>{
     expect(art.y-(header.y+header.height)).toBeGreaterThanOrEqual(16);
 });
 
-async function signedInFixture(page,dbBytes=0){
+async function signedInFixture(page,dbBytes=0,items=[]){
     const account={id:'layout-fixture',displayName:'Layout fixture'};
     await page.addInitScript(()=>localStorage.setItem('pixi.sessionExpected','1'));
     await page.route('**/environment.json',route=>route.fulfill({json:{authUrl:new URL('/fixture-auth',route.request().url()).href,mediaOrigin:null}}));
     await page.route('**/fixture-auth/**',route=>route.fulfill({json:{session:{token:'layout.fixture.only',expiresAt:'2099-01-01T00:00:00Z'},user:account}}));
-    await page.route('**/api/v2/me/playgrounds',route=>route.fulfill({json:{account,usage:{projects:0,dbBytes,uploadBytes:0},
-        limits:{projects:200,bytes:52428800,uploadBytes:5242880},items:[],total:0,nextCursor:null}}));
+    await page.route('**/api/v2/me/playgrounds',route=>route.fulfill({json:{account,usage:{projects:items.length,dbBytes,uploadBytes:0},
+        limits:{projects:200,bytes:52428800,uploadBytes:5242880},items,total:items.length,nextCursor:null}}));
     return account;
 }
 test('one-step uploads check limits, show progress, copy the URL and confirm removal',async({page,context},info)=>{
@@ -212,6 +212,26 @@ test('one-step uploads check limits, show progress, copy the URL and confirm rem
     await expect(actions).toHaveCount(0);
     await uploads.click();await expect(remove).toHaveCount(0);
     expect([posts,deletes]).toEqual([2,2]);
+});
+
+test('My playgrounds shows storage and sorts by exact bytes while filtering',async({page})=>{
+    const items=[['Tiny',620],['Orbit',8192],['Orbit II',8193],['Atlas',1572864]].map(([title,storageBytes],i)=>({
+        id:String(i),slug:'Example'+i,title,storageBytes,visibility:i?'unlisted':'public',updatedAt:'2026-03-0'+(4-i)+'T12:00:00Z'
+    }));
+    await signedInFixture(page,items.reduce((n,item)=>n+item.storageBytes,0),items);
+    await page.goto('/me');
+    const titles=page.locator('.library-row h2'),sizes=page.locator('.library-size');
+    await expect(titles).toHaveText(['Tiny','Orbit','Orbit II','Atlas']);
+    await expect(sizes).toHaveText(['620 B','8.0 KiB','8.0 KiB','1.50 MiB']);
+    const sort=page.getByRole('combobox',{name:'Sort playgrounds'});
+    await sort.selectOption({label:'Largest first'});
+    await expect(titles).toHaveText(['Atlas','Orbit II','Orbit','Tiny']);
+    await expect(sizes.first()).toBeVisible();
+    expect(await page.locator('body').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    await page.getByRole('searchbox').fill('orbit');
+    await expect(titles).toHaveText(['Orbit II','Orbit']);
+    await sort.selectOption('title');
+    await expect(titles).toHaveText(['Orbit','Orbit II']);
 });
 
 test('the signed-in library header leaves space for Sign out',async({page})=>{

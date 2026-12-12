@@ -4,6 +4,7 @@ export type Visibility='public'|'unlisted';
 export interface Summary {
   id:string;slug:string;title:string|null;description:string|null;visibility:Visibility;owner:Account|null;
   createdAt:string;updatedAt:string;stillUrl:string|null;
+  storageBytes?:number; // Only returned by the owner’s library.
 }
 export interface Snapshot extends Summary {document:ProjectDocument}
 export interface List {items:Summary[];total:number;nextCursor:string|null;creator?:Account}

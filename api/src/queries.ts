@@ -59,8 +59,8 @@ export async function accountUsage(db:Db,accountId:string) {
   return usage as {projects:number,dbBytes:number,uploadBytes:number};
 }
 export async function library(db:Db,accountId:string) {
-  const {rows}=await db.query(`SELECT ${summaryColumns} FROM playground p ${summaryJoins}
-    WHERE p.owner_id=$1 AND ${active} ORDER BY p.updated_at DESC,p.id DESC`,[accountId]);
+  const {rows}=await db.query(`SELECT ${summaryColumns}, (p.db_bytes+p.upload_bytes)::float8 AS "storageBytes"
+    FROM playground p ${summaryJoins} WHERE p.owner_id=$1 AND ${active} ORDER BY p.updated_at DESC,p.id DESC`,[accountId]);
   return {items:rows,nextCursor:null,total:rows.length,usage:await accountUsage(db,accountId)};
 }
 export async function lineage(db:Db,slug:string) {

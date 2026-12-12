@@ -3,6 +3,10 @@ import {Header,Missing,Modal,Menu,Meters,LoginNotice,SiteFooter,NameEdit} from '
 import {api,ApiError,projectPath,publicationNotice,signIn,signedIn,signOut,consumeReturn,type List,type Library,type Summary,type Mutation} from './client';
 import {Search,Eye,Trash2,LogOut,Pencil} from 'lucide-preact';
 const title=(p:Summary)=>p.title||'Untitled playground';
+function storageSize(bytes:number){
+  if(bytes<1024)return bytes+' B';
+  return bytes<1048576?(bytes/1024).toFixed(1)+' KiB':(bytes/1048576).toFixed(2)+' MiB';
+}
 function Art({p}:{p:Summary}){
   const hue=Array.from(p.slug).reduce((n,c)=>(n*31+c.charCodeAt(0))%360,0);
   return <div class="art" style={{'--hue':hue} as Record<string,number>}>{p.stillUrl&&<img loading="lazy" src={p.stillUrl} alt="" onError={e=>e.currentTarget.hidden=true}/>}</div>;
@@ -10,7 +14,7 @@ function Art({p}:{p:Summary}){
 export function Gallery({creator,privateList}:{creator?:string;privateList:boolean}){
   const initial=new URLSearchParams(location.search);
   initial.delete('tag');
-  const [query,setQuery]=useState(initial.get('q')??''),[sort,setSort]=useState(false);
+  const [query,setQuery]=useState(initial.get('q')??''),[sort,setSort]=useState('recent');
   const [params,setParams]=useState(initial.toString()),[data,setData]=useState<List|null>(null);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[missing,setMissing]=useState(false);
   const [action,setAction]=useState<{kind:string;item?:Summary}|null>(null),[notice,setNotice]=useState(()=>sessionStorage.getItem('pixi.publicationNotice')??'');
@@ -72,7 +76,11 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
   if(missing)return <Missing detail="This creator is unavailable."/>;
   const list=data as Library|null;
   let items=data?.items??[];
-  if(privateList)items=items.filter(x=>title(x).toLocaleLowerCase().includes(query.toLocaleLowerCase())).sort((a,b)=>(sort?title(a).localeCompare(title(b)):b.updatedAt.localeCompare(a.updatedAt))||a.id.localeCompare(b.id));
+  if(privateList)items=items.filter(x=>title(x).toLocaleLowerCase().includes(query.toLocaleLowerCase())).sort((a,b)=>{
+    if(sort==='title')return title(a).localeCompare(title(b))||a.id.localeCompare(b.id);
+    const size=sort==='storage'?(b.storageBytes??0)-(a.storageBytes??0):0;
+    return size||b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id);
+  });
   return <><Header/><main class="page">{privateList?<header class="library-heading"><h1>My playgrounds</h1>
     {list&&<button onClick={()=>signOut().catch(err=>setNotice(String(err)))}><LogOut size={16}/> Sign out</button>}</header>
     :<h1>{creator?'Playgrounds by '+(data?.creator?.displayName??'…'):'Recent playgrounds'}</h1>}
@@ -86,7 +94,9 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
     {privateList&&list&&<Meters used={list.usage.dbBytes+list.usage.uploadBytes} count={list.usage.projects} maxBytes={list.limits.bytes} maxProjects={list.limits.projects}/>}
     {!creator&&<form class="filters" onSubmit={e=>{e.preventDefault();if(!privateList)filter(query);}}>
       <label class="search"><Search size={17}/><input type="search" aria-label="Search playgrounds" placeholder={privateList?'Filter by title':'Search playgrounds'} value={query} onInput={e=>setQuery(e.currentTarget.value)}/></label>
-      {privateList?<select aria-label="Sort playgrounds" value={sort?'title':'recent'} onChange={e=>setSort(e.currentTarget.value==='title')}><option value="recent">Last saved</option><option value="title">Title A–Z</option></select>:<><button>Search</button>
+      {privateList?<select aria-label="Sort playgrounds" value={sort} onChange={e=>setSort(e.currentTarget.value)}>
+        <option value="recent">Last saved</option><option value="title">Title A–Z</option><option value="storage">Largest first</option>
+      </select>:<><button>Search</button>
       </>}
     </form>}
     {error&&<p role="alert">{error} <button onClick={()=>load()}>Retry</button></p>}
@@ -96,7 +106,9 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
     {data&&!items.length&&<p>{creator?'No public playgrounds yet':privateList?'No matching playgrounds':'No playgrounds found'} {params&&<button onClick={()=>filter('')}>Clear filters</button>}</p>}
     <section class={privateList?'library':'gallery'}>{items.map(item=><article key={item.id} class={privateList?'library-row':'card'}>
       <a class="project-link" href={'/p/'+encodeURIComponent(item.slug)+(privateList?'?owner=1':'')}><Art p={item}/><h2>{title(item)}</h2></a>
-      {privateList?<><span class="chip">{item.visibility}</span><time>{new Date(item.updatedAt).toLocaleDateString()}</time><Menu label={'Actions for '+title(item)} items={[
+      {privateList?<><span class="chip">{item.visibility}</span>
+        {item.storageBytes!==undefined&&<data class="library-size" value={item.storageBytes} title={'Storage used including uploads · '+item.storageBytes.toLocaleString()+' bytes'}>{storageSize(item.storageBytes)}</data>}
+        <time>{new Date(item.updatedAt).toLocaleDateString()}</time><Menu label={'Actions for '+title(item)} items={[
         ['Change visibility',()=>setAction({kind:'visibility',item}),Eye],['Delete',()=>setAction({kind:'delete',item}),Trash2,'danger']
       ]}/></>:item.owner?<a class="byline" href={'/u/'+encodeURIComponent(item.owner.id)}>{item.owner.displayName}</a>:<button class="byline" onClick={()=>setAction({kind:'claim',item})}>Unclaimed</button>}
     </article>)}</section>
