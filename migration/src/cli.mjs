@@ -4,32 +4,15 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, join, relative, isAbsolute } from 'node:path';
 import pg from 'pg';
 import { inventory, localUrl, openSource } from './source.mjs';
-import environments from '../../config/environments.json' with { type: 'json' };
+import { verifyHostedTarget } from './target.mjs';
 
 function required(name) {
   if (!process.env[name]) throw new Error('Missing setting ' + name);
   return process.env[name];
 }
-async function verifyProduction(database) {
-  const {project,branch,app}=environments.production;
-  if(required('APP_ORIGIN')!==app || required('NEON_PROJECT_ID')!==project || required('NEON_BRANCH_ID')!==branch ||
-     required('SNAPSHOT_BUCKET')!=='pixi-snapshots') throw new Error('Unexpected production environment bindings');
-  const url=new URL(database);
-  if(url.searchParams.get('sslmode')!=='verify-full' || url.hostname.includes('-pooler.') || url.username==='pixi_app_production')
-    throw new Error('Production import requires a direct TLS-verified migration login');
-  async function inspect(path) {
-    const res=await fetch('https://console.neon.tech/api/v2/projects/'+project+path,{
-      headers:{authorization:'Bearer '+required('NEON_API_KEY')},redirect:'error',signal:AbortSignal.timeout(15_000)});
-    if(!res.ok) throw new Error('Production branch verification failed: '+res.status);
-    return res.json();
-  }
-  const [endpoints,storage]=await Promise.all([inspect('/endpoints'),inspect('/branches/'+branch+'/storage')]);
-  if(!endpoints.endpoints.some(e=>e.branch_id===branch && e.host===url.hostname) ||
-    storage.s3_endpoint!==required('AWS_ENDPOINT_URL_S3')) throw new Error('Database or bucket endpoint belongs to another branch');
-}
 async function main() {
   const mode = process.argv[2];
-  if (!['inventory', 'rehearse', 'cutover'].includes(mode)) throw new Error('Expected inventory, rehearse or cutover');
+  if (!['inventory', 'rehearse', 'staging', 'cutover'].includes(mode)) throw new Error('Expected inventory, rehearse, staging or cutover');
   const reportDir = resolve(required('MIGRATION_REPORT_DIR'));
   const checkout = relative(process.cwd(), reportDir);
   if (!isAbsolute(checkout) && !checkout.startsWith('..' + (process.platform === 'win32' ? '\\' : '/'))) {
@@ -49,7 +32,7 @@ async function main() {
     if (mode === 'inventory') return;
     const targetUrl = required('MIGRATION_DATABASE_URL');
     if (mode === 'rehearse') localUrl(targetUrl, 'postgresql:');
-    else await verifyProduction(targetUrl);
+    else await verifyHostedTarget(mode,process.env);
     target = new pg.Client({ connectionString: targetUrl, application_name: 'pixi-v1-import' });
     await target.connect();
     const { migrate } = await import('../../api/dist/migrate.js');

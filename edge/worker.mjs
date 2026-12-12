@@ -137,7 +137,12 @@ export async function routeRequest(request, env, cache, upstream) {
 
 export default {
     async fetch(request, env) {
-        try { return await routeRequest(request, env, caches.default, fetch); }
-        catch { return error(502); }
+        let result;
+        try { result = await routeRequest(request, env, caches.default, fetch); }
+        catch { result = error(502); }
+        if (env.APP_ORIGIN !== 'https://staging.pixiplayground.com') return result;
+        const response = new Response(result.body, result);
+        response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        return response;
     }
 };

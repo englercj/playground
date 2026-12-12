@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {routeRequest} from './worker.mjs';
+import worker, {routeRequest} from './worker.mjs';
 
 const app = 'https://staging.example.test';
 const media = 'https://media.example.test';
@@ -15,6 +15,19 @@ function setup(response=()=>new Response('fixture',{headers:{etag:'"1"'}})) {
     const cache={match:async req=>store.get(req.url)?.clone(),put:async(req,res)=>store.set(req.url,res)};
     return {requests,store,send:(url,init)=>routeRequest(new Request(url,init),env,cache,async r=>{requests.push(r);return response(r);})};
 }
+test('only staging discourages indexing on both pages and shared data',async t=>{
+    const previous=globalThis.caches;
+    globalThis.caches={default:{match:async()=>new Response('{}')}};
+    t.after(()=>{if(previous)globalThis.caches=previous;else delete globalThis.caches;});
+    for(const host of ['staging','www']){
+        const origin='https://'+host+'.pixiplayground.com';
+        for(const path of ['/p/Shared','/api/v2/playgrounds/Shared']){
+            const res=await worker.fetch(new Request(origin+path),{...env,APP_ORIGIN:origin});
+            assert.equal(res.status,200);
+            assert.equal(res.headers.get('x-robots-tag'),host==='staging'?'noindex, nofollow, noarchive':null);
+        }
+    }
+});
 test('cold, warm and purged snapshot reads use only the fixed private object',async()=>{
     let value='before';
     const {send,requests,store}=setup(()=>new Response(value));

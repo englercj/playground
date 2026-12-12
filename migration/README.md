@@ -63,6 +63,21 @@ Omit the final argument for synthetic-only comparisons. The harness compiles the
 
 To inventory historical official URLs against a later frozen backup, run `node migration/src/legacy-artifacts.mjs capture <private-inventory.json> <private-cache-directory>`. Only validated first-party Pixi distribution URLs can be requested. Inspect new pins and unavailable artifacts. Record new mapping decisions in a candidate before scheduling cutover. Never substitute another release or add a fallback host.
 
+## Hosted staging rehearsal
+
+This replaces all prior staging data and users. Obtain owner approval for the reset and for serving real v1 content on the reachable staging site. The staging Worker discourages indexing. Anyone with an unlisted link can still read it. Preserve v1 writes during practice. Never send the dump, per-record evidence or credentials to GitHub.
+
+1. Verify all five live source tables use InnoDB. Export over TLS with `mysqldump --single-transaction --quick --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF --hex-blob`. Record the SHA-256, timestamp and size outside the repository. Restore and check the inventory locally first.
+2. Confirm staging is a child of the empty production branch in the [environment map](../config/environments.json). Check the parent has no application data or Auth users. Set GitHub **staging** variable `STAGING_DATA_MODE=migration` to skip seeding. Reset the staging branch from its parent using Neon. Verify the child roles, connection strings, Auth configuration, credentials and buckets again. Keep staging writers disconnected until verification completes. Remove stale staging objects and purge only affected staging cache URLs.
+3. Use the hosted release from the tested commit in a clean checkout as for production. Inject the staging project, branch, migration login and storage profile through the [operator wrapper](../docs/operations/operator-secrets.md). Set `APP_ORIGIN=https://staging.pixiplayground.com` and `AWS_REGION=us-east-2`. Run the following from that checkout.
+
+```powershell
+node scripts/release/verify.mjs
+./migration/rehearse.ps1 -StagingImport -DumpPath $snapshotPath -DumpSha256 $snapshotSha256
+```
+
+The staging and cutover modes share the import, storage publication, readback and reconciliation code. Each requires its own direct migration role, branch, database host and storage endpoint. Check the private receipt for the actual counts, aggregate digests, timing and visibility totals. Restore staging runtime access, deploy the same release without fixtures, then check the default feed, pagination, search, both legacy URL forms, unlisted reads and browser rendering. Staging changes never flow back to v1 or production. Keep fixture-based suites on local synthetic data until staging is explicitly restored to fixture mode.
+
 ## Production freeze and rollback
 
 Schedule the freeze with the owner after candidate acceptance. The operator drains v1 writes, leaves v1 readable and creates a fresh, consistent final MySQL export with its checksum. Restore-test that export before accepting the migration. The owner [deferred additional independent backup copies](../docs/operations/launch-readiness.md#2-prepare-production) for this launch. Keep the export and original database intact during verification. Use the staged artifact manifest identified by its integrated commit. Keep public production writes closed until the pre-DNS smoke tests finish. The [release runbook](../docs/operations/release.md#production-promotion) defines the gates.

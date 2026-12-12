@@ -5,11 +5,15 @@ param(
     [Parameter(Mandatory)] [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $DumpSha256,
     [switch] $InventoryOnly,
     [switch] $ReleaseCandidate,
+    [switch] $StagingImport,
     [switch] $ProductionCutover
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
-if (($ProductionCutover -or $ReleaseCandidate) -and $InventoryOnly) { throw 'Select inventory or import' }
+if (([int]$InventoryOnly.IsPresent + [int]$ReleaseCandidate.IsPresent + [int]$StagingImport.IsPresent + [int]$ProductionCutover.IsPresent) -gt 1) {
+    throw 'Select only one inventory or import mode'
+}
+$hosted = $ProductionCutover -or $StagingImport
 $dump = (Resolve-Path -LiteralPath $DumpPath).Path
 if ((Get-FileHash -LiteralPath $dump -Algorithm SHA256).Hash -ne $DumpSha256) {
     throw 'Frozen dump SHA-256 differs from the supplied digest.'
@@ -45,7 +49,7 @@ $timer = [Diagnostics.Stopwatch]::StartNew()
 Push-Location $root
 try {
     $prefix = '.'
-    if ($ProductionCutover -or $ReleaseCandidate) {
+    if ($hosted -or $ReleaseCandidate) {
         node scripts/release/verify.mjs
         $prefix = 'release'
     }
@@ -59,7 +63,7 @@ try {
     Set-RunEnv 'MYSQL_ROOT_PASSWORD' ([guid]::NewGuid().ToString('N'))
     $null = docker run --rm -d --name $sourceName -e MYSQL_ROOT_PASSWORD -e MYSQL_DATABASE=frozen -p 127.0.0.1::3306 --mount "type=bind,source=$dump,target=/frozen.sql,readonly" $mysqlImage
     $active += $sourceName
-    if (-not $ProductionCutover -and -not $InventoryOnly) {
+    if (-not $hosted -and -not $InventoryOnly) {
         Set-RunEnv 'POSTGRES_PASSWORD' ([guid]::NewGuid().ToString('N'))
         $null = docker run --rm -d --name $targetName -e POSTGRES_PASSWORD -e POSTGRES_DB=rehearsal -p 127.0.0.1::5432 $pgImage
         $active += $targetName
@@ -80,12 +84,14 @@ try {
         node migration/src/cli.mjs inventory
     } elseif ($ProductionCutover) {
         node $cli cutover
+    } elseif ($StagingImport) {
+        node $cli staging
     } else {
         node $cli rehearse
     }
     @{
         elapsedMs = $timer.ElapsedMilliseconds; startAndRestoreMs = $restoreMs
-        sourceImage = $mysqlImage; target = $(if ($ProductionCutover) { 'production' } elseif ($InventoryOnly) { 'inventory' } else { $pgImage })
+        sourceImage = $mysqlImage; target = $(if ($ProductionCutover) { 'production' } elseif ($StagingImport) { 'staging' } elseif ($InventoryOnly) { 'inventory' } else { $pgImage })
         dumpSha256 = $DumpSha256; commit = (git rev-parse HEAD)
         workingTreeDirty = [bool](git status --porcelain --untracked-files=normal)
         artifactSha256 = $inputDigests

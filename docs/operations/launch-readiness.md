@@ -14,7 +14,7 @@
 | Frozen export, reconciliation and production smoke receipts | Pending |
 | DNS switch, first real v2 write and retirement | Pending |
 
-Reopen affected checks when the artifact or environment changes. Use the tested commit even if documentation has since advanced on main.
+The owner requested a [hosted staging rehearsal](../../migration/README.md#hosted-staging-rehearsal) on December 12. It replaces the synthetic staging site. Keep the acceptance record below as the baseline and recheck the changed import and edge artifacts before selecting a release tag. Use the tested commit even if documentation has since advanced on main.
 
 ## 1. Accept the final candidate
 
@@ -29,7 +29,7 @@ All measurements below are from December 12 on the selected commit. No test resu
 - [x] USB Pixel 10 Pro XL, Android 17, Chrome 158.0.8127.107, Wi-Fi on staging. Three runs per case gave median times to frame of 1,578.5 ms cold, 1,339 ms warm and 655.2 ms after editing. Individual samples are in `phone.json`.
 - [x] The [local rehearsal](../../migration/README.md) of the December 10 dump verified 17,676 snapshots including the 1,020,449-byte source, 17,352 public, 324 unlisted, zero assigned owners, zero unmatched records and 723 gallery pages. Source and target aggregate SHA-256 matched at `4e7181bcc86922ed90ab924713c35dd7fe789bbdfcc7e53820cb479c0d560dcb`. Ten synthetic and two archived v4/v5 playback samples matched v1.
 - [x] The [runtime audit](../../migration/README.md#legacy-playback) counted 5,848 matching builds, 1,976 changed files, 59 unavailable builds, 9,103 unresolved relative selectors, 683 external HTTPS runtimes and seven mixed-content URLs. Playback outside the sample remains best effort.
-- [ ] Resolve legacy API retirement with the owner. Cloudflare edge analytics for both live hosts in the 24 hours ending December 12 at 17:45 UTC showed nine successful GETs and one successful PUT under `/api/playground*`. The zone does not expose referrer hosts in this report. Check origin logs for external readers and direct writes before removing routes. The rehearsal dump already predates a successful write.
+- [x] On December 12 the owner confirmed only the hosted v1 page was a supported API consumer. No external client compatibility work is required. Keep v1 writes running during rehearsal and drain them at the separately approved freeze. The rehearsal snapshot cannot replace the final export.
 
 ## 2. Prepare production
 

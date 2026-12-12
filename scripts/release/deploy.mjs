@@ -28,6 +28,7 @@ function neon(args,json=false) {
     return json ? JSON.parse(result) : undefined;
 }
 async function deployFull() {
+    if(target==='staging')assert.ok(['fixtures','migration'].includes(env.STAGING_DATA_MODE || 'fixtures'),'Invalid staging data mode');
     for (const key of ['NEON_API_KEY','AUTH_ISSUER','AUTH_JWKS_URL','AUTH_ALGORITHM','CF_ZONE_ID','CF_PURGE_TOKEN','AWS_ENDPOINT_URL_S3','AWS_REGION','SNAPSHOT_BUCKET','MEDIA_BUCKET','NEON_AUTH_BASE_URL']) required(key);
     assert.equal(env.NEON_PROJECT_ID,config.project);
     assert.equal(env.NEON_BRANCH_ID,config.branch);
@@ -73,7 +74,7 @@ async function deployFull() {
     assert.ok(fn.invocation_url && fn.active_deployment?.id,'No active Function deployment');
     const worker=workerConfig(target,config,manifest.commit,{scope,env,functionUrl:fn.invocation_url});
     await deployWorker(dir,worker,scope,secrets);
-    if (target==='staging') {
+    if (target==='staging' && env.STAGING_DATA_MODE!=='migration') {
         const publishers=neon(['credentials','list',...branch],true);
         const existing=publishers.find(c=>c.name==='pixi-staging-publisher');
         if (existing) assert.deepEqual([...existing.scopes].sort(),['storage:read','storage:write']);

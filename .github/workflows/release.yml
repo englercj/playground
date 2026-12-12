@@ -120,6 +120,7 @@ jobs:
           APPROVED_SMOKE_SUBJECT: ${{ secrets.APPROVED_SMOKE_SUBJECT }}
           PUBLIC_WRITES_ENABLED: ${{ vars.PUBLIC_WRITES_ENABLED }}
           PUBLIC_ROUTING_ENABLED: ${{ vars.PUBLIC_ROUTING_ENABLED }}
+          STAGING_DATA_MODE: ${{ vars.STAGING_DATA_MODE }}
         run: node scripts/release/deploy.mjs "$TARGET" "$SCOPE"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: inputs.scope == 'edge-only' && inputs.target == 'staging'
