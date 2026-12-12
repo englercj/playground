@@ -10,6 +10,24 @@
 | Neon Production | `database-production` | Pooled runtime login `pixi_app` on production. |
 | Neon Staging | `migration-staging` | Separate direct schema-owner connection for the migration CLI, which reads `MIGRATION_DATABASE_URL`. |
 
+## Branch logins
+
+Both branches use `pixi_migrate` (direct) and `pixi_app` (pooled). Keep passwords independent. With owner approval, use the following once on the empty production parent. The provisioning step grants schema creation to the migrator and default table and sequence access to the runtime. It leaves existing logins intact.
+
+```powershell
+$ops = './scripts/operator-secrets.ps1'
+& $ops -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/refresh-logins.mjs','--create-empty-production-roles')
+& $ops -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/refresh-logins.mjs','--refresh-production')
+& $ops -Action Sync -Profile database-production
+```
+
+The [staging reset](../../migration/README.md#hosted-staging-rehearsal) refreshes staging bindings after successful deployment. To retry just that step after a vault timeout, run the following with 1Password unlocked. The update reads and edits the matching item in memory and syncs the changed profiles in one grouped read. Check each command succeeded before continuing.
+
+```powershell
+& ./scripts/operator-secrets.ps1 -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/refresh-logins.mjs','--refresh-staging')
+& ./scripts/operator-secrets.ps1 -Action Sync -Profile database-staging,migration-staging,storage-staging,endpoints-staging
+```
+
 ## Set up and run
 
 Both runtime items have a concealed `runtime_database_url` field. Choose one database profile per process. It sets `RUNTIME_DATABASE_URL` for the API and `DATABASE_URL` for tools using that convention. Project `cold-union-61997334` uses staging branch `br-silent-shadow-bdllvhiu` and production branch `br-odd-meadow-bdct06hu`. Each URL names its own branch's pooler and uses TLS hostname verification.
