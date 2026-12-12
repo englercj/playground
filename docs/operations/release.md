@@ -54,9 +54,13 @@ Use the [release evidence procedure](release-evidence.md) to collect the hosted 
 The owner schedules this operation after reviewing staging, phone and migration evidence. Configure the GitHub `production` environment with required reviewers and restrict it to protected `v2.*` tags. Apply a tag ruleset before issuing the release tag. Supply the production branch's verified bindings and GitHub OAuth registration. Trust the candidate and canonical origins for pre-cutover and public sign-in. Keep `PUBLIC_ROUTING_ENABLED` and `PUBLIC_WRITES_ENABLED` false at the first promotion. Set `APPROVED_SMOKE_SUBJECT` only for the verified disposable smoke identity. Inspect current v1 routing and save the live DNS record names, values, proxy flags and TTLs before making changes.
 
 ```powershell
-# First launch only, after owner approval. Work in a clean checkout at the accepted SHA.
-$sha = 'dc2e94bc234ab724cbfc72628b61812faff296a4'
-$stagingRun = '49003729304'
+# Set these only after the owner has selected the candidate and its matching full staging run.
+$sha = Read-Host 'Approved 40-character candidate SHA'
+$stagingRun = Read-Host 'Approved full staging run ID'
+if ($sha -cnotmatch '^[a-f0-9]{40}$' -or $stagingRun -notmatch '^[0-9]+$') { throw 'Invalid release selection' }
+if ((Get-Content -Raw release/manifest.json | ConvertFrom-Json).commit -ne $sha) { throw 'Candidate manifest mismatch' }
+node scripts/release/verify.mjs
+if ($LASTEXITCODE) { throw 'Candidate verification failed' }
 if ((git rev-parse HEAD) -ne $sha -or (git status --porcelain)) { throw 'Check out the clean accepted candidate' }
 $tag = 'v2.0.0'
 git tag -s $tag $sha -m "Promote tested Pixi Playground candidate"

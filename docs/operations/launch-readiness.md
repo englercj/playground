@@ -1,6 +1,27 @@
 # Pixi Playground v2 launch checklist
 
-**Status** — Staging acceptance passed on December 12, 2026. Production services are prepared for a candidate deployment. The owner has not scheduled or approved a cutover. Production deployment, the write freeze, DNS switch, opening writes and v1 retirement each need separate approval.
+**Status** — The [hosted staging rehearsal](#hosted-staging-rehearsal) replaced the previous synthetic site. The owner has not scheduled or approved a cutover. Production deployment, the write freeze, DNS switch, opening writes and v1 retirement each need separate approval.
+
+## Hosted staging rehearsal
+
+On December 12 the owner approved serving the real v1 snapshot on [staging](https://staging.pixiplayground.com/) with the original public and unlisted visibility. Staging responses carry `X-Robots-Tag: noindex, nofollow, noarchive`. Anyone who knows an unlisted URL can open it. Staging edits and claims do not carry into production.
+
+| Check | Observed result |
+| --- | --- |
+| Deployed build | [`a248e94c597a4d8a9725213bd95a16603d9a8e29`](https://github.com/englercj/playground/commit/a248e94c597a4d8a9725213bd95a16603d9a8e29), [CI 49011128814](https://github.com/englercj/playground/actions/runs/49011128814), [full staging 49012944007](https://github.com/englercj/playground/actions/runs/49012944007) |
+| Package | All 56 files matched the clean local build and both hosted releases. Manifest SHA-256 `819e4ea63cd39b99a42fd0279d37a6f7d21c8c657bb488348b247b4480212d0b`. Only the edge Worker and importer changed from the acceptance baseline. |
+| Source | December 12 at 18:40 UTC, consistent binary MySQL export while v1 writes stayed open. Two records added since the previous rehearsal. |
+| Local and hosted verification | 17,678 playgrounds, 17,354 public, 324 unlisted, 1,983 external scripts, 724 pages, zero unmatched IDs and zero owners at import. Compared raw hashes, converted text, metadata and playback classifications for every row. |
+| Hosted storage | Verified 17,678 snapshots and one feed. Anonymous storage GET returned 403. Three edge samples matched the publication hashes, including the 1,020,449-byte source. All three returned MISS then HIT. |
+| Browser | Signed-out Chrome on desktop and phone viewport passed pagination, search, missing items, legacy links on both staging hosts and pixel checks for public and unlisted v5 examples. The physical phone and attended tests below belong to the earlier build. |
+| Operator evidence | `.local/evidence/staging-rehearsal-20261212/report/` and the private [import receipts](../../migration/README.md#hosted-staging-rehearsal) |
+
+The child reset copied parent roles, credentials and the Auth signing key. Staging now uses dedicated database and storage bindings and a separate signing key. The production database still had zero public tables and zero Auth users after rehearsal. The new staging release was deployed **after** reconciliation to keep application traffic away during import. Production promotion instead deploys the candidate with writes gated before the final import.
+
+- [ ] Reconnect the staging GitHub app and check sign-in and a disposable save after the reset.
+- [ ] Decide on a release tag only after reviewing the staging rehearsal. For production, take a new export under the approved write freeze.
+
+## Acceptance baseline
 
 | Decision | Record |
 | --- | --- |
@@ -14,7 +35,7 @@
 | Frozen export, reconciliation and production smoke receipts | Pending |
 | DNS switch, first real v2 write and retirement | Pending |
 
-The owner requested a [hosted staging rehearsal](../../migration/README.md#hosted-staging-rehearsal) on December 12. It replaces the synthetic staging site. Keep the acceptance record below as the baseline and recheck the changed import and edge artifacts before selecting a release tag. Use the tested commit even if documentation has since advanced on main.
+Use this baseline to identify prior measurements. Recheck affected behavior when the build or environment changes. Never tag a newer commit solely because it is at the tip of main.
 
 ## 1. Accept the final candidate
 
@@ -47,7 +68,7 @@ Verified December 12. No production app deployment, migration or DNS change has 
 
 The provider check recorded 9,986,048 bytes in staging Postgres and 8,331,264 in production. Staging buckets held 1,969,096 bytes. The project API reported 5,401 compute seconds and 14,167,065 transfer bytes. Local rehearsal used 88,282,815 database bytes and 91,190,913 snapshot bytes. [Neon Free](https://neon.com/pricing) includes 1 GB database storage, 5 GB object storage, 100 CU-hours and 5 GB monthly egress per project. Staging and production share those allowances. [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) allows 100,000 requests per UTC day. From midnight to 17:47 UTC on December 12, account analytics showed 5,768 staging requests and zero errors. These observations do not predict public traffic.
 
-A temporary staging SQL table and a unique private object prefix held 400 synthetic rows (2,136,980 bytes). SQL insert and readback took 2.09 seconds. Eight concurrent PUT/GET pairs at a time verified every byte in 11.89 seconds. Cleanup confirmed zero objects left. Scaling the sample and page queries to 17,676 records and 723 pages gives about 11 minutes. Actual joins, load, retries, export and restore can extend that estimate.
+The full hosted rehearsal took **10 minutes 53 seconds** from starting the local MySQL restore through verification. The source export took another 5.7 seconds. Database import took 17 seconds, snapshot publication and reconciliation took 9 minutes 26 seconds and the remaining time covered restore, discovery verification and setup. Allow additional time for the write drain, deployment, smoke tests and DNS.
 
 Propose **90 minutes read-only**. Allow 15 minutes to drain, export, checksum and restore, 30 for import and verification, 20 for smoke checks and review, and 25 for routing checks or rollback. Prepare the candidate before the freeze. If reconciliation or smoke fails, or there is no go decision by minute 65, keep writes closed and follow rollback with the owner. Never use the estimate as evidence of a production pass.
 

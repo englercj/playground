@@ -6,13 +6,32 @@ $ErrorActionPreference = 'Stop'
 $config = Get-Content -Raw "$PSScriptRoot/../../config/operator-secrets.json" | ConvertFrom-Json -AsHashtable
 $directory = Join-Path ([IO.Path]::GetTempPath()) ('pixi-cache-test-' + [guid]::NewGuid().ToString('N'))
 $failRead = $false
+$omitLast = $false
 $script:vaultReads = 0
 function op {
     $script:vaultReads++
     $global:LASTEXITCODE = [int]$failRead
-    if (!$failRead) { 'synthetic-pixi-test-value' }
+    if (!$failRead) {
+        $labels = $args[[array]::IndexOf($args,'--fields') + 1] -split ','
+        $script:requested = $labels
+        if ($omitLast) { $labels = @($labels[0]) }
+        $labels | ForEach-Object { @{label=$_.Substring(6);value='synthetic-pixi-test-value'} } | ConvertTo-Json
+    }
 }
 try {
+    Sync-CachedProfile $config @('database-staging','neon-staging') $directory
+    if ($script:vaultReads -ne 1) { throw 'Staging profiles should share one vault read.' }
+    if (($script:requested | Sort-Object) -join ',' -cne 'label=branch_id,label=project_id,label=runtime_database_url') {
+        throw 'Sync requested unexpected fields.'
+    }
+    $previous = (Get-FileHash (Join-Path $directory 'database-staging.dpapi')).Hash
+    $omitLast = $true
+    $failed = $false
+    try { Sync-CachedProfile $config @('database-staging','neon-staging') $directory } catch { $failed = $true }
+    $omitLast = $false
+    if (!$failed -or (Get-FileHash (Join-Path $directory 'database-staging.dpapi')).Hash -ne $previous) {
+        throw 'Incomplete item should leave all selected profiles untouched.'
+    }
     foreach ($providerProfile in 'neon-project','neon-staging') {
         Sync-CachedProfile $config $providerProfile $directory
     }

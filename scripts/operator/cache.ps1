@@ -45,21 +45,42 @@ function Get-ProfileContractHash($Config, $Name) {
     [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($contract)))
 }
 
-function Sync-CachedProfile($Config, $Name, $Directory) {
-    $spec = $Config.profiles[$Name]
-    $values = [ordered]@{}
-    $sources = @{}
-    foreach ($entry in $spec.fields.GetEnumerator()) {
-        $reference = "op://$($Config.vault)/$($spec.item)/$($entry.Value)"
-        if (!$sources.ContainsKey($reference)) {
-            $raw = & op read $reference --account $Config.account --no-newline 2>$null
-            if ($LASTEXITCODE -ne 0 -or $raw -isnot [string] -or [string]::IsNullOrWhiteSpace($raw)) {
-                throw "Missing or unreadable single-line field $reference. Existing cache retained."
-            }
-            $sources[$reference] = $raw
-        }
-        $values[$entry.Key] = $sources[$reference]
+function Sync-CachedProfile($Config, [string[]]$Names, $Directory) {
+    # A reset rotates several fields on one item. Request only the selected fields once.
+    $items = @{}
+    foreach ($name in $Names) {
+        $spec = $Config.profiles[$name]
+        if (!$items.ContainsKey($spec.item)) { $items[$spec.item] = @{} }
+        foreach ($label in $spec.fields.Values) { $items[$spec.item][$label] = $null }
     }
+    foreach ($item in $items.Keys) {
+        $values = $items[$item]
+        $fields = ($values.Keys | ForEach-Object { "label=$_" }) -join ','
+        try {
+            $raw = & op item get $item --vault $Config.vault --account $Config.account --fields $fields --format json --reveal 2>$null
+            if ($LASTEXITCODE -ne 0) { throw 'Read failed' }
+            $rows = $raw | ConvertFrom-Json -AsHashtable
+            foreach ($row in $rows) {
+                if (!$values.ContainsKey($row.label) -or $null -ne $values[$row.label]) { throw 'Unexpected field' }
+                $values[$row.label] = $row.value
+            }
+        } catch { throw "Could not read the requested fields from $item. Existing cache retained." }
+        foreach ($label in $values.Keys) {
+            $value = $values[$label]
+            if ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($value) -or $value -match '[\r\n]') {
+                throw "Missing or unreadable single-line field $item/$label. Existing cache retained."
+            }
+        }
+    }
+    foreach ($name in $Names) {
+        $spec = $Config.profiles[$name]
+        $values = [ordered]@{}
+        foreach ($entry in $spec.fields.GetEnumerator()) { $values[$entry.Key] = $items[$spec.item][$entry.Value] }
+        Write-CachedProfile $Config $name $Directory $values
+    }
+}
+
+function Write-CachedProfile($Config, $Name, $Directory, $Values) {
     $record = @{
         contract = Get-ProfileContractHash $Config $Name
         synced = [DateTimeOffset]::UtcNow.ToString('o')

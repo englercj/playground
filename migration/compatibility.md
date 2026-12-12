@@ -18,6 +18,6 @@ Check that oversized imports can open without truncation. Verify the largest sou
 
 ## Links and ownership
 
-The fragment in an old bookmark never reaches the server. After the host redirect, the [browser route handler](../web/src/routes.ts) translates `/#/edit/<slug>` to `/p/<slug>`, `/#/edit` to `/new` and `/#/search?q=…` to a Discover search. Test both hostnames with mixed-case public and unlisted slugs, missing slugs and search terms. Check v1 API traffic for remaining consumers before retiring read routes.
+The fragment in an old bookmark never reaches the server. After the host redirect, the [browser route handler](../web/src/routes.ts) translates `/#/edit/<slug>` to `/p/<slug>`, `/#/edit` to `/new` and `/#/search?q=…` to a Discover search. Test both hostnames with mixed-case public and unlisted slugs, missing slugs and search terms. The owner confirmed that the hosted v1 page was the only supported client of the v1 API. Preserve old page links when retiring the API.
 
 Any signed-in account with enough project slots and storage may claim an active unowned import. Competing claims must produce one owner. Confirm the winning account can edit at the existing link and another account can fork without modifying the parent. Use the [staging fixtures](../api/acceptance/README.md) for hosted checks.

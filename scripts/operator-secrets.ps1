@@ -32,10 +32,14 @@ if ($Action -eq 'Run') {
     if (!$Command) { throw 'Run requires -Command with a native executable.' }
     exit (Invoke-CachedCommand $config $Profile $directory $Command $ArgumentList)
 }
+if ($Action -eq 'Sync') {
+    Sync-CachedProfile $config $Profile $directory
+    foreach ($name in $Profile) { Write-Output "Synced $name." }
+    return
+}
 foreach ($name in $Profile) {
     $path = Join-Path $directory "$name.dpapi"
     switch ($Action) {
-        Sync { Sync-CachedProfile $config $name $directory; Write-Output "Synced $name." }
         Status {
             if (!(Test-Path -LiteralPath $path)) { Write-Output "$name  missing"; continue }
             $record = Read-CachedProfile $config $name $directory
