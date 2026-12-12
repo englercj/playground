@@ -138,12 +138,27 @@ test('external scripts are ordered, read-only and staged until Apply',async({pag
   await page.goto('/new');await openFiles(page);
   const runtime=page.getByRole('button',{name:'Runtime & scripts'});
   await runtime.click();
-  for(const name of ['a','b']){
-    await page.getByRole('button',{name:'Add external script'}).click();
-    const input=page.getByLabel('HTTPS URL');
-    await input.fill('https://example.org/'+name+'.js');
-    await page.getByRole('button',{name:'Add',exact:true}).click();
-  }
+  const input=page.getByLabel('External script URL');
+  const add=page.getByRole('button',{name:'Add script',exact:true});
+  const dialog=page.getByRole('dialog',{name:'Runtime & scripts'});
+  await expect(input).toBeEditable();
+  await expect(page.getByLabel('Other website')).toBeVisible();
+  await input.fill('http://example.org/a.js');
+  await add.click();
+  await expect(dialog.getByRole('alert')).toContainText('HTTPS');
+  await expect(page.getByLabel('Script 1 URL')).toHaveCount(0);
+  await input.fill('https://example.org/a.js');
+  await page.getByRole('button',{name:'Apply',exact:true}).click();
+  await expect(dialog.getByRole('alert')).toContainText('Add the script');
+  await expect(input).toBeFocused();
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  await expect(dialog).toBeVisible();
+  await input.fill('https://example.org/b.js');
+  await add.click();
+  await expect(input).toHaveValue('');
+  await expect(input).toBeFocused();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
   await page.getByLabel('Move script 2 up').click();
   await expect(page.getByLabel('Script 1 URL')).toHaveValue('https://example.org/b.js');
   await expect(page.getByLabel('Script 1 URL')).not.toBeEditable();
@@ -179,9 +194,8 @@ test('adding a script combines its site with manual permission for this page onl
   await runtime.click();
   await page.getByLabel('Other website').fill('https://data.example/path');
   await page.getByRole('button',{name:'Add website'}).click();
-  await page.getByRole('button',{name:'Add external script'}).click();
-  await page.getByLabel('HTTPS URL').fill('https://scripts.example/test.js');
-  await page.getByRole('button',{name:'Add',exact:true}).click();
+  await page.getByLabel('External script URL').fill('https://scripts.example/test.js');
+  await page.getByRole('button',{name:'Add script',exact:true}).click();
   expect(calls).toEqual([]);
   await page.getByRole('button',{name:'Apply',exact:true}).click();
   await expect.poll(()=>calls).toEqual(['script','data']);

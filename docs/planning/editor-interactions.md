@@ -33,7 +33,7 @@ Check a signed-out desktop and phone, a nested filename requiring encoding, a sh
 
 ## Runtime and scripts
 
-**Files → Runtime & scripts** shows the [PixiJS version](catalog.md), a scrollable list of read-only script URLs and Network permissions. Each row supports moving up or down and removal. **Add external script** accepts one HTTPS URL for a classic browser script. Run scripts in order after Pixi. Existing saved module and catalog entries remain readable. Apply validates the draft and selected build before changing the document. Cancel discards staged edits.
+**Files → Runtime & scripts** shows the [PixiJS version](catalog.md), a scrollable list of read-only script URLs and Network permissions. Each row supports moving up or down and removal. The inline **External scripts** field accepts a classic script’s HTTPS URL. Enter or **Add script** appends a row and returns focus to the cleared field. Apply keeps the panel open if a URL is still pending. Run scripts in order after Pixi. Existing saved module and catalog entries remain readable. Apply validates the draft and selected build before changing the document. Cancel discards staged edits.
 
 Network permissions appears inline. Apply combines the sites of scripts the viewer just added with manually granted HTTPS origins. Remove the automatic grant with the last script for that origin. Applying a revocation stops the previous frame. Opening a draft or saved link never grants access. Review external resources opens this same panel for approval. Grants are local to the viewer, never saved or shared, and expire on reload. Test grant and revocation, cancel after reordering scripts, unavailable builds and reopening saved versions.
 

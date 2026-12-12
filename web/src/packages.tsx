@@ -3,7 +3,6 @@ import {httpsUrl,validateDocument,type ProjectDocument,type Dependency} from '@p
 import {ArrowDown,ArrowUp,Plus,Trash2} from 'lucide-preact';
 import {pixiVersions,pinPixi} from './pixi-versions';
 import {Modal} from './ui';
-
 import {externalOrigins} from './preview';
 
 // Permissions belong to this viewer and page only. Saved documents can suggest sites, never grant them.
@@ -21,7 +20,9 @@ interface Props {
 }
 export function Packages({doc,apply,close,grants,media}:Props){
     const [allowed,setAllowed]=useState(grants),[website,setWebsite]=useState('');
-    const [deps,setDeps]=useState(doc.packages),[adding,setAdding]=useState(false),[url,setUrl]=useState('');
+    const [deps,setDeps]=useState(doc.packages),[url,setUrl]=useState('');
+    const scriptInput=useRef<HTMLInputElement>(null);
+    const [scriptError,setScriptError]=useState('');
     const [error,setError]=useState(''),[busy,setBusy]=useState(false);
     const lifetime=useRef(new AbortController());
     useEffect(()=>()=>lifetime.current.abort(),[]);
@@ -55,17 +56,24 @@ export function Packages({doc,apply,close,grants,media}:Props){
         }
         setDeps(next);
     }
-    function back(){setAdding(false);setError('');setUrl('');}
-    function add(){
+    function addScript(){
+        setError('');
         try{
-            const next:Dependency[]=[...deps,{kind:'classic',url:httpsUrl(url)}];
+            const href=httpsUrl(url.trim());
+            const next:Dependency[]=[...deps,{kind:'classic',url:href}];
             validateDocument({...doc,packages:next},{allowOversized:true});
-            const site=new URL(url).origin;
+            const site=new URL(href).origin;
             if(site!==media&&!allowed.has(site))setAllowed(new Map(allowed).set(site,'script'));
-            setDeps(next);back();
-        }catch(e){setError((e as Error).message);}
+            setDeps(next);setUrl('');setScriptError('');
+        }catch(e){setScriptError((e as Error).message);}
+        scriptInput.current?.focus();
     }
     async function finish(){
+        if(url.trim()){
+            setScriptError('Add the script or clear the field before applying.');
+            scriptInput.current?.focus();
+            return;
+        }
         setBusy(true);
         try{
             if(website.trim())throw Error('Add the website or clear the field before applying.');
@@ -76,15 +84,7 @@ export function Packages({doc,apply,close,grants,media}:Props){
         }catch(e){setError(String(e));}finally{setBusy(false);}
     }
     function move(i:number,j:number){const next=[...deps];[next[i],next[j]]=[next[j],next[i]];setDeps(next);}
-    if(adding)return <Modal key="add" title="Add external script" close={back}>
-        <form onSubmit={e=>{e.preventDefault();add();}}>
-            <label>HTTPS URL<input type="url" required autoFocus placeholder="https://example.com/script.js" value={url} onInput={e=>setUrl(e.currentTarget.value.trim())}/></label>
-            <p class="hint">Applying this script allows the preview to contact its site until you reload. Editor types unavailable.</p>
-            {error&&<p role="alert">{error}</p>}
-            <div class="actions"><button type="button" onClick={back}>Back</button><button class="primary">Add</button></div>
-        </form>
-    </Modal>;
-    return <Modal key="list" title="Runtime & scripts" close={close}>
+    return <Modal title="Runtime & scripts" close={close}>
         <label>PixiJS version<select value={selected} disabled={busy} onChange={e=>{setSelected(e.currentTarget.value);setError('');}}>
             <option value="current">{currentLabel} · Current</option>
             {versions.filter(v=>(includePre||!v.includes('-'))&&v!==currentLabel).map(v=><option key={v} value={v}>{v}</option>)}
@@ -92,13 +92,19 @@ export function Packages({doc,apply,close,grants,media}:Props){
         <label class="checkbox"><input type="checkbox" checked={includePre} disabled={busy} onChange={e=>{setIncludePre(e.currentTarget.checked);if(selected.includes('-'))setSelected('current');}}/> Include prereleases</label>
         {versionError?<p role="status">{versionError} <button onClick={()=>setRetry(retry+1)}>Retry versions</button></p>:!versions.length&&<p>Loading PixiJS releases…</p>}
         <h3 class="field-title">External scripts</h3>
+        <p class="hint">Adding a script allows access to its site when you apply changes. Editor types unavailable.</p>
         {!!deps.length&&<div class="script-list">{deps.map((dep,i)=><div class="script-row" key={i}>
             <input readOnly aria-label={'Script '+(i+1)+' URL'} title={dep.url} value={dep.url} onFocus={e=>e.currentTarget.select()}/>
             <button class="tool" title="Move up" aria-label={'Move script '+(i+1)+' up'} disabled={busy||!i} onClick={()=>move(i,i-1)}><ArrowUp size={16}/></button>
             <button class="tool" title="Move down" aria-label={'Move script '+(i+1)+' down'} disabled={busy||i===deps.length-1} onClick={()=>move(i,i+1)}><ArrowDown size={16}/></button>
             <button class="tool" title="Remove" aria-label={'Remove script '+(i+1)} disabled={busy} onClick={()=>remove(i)}><Trash2 size={16}/></button>
         </div>)}</div>}
-        <button disabled={busy} onClick={()=>{setError('');setAdding(true);}}><Plus size={16}/>Add external script</button>
+        <form class="script-row" onSubmit={e=>{e.preventDefault();addScript();}}>
+            <input ref={scriptInput} type="url" aria-label="External script URL" placeholder="https://site.com/lib.js"
+                required disabled={busy} value={url} onInput={e=>{setUrl(e.currentTarget.value);setScriptError('');}}/>
+            <button disabled={busy}><Plus size={16}/>Add script</button>
+        </form>
+        {scriptError&&<p role="alert">{scriptError}</p>}
         <h3 class="field-title">Network permissions</h3>
         <p class="hint">The preview can send data to allowed sites until you reload. Only allow sites you trust.</p>
         {!!rows.length&&<div class="script-list">{rows.map(site=><div class="script-row" key={site}>
