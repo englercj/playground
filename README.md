@@ -47,6 +47,8 @@ For machines without Chrome, install the pinned browser using `npx playwright in
 
 ## Release
 
+Use the [v2 launch checklist](docs/operations/launch-readiness.md) to resume acceptance, check remaining production work and record cutover decisions.
+
 GitHub Actions builds a candidate from an integrated commit on `main`. The release artifact contains a per-file SHA-256 manifest, migration version, web assets, runtime packs, Worker, Function and importer. The staging and production workflows verify those bytes before deployment. The infrastructure configuration names the exact Neon project, branch and hostnames for each environment. See [promotion and rollback](docs/operations/release.md), [operator credentials](docs/operations/operator-secrets.md), [attended staging acceptance](api/acceptance/README.md) and the [implementation plan](docs/planning/implementation.md).
 
 The original application is available at `release/v1.x` on the `v1.6.3` baseline. The design fixtures and bunny artwork use Git LFS.

@@ -1,5 +1,7 @@
 # Staging, promotion and rollback
 
+Track the first v2 launch in the [launch checklist](launch-readiness.md). Record the accepted commit and staging run there before promotion.
+
 Run commands from a checkout of the integrated candidate. The [environment map](../../config/environments.json) names the target Worker, Neon project and branch. Staging is `br-silent-shadow-bdllvhiu`. Production is `br-odd-meadow-bdct06hu`. Both are in `cold-union-61997334`. The named project actually runs PostgreSQL 19 in AWS Ohio. The local disposable integration database runs PostgreSQL 18.
 
 ## Build and deploy staging
