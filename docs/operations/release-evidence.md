@@ -4,12 +4,12 @@ Run the tools from the repo root with the Node version in `.node-version`. They 
 
 ## Fetch and compare
 
-Use a fresh directory for each download and report. Set `$sha`, `$ci` and `$stagingRun` to the candidate and successful run IDs identified in the [release runbook](release.md). Keep the original independent local package built with the pinned toolchain and runtime packs.
+Use a fresh directory for each download and report. Set `$sha`, `$ci` and `$stagingRun` to the candidate and successful run IDs identified in the [release runbook](release.md). Keep the original independent local package built with the pinned toolchain using `npm run build`, `npm run release:pack` and `npm run release:verify` in a clean checkout.
 
 ```powershell
 $repository = gh repo view --json nameWithOwner --jq .nameWithOwner
-$work = ".local/evidence/$sha"
-New-Item -ItemType Directory -Path $work -Force | Out-Null
+$work = ".local/evidence/$sha-$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ'))"
+New-Item -ItemType Directory -Path $work | Out-Null
 node scripts/release/fetch-runs.mjs $repository $ci $stagingRun "$work/downloads"
 node scripts/release/compare.mjs $sha release "$work/downloads/ci" "$work/downloads/staging"
 ```
@@ -52,7 +52,7 @@ Write `input.json` in `$work`. Paths resolve relative to that file. The followin
 }
 ```
 
-For earlier measurements add top-level `prior` (the earlier extracted release directory) and `priorReason` (which changes were reviewed and why the named checks still apply). Keep each check's original commit. For an additional signed-out provider probe add `checks.delivery` with its JSON path and command. Store supplemental visual, permission, quota or cleanup receipts alongside the handoff as applicable.
+For earlier measurements add top-level `prior` (the earlier extracted release directory) and `priorReason` (which changes were reviewed and why the named checks still apply). Keep each check's original commit. For an additional signed-out provider probe add `checks.delivery` with its JSON path and command. Store supplemental visual, ownership, quota or cleanup receipts alongside the handoff as applicable.
 
 ```powershell
 node scripts/release/evidence.mjs "$work/input.json" "$work/report"

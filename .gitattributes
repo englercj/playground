@@ -11,3 +11,6 @@
 *.tsx text eol=lf
 *.css text eol=lf
 *.yml text eol=lf
+web/index.html text eol=lf
+web/public/_headers text eol=lf
+web/public/environment.json text eol=lf

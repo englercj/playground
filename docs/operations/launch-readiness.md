@@ -1,8 +1,8 @@
 # Pixi Playground v2 launch checklist
 
-**On hold as of December 11, 2026.** The owner has more changes planned. V1 remains live. Production deployment, the write freeze, DNS cutover, opening writes and v1 retirement each await owner approval.
+**Status** — Staging verification is in progress. No production cutover is scheduled. Production deployment, the write freeze, DNS cutover, opening writes and v1 retirement each await owner approval.
 
-**Resume here.** Finish the remaining changes on `main`, choose the integrated commit and refresh the evidence below. Check credential and artifact expiry before scheduling acceptance. Candidate testing and production preparation can proceed in parallel once the owner resumes launch work.
+Choose the integrated commit and refresh the evidence below. Check credential and artifact expiry before scheduling acceptance.
 
 | Decision | Record when known |
 | --- | --- |
@@ -15,25 +15,19 @@
 
 Check off work with a date, environment and evidence reference. Reopen affected checks when the candidate or environment changes. Keep secrets, backups and per-record evidence off GitHub.
 
-## December 11 baseline
+## Last tested build
 
-The reviewed staging commit was [`87ef314`](https://github.com/englercj/playground/commit/87ef3147f8d688ec472bc41bcbe144ae68f66375). Use these results for comparison when selecting the final candidate.
+These results describe [`b79c842`](https://github.com/englercj/playground/commit/b79c842619c0d57fdf359251c0067346d43ae6c4). Record the final acceptance decision separately above.
 
-| Check | Evidence |
-| --- | --- |
-| Integrated release | Clean `main` matched GitHub and staging. [CI](https://github.com/englercj/playground/actions/runs/48887863864) and [full staging deployment](https://github.com/englercj/playground/actions/runs/48888624414) passed. All 344 local, CI and staging files matched. |
-| Manifest SHA-256 | `7c3bde6b7c1801d1faffa034dc7947d4bff77a04fcc53597e33f08d96221a175` |
-| Chrome | Local and hosted staging each recorded 41 passes and three desktop-only skips in the phone viewport. See `.local/evidence/87ef314-copy/report/handoff.md` on the operator workstation. |
-| Earlier staging acceptance | GitHub save, signed-out reopen, ownership checks and replacement passed on `8a607f9`. The delivery probe on `0d7eea7` confirmed MISS then HIT with zero Function calls and SQL statements. |
-| Earlier Pixel 10 Pro XL | On `8a607f9` over Wi-Fi, median time to frame was 1,789 ms cold, 1,570 ms warm and 645 ms after edits including debounce. |
-| Earlier local rehearsal | On `8a607f9`, all 17,676 playgrounds reconciled in 42.6 seconds locally. 17,352 public, 324 unlisted, zero unmapped, zero assigned owners. All 723 public pages checked. Hosted publication time remains unknown. |
-| Earlier compatibility before the jsDelivr switch | 7,867 mirrored runtimes, 9,103 unresolved relative selectors, 699 external HTTPS and seven mixed-content URLs. These describe dependency availability. Representative playback matched v1. Individual playgrounds may still need repairs. |
-
-The earlier report is at `.local/evidence/tooling-verification-0d7eea7/clean-report/handoff.md`. The deployed files changed since those measurements. The December 11 candidate still lacks attended, physical-device and full rehearsal evidence for its own release.
+- [CI](https://github.com/englercj/playground/actions/runs/48947219195) and [full staging](https://github.com/englercj/playground/actions/runs/48947700745) passed. All 56 files matched the local package. Manifest SHA-256 was `b3385c5941eb81d524931f2f9805ba53b1e3fe0f3757f8a6ef08c54a3c2b8b4c`.
+- Local Chrome and Chrome against staging each recorded 53 passes and five desktop-only skips at phone width. Attended GitHub and physical Pixel tests remain open on this build.
+- The local rehearsal reconciled 17,676 playgrounds (17,352 public, 324 unlisted, all unowned), verified 723 public pages and matched 12 playback samples to v1. The aggregate source digest was `4e7181bcc86922ed90ab924713c35dd7fe789bbdfcc7e53820cb479c0d560dcb`.
+- The [runtime audit](../../migration/README.md#legacy-playback) counted 5,848 matching CDN builds, 1,976 changed files, 59 unavailable builds, 9,103 unresolved relative selectors, 683 external HTTPS runtimes and seven mixed-content URLs across imported playgrounds. Only sampled programs were replayed.
+- Earlier measurements on `8a607f9` covered GitHub ownership and the Pixel 10 Pro XL over Wi-Fi (median cold 1,789 ms, warm 1,570 ms, edit 645 ms). The delivery probe on `0d7eea7` observed MISS then HIT with zero Function calls or SQL statements. Recheck these on the accepted build.
 
 ## 1. Accept the final candidate
 
-- [ ] Check [staging credentials](release.md) before redeploying. The recorded deploy and purge tokens expire January 9, 2027 UTC. The baseline staging release artifact expires February 9, 2027 UTC. Confirm availability for the selected run.
+- [ ] Check [staging credentials](release.md) before redeploying. The recorded deploy and purge tokens expire January 9, 2027 UTC. The release archives for `b79c842` expire February 10, 2027 UTC. Confirm availability for the selected run.
 - [ ] Confirm a clean integrated commit, successful hosted checks and full staging deployment. Compare every file and digest with a clean local package. Remove temporary branches and worktrees, retaining `release/v1.x`.
 - [ ] Run Chrome locally and against staging. Record desktop, phone viewport and skipped cases separately.
 - [ ] Run [attended acceptance](../../api/acceptance/README.md) with synthetic data and owner-assisted GitHub sign-in. Edit both files, save, reopen signed out, save again and verify replacement. Check foreign-owner denial, visibility, fork, competing claims and deletion.
@@ -44,13 +38,13 @@ The earlier report is at `.local/evidence/tooling-verification-0d7eea7/clean-rep
 
 ## 2. Prepare production
 
-At review, the production branch and runtime role existed. Production Auth, the Playground Function, candidate hostnames, GitHub production environment and release tag ruleset were absent. Recheck live state using the [operator procedure](operator-secrets.md).
+The December 12 review found an unprotected production branch with the runtime role. The migration role, production Auth, Playground Function, candidate and media DNS records, GitHub production environment and tag ruleset were absent. Recheck live state using the [operator procedure](operator-secrets.md).
 
 - [ ] Verify production branch protection, runtime and migration grants, storage buckets, snapshot publisher, reader credentials and scoped Cloudflare deployment and purge tokens.
 - [ ] Enable production Auth. Register a separate GitHub application with the exact production callback ending in `/callback/github`. Trust the candidate and canonical origins.
 - [ ] Configure the GitHub `production` environment, required reviewers, protected `v2.*` tags and [deployment bindings](release.md). Keep `PUBLIC_ROUTING_ENABLED` and `PUBLIC_WRITES_ENABLED` false. Restrict the smoke exception to a verified disposable identity.
 - [ ] Resolve media testing before the DNS switch. Candidate uploads return URLs on `media.pixiplayground.com`, while the first deployment binds only the candidate hosts. Verify how the browser will reach those URLs.
-- [ ] Estimate the read-only window using measured hosted transfer and verification times with synthetic data on an isolated target. Include backup, restore, reconciliation, smoke tests and rollback time. Agree on the window and abort criteria with the owner.
+- [ ] Estimate the read-only window using measured hosted transfer and verification times with synthetic data on an isolated target. Include backup, restore, reconciliation, smoke tests and rollback time. Check actual database, compute, storage, egress and Worker usage against current provider allowances. Agree on the window and abort criteria with the owner.
 
 ## 3. Coordinate cutover
 

@@ -3,12 +3,12 @@ name: pixi-operator-secrets
 description: Find and sync Pixi Playground Neon staging and production credentials, or run a local tool with their encrypted Windows cache.
 ---
 
-Use PowerShell 7.3+ and the [operator script](../../../scripts/operator-secrets.ps1). From another worktree, invoke the script by absolute path and keep the current directory on the application under test.
+Use PowerShell 7.3+ and the [operator script](../../../scripts/operator-secrets.ps1). Run from the checkout under test. Resolve the wrapper with `$ops = Join-Path (git rev-parse --show-toplevel) 'scripts/operator-secrets.ps1'` and invoke it with `& $ops`.
 
 1. Use `-Action Sources` for item and field references, and `-Action Status` for local cache availability. Both work with 1Password locked.
 2. For an authorized consumer, use `-Action Run -Profile <name> -Command <executable> -ArgumentList @(...)`. Select only the profiles needed. The child inherits the working directory and receives the fields through its environment. Use a command that keeps those values out of logs.
 3. An attended `-Action Sync -Profile <name>` reads the selected fields from the Pixi vault under the operator Windows identity. Sync after rotation. Report a missing item or field by name. Keep ACLs owner-only.
-4. Use attended GitHub sign-in and the staging ownership fixture described in the [implementation handoff](../../../docs/planning/implementation.md#verify-ownership-and-github-sign-in). The tester handles their own GitHub credentials and MFA. The [migration guide](../../../docs/planning/migration.md#local-rehearsal-input) gives the plain SQL path and checksum directly. Keep dumps and browser sessions out of commits, CI and shared staging.
+4. Follow the [attended staging procedure](../../../api/acceptance/README.md) for GitHub sign-in and the foreign-owner fixture. The tester handles credentials and MFA. Use the [restricted rehearsal procedure](../../../migration/README.md#restricted-workstation-rehearsal) for private SQL and its independent checksum. Keep dumps, per-record evidence and browser sessions out of commits, CI and shared staging.
 
 Choose one runtime profile per process: `database-staging` or `database-production`. Both set `RUNTIME_DATABASE_URL` and its `DATABASE_URL` alias from the selected branch. Use a separate migration profile for DDL.
 

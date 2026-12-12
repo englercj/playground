@@ -2,7 +2,7 @@
 
 **Files → Runtime & scripts** selects a PixiJS release. The starter pins 8.23.0. New releases appear through jsDelivr metadata without an application release. The picker starts at 4.0.3. Module projects prefer an ES module and can use a global browser build. Classic projects require a global build. Apply verifies the file against the release SHA-256 and saves the exact version, path and digest in the draft. A failed selection preserves the previous runtime. Switching major versions can require source changes.
 
-Enter an HTTPS URL under **External scripts** and press Enter or select **Add script**. Preview runs these classic scripts in list order after Pixi. Existing saved package locks remain readable. Opening and reloading a shared playground automatically runs its scripts in the sandbox. Browser cross-origin rules still apply. See [Runtime and scripts](editor-interactions.md#runtime-and-scripts).
+Enter an HTTPS URL under **External scripts** and press Enter or select **Add script**. Preview runs these classic scripts in list order after Pixi. Existing saved package locks remain readable. Opening and reloading a shared playground automatically runs its scripts in the sandbox. Browser cross-origin rules still apply. See the [version picker](../web/src/pixi-versions.ts) and [preview runner](../runner/src/bootstrap.ts).
 
 ## Editor declarations
 
@@ -19,11 +19,11 @@ The loader verifies declarations against their digests, preserves paths for Type
 
 ## Historical builds
 
-Use only jsDelivr for official Pixi builds. The [migration guide](../../migration/README.md) explains the audit files. Of 249 distinct original hashes, 164 map to identical files and 78 to different browser files for the requested version. Seven lack an available browser build. Some selectors also lack an original hash. Preserve source and selector even if no build can be selected. The runner reports the missing runtime and still attempts the source. Never publish the v1 comparison cache. Verify selected files by their own SHA-256 and compare playback with the release/v1.x worktree.
+Use only jsDelivr for official Pixi builds. The [migration guide](../migration/README.md) explains the audit files. Of 249 distinct original hashes, 164 map to identical files and 78 to different browser files for the requested version. Seven lack an available browser build. Some selectors also lack an original hash. Preserve source and selector even if no build can be selected. The runner reports the missing runtime and still attempts the source. Never publish the v1 comparison cache. Verify selected files by their own SHA-256 and compare playback with the release/v1.x worktree.
 
 ## Verification
 
-Run the browser suite against a local build. To check real browser files, declarations and F12 navigation across major versions, run the following in PowerShell.
+From the repository root, follow the [browser test setup](../README.md#check-a-change). To check real browser files, declarations and F12 navigation across major versions, run the following in PowerShell.
 
 ```powershell
 $env:PIXI_TEST_LIVE_CDN = '1'

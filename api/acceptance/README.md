@@ -1,6 +1,6 @@
 # Hosted staging acceptance
 
-Run from the repository root with the exact integrated main commit already deployed. The harness checks the SHA returned by `/environment.json`. It opens one ephemeral Chromium profile, edits the two-file starter and starts GitHub sign-in through Save. The tester completes sign-in and MFA in that browser. A second empty context opens the signed-out link. The receipt contains measurements, status codes, content digests and provider counts. The browser keeps its own session.
+Run from the repository root on the operator workstation with the exact integrated main commit already deployed. Install the [workspace dependencies](../../README.md#run-the-guest-editor), set up [operator profiles](../../docs/operations/operator-secrets.md) and install Playwright Chromium with `npx playwright install chromium`. The harness checks the SHA returned by `/environment.json`. It opens one ephemeral Chromium profile, edits the two-file starter and starts GitHub sign-in through Save. The tester completes sign-in and MFA in that browser. A second empty context opens the signed-out link. The receipt contains measurements, status codes, content digests and provider counts. The browser keeps its own session.
 
 ## Prepare the branch
 
@@ -15,7 +15,7 @@ $receipt = Join-Path $env:LOCALAPPDATA "PixiPlayground/acceptance/staging-$sha-$
 & ./scripts/operator-secrets.ps1 -Action Run -Profile @('database-staging','neon-project','neon-staging','storage-staging') -Command node -ArgumentList @('api/acceptance/staging.mjs',$sha,$receipt)
 ```
 
-The CLI uses the installed Playwright Chromium build. Install it with `npx playwright install chromium` if necessary. The tester has ten minutes for the attended sign-in.
+Keep the receipt outside the checkout and include it in the [release evidence](../../docs/operations/release-evidence.md). The tester has ten minutes for the attended sign-in.
 
 ## Synthetic writes
 

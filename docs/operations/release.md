@@ -2,21 +2,21 @@
 
 Track the first v2 launch in the [launch checklist](launch-readiness.md). Record the accepted commit and staging run there before promotion.
 
-Run commands from a checkout of the integrated candidate. The [environment map](../../config/environments.json) names the target Worker, Neon project and branch. Staging is `br-silent-shadow-bdllvhiu`. Production is `br-odd-meadow-bdct06hu`. Both are in `cold-union-61997334`. The named project actually runs PostgreSQL 19 in AWS Ohio. The local disposable integration database runs PostgreSQL 18.
+Run PowerShell commands from the root of a clean checkout of the integrated candidate. Use the [pinned build tools](../../README.md#run-the-guest-editor) and an authenticated GitHub CLI. The [environment map](../../config/environments.json) names the target Worker, Neon project and branch. Staging is `br-silent-shadow-bdllvhiu`. Production is `br-odd-meadow-bdct06hu`. Both are in `cold-union-61997334`. The named project actually runs PostgreSQL 19 in AWS Ohio. The local disposable integration database runs PostgreSQL 18.
 
 ## Build and deploy staging
 
-Push the integrated commit on `main` and identify its successful **V2 checks** run. The release scripts reject modified release bytes and a different commit. A release directory must be new when packing. The hosted artifact already includes the compatibility runtime files.
+Push the integrated commit on `main` and identify its successful **V2 checks** run. The release scripts reject modified release bytes and a different commit. A release directory must be new when packing. The [runtime guide](../runtime.md) explains how the browser loads PixiJS. Keep historical comparison files out of release packages.
 
 ```powershell
 $sha = git rev-parse HEAD
 $ci = gh run list --workflow checks.yml --branch main --commit $sha --status success --limit 1 --json databaseId --jq '.[0].databaseId'
 if (!$ci) { throw 'A successful check run for this commit is required' }
-gh workflow run staging.yml --ref main -f checks_run=$ci
+gh workflow run staging.yml --ref main -f checks_run=$ci -f scope=full
 gh run list --workflow staging.yml --branch main --limit 5
 ```
 
-Select the run dispatched for that input. Run `gh run watch $stagingRun --exit-status`. Download its `deployment-receipt` and `playground-release` artifacts to new directories. Keep the receipt with the manifest and the acceptance evidence. The release manifest SHA-256 identifies the exact set of per-file digests.
+Set `$stagingRun` to the numeric ID of the run dispatched for that input. Run `gh run watch $stagingRun --exit-status`. Use the [evidence procedure](release-evidence.md) to compare downloads with your independent local package. The commands below are for inspecting a hosted release in a checkout without a `release/` directory. Keep the receipt with the manifest and the acceptance evidence. The release manifest SHA-256 identifies the exact set of per-file digests.
 
 While the hosted Neon bindings are being prepared, `gh workflow run staging.yml --ref main -f checks_run=$ci -f scope=edge-only` deploys the shell, preview and Worker from those same artifacts. Its `edge-only-deployment-receipt` documents the public endpoints. Production promotion requires the subsequent full staging deployment and its `deployment-receipt`.
 
@@ -61,7 +61,7 @@ gh workflow run production.yml --ref $tag -f staging_run=$stagingRun
 gh run list --workflow production.yml --limit 5
 ```
 
-Approve the protected environment job for the selected tag. The workflow checks tag/manifest equality, the successful source staging run and ancestry on main. It promotes the same bytes with production bindings. The initial Worker deployment uses `candidate.pixiplayground.com` and `candidate-media.pixiplayground.com`. The production Function closes writes to the general public during verification.
+Approve the protected environment job for the selected tag. The workflow checks tag/manifest equality, the successful source staging run and ancestry on main. It promotes the same bytes with production bindings. The initial Worker deployment uses `candidate.pixiplayground.com` and `candidate-media.pixiplayground.com`. The production Function closes writes to the general public during verification. Confirm the target tables and publication prefixes are empty. Defer signed-in checks until the import finishes, since opening the library can create an account.
 
 Freeze and drain the v1 `POST /api/playground` and `PUT /api/playground/:slug` routes, including direct origin access. Keep v1 reads available. Use the [frozen import and reconciliation procedure](../../migration/README.md#production-freeze-and-rollback) against the final backup, store a copy independently of the droplets, and verify a restore. Compare all records and both gallery visibility counts. Recheck the two legacy hosts, direct public and unlisted links, OAuth and disposable save/fork/upload/delete against production before the DNS switch.
 
@@ -79,7 +79,9 @@ gh workflow run production.yml --ref $tag -f staging_run=$stagingRun
 
 **Before real v2 writes**, close the candidate to general writes, abandon the failed import target and preserve its evidence. If routing has switched, remove only the new v2 public hostname bindings and restore the recorded v1 DNS values. Verify the v1 public routes and resume v1 writes with the owner. The next attempt requires a fresh freeze and dump.
 
-**After real v2 writes**, Postgres remains authoritative. Close the production write gate while investigating. Select the previous production-compatible protected tag and its successful staging run. Verify the previous release supports the current additive schema and current saved documents. Use the same production workflow with the earlier artifact. A data defect requires a forward repair.
+**After real v2 writes**, close the write gate and keep Postgres authoritative. On the first launch, preserve acknowledged writes and repair forward. There is no previous compatible v2 release.
+
+For later releases, use `$previousTag` and `$previousStagingRun` only after verifying compatibility with the current schema and saved documents. Repair data defects forward. Wait for each deployment to succeed before continuing.
 
 ```powershell
 gh variable set PUBLIC_WRITES_ENABLED --env production --body false

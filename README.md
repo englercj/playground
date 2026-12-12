@@ -1,54 +1,72 @@
 # Pixi Playground
 
-Pixi Playground runs editable JavaScript and TypeScript playgrounds in a browser sandbox. Guests can edit a two-file Pixi starter locally. GitHub sign-in enables Save, Fork, Claim and uploads. Shared links and the first Discover page read published JSON through Cloudflare.
+Write JavaScript or TypeScript, see PixiJS render as you edit, and share a playground by URL. Guests can edit and recover drafts locally. The hosted app uses GitHub sign-in to save, fork, claim and upload files.
 
-## Run locally
+## Run the guest editor
 
-Use Node 24.24.0, npm 11.21.3, Git LFS, and Docker with Linux containers. Run the following in PowerShell from the checkout. The Compose database listens on loopback. These credentials are for disposable local data.
+Use [Node.js 24.24.0](.node-version), [npm 11.21.3](package.json) and Git LFS for the bunny icon. Run commands from the repository root. The editor works without Docker, cloud credentials or a database.
 
-```powershell
+```sh
 git lfs pull
 npm ci --ignore-scripts
-docker compose up -d --wait
-$env:LOCAL_DATABASE_URL = 'postgres://playground:local-playground@127.0.0.1:55432/playground'
-$env:MIGRATION_DATABASE_URL = $env:LOCAL_DATABASE_URL
-$env:TEST_DATABASE_URL = $env:LOCAL_DATABASE_URL
 npm run build
-npm run migrate
 node scripts/local.mjs
 ```
 
-Open [Discover](http://127.0.0.1:4173/) or the [guest editor](http://127.0.0.1:4173/new). The local server applies migrations and seeds three synthetic projects in the specified loopback database. It serves the compiled UI, the real edge router and a filesystem object store. Local GitHub sign-in is disabled. The integration suite uses two synthetic identities and a loopback signing-key endpoint. Staging exercises the managed OAuth provider. For frontend development, `npm run dev` starts Vite. Set `LOCAL_API_ORIGIN=http://127.0.0.1:4173` to use the running local server.
+Open [the starter](http://127.0.0.1:4173/new) and edit `src/orbit.ts`. The first preview downloads PixiJS from jsDelivr. The local server serves the compiled app on port 4173 and media on 4174. Stop it with Ctrl+C.
 
-| Package | Responsibility |
-| --- | --- |
-| `shared/` | Manifest validation, starter, runtime lock and project paths |
-| `web/` | Preact UI, Monaco, local drafts and esbuild-WASM worker |
-| `runner/` | Independent, scripts-only preview bootstrap |
-| `api/` | Neon Function, local HTTP entry, SQL migrations, transactions, publication and fixtures |
-| `edge/` | Cloudflare request routing, object signatures, media headers and edge cache |
-| `migration/` | Frozen MySQL import, source reconciliation, publication and v1 playback checks |
+For live UI development after the first build, run `npm run dev` and open `/new` at the URL Vite prints. Rebuild after changing shared code or the preview runner.
 
-## Verify
+## Run Discover and the API
 
-Run these in a second shell with the same three database variables. The API integration suite creates its own roles and isolated schemas inside the disposable database. If a local server is already on port 4173 the browser suite can reuse it.
+For seeded playgrounds, start Docker with Linux containers and run the following in PowerShell from the checkout. Stop any previous local server first.
 
 ```powershell
+docker compose up -d --wait
+$env:LOCAL_DATABASE_URL = 'postgres://playground:local-playground@127.0.0.1:55432/playground'
+node scripts/local.mjs
+```
+
+Open [Discover](http://127.0.0.1:4173/). The server migrates the disposable loopback database, seeds three synthetic playgrounds and routes requests through the Worker with a local object store. Local GitHub sign-in is disabled. To use the API with Vite, set `$env:LOCAL_API_ORIGIN = 'http://127.0.0.1:4173'` in a second terminal before starting Vite.
+
+## Check a change
+
+```sh
 npm run lint
 npm run typecheck
 npm test
-npm run test:integration -w api
-./migration/test/integration.ps1
-$env:PLAYWRIGHT_CHANNEL = 'chrome'
-npm run test:browser
 ```
 
-For machines without Chrome, install the pinned browser using `npx playwright install chromium` and omit `PLAYWRIGHT_CHANNEL`. The frozen importer and v1 comparison commands are in the [migration runbook](migration/README.md). CI uses the synthetic SQL fixture. The real dump and per-record evidence stay on the operator workstation. Run `docker compose stop` when finished with local Postgres.
+For integration and browser tests, stop the local server and keep the database running. Use the same PowerShell session with `LOCAL_DATABASE_URL` set above. Playwright starts the server automatically.
 
-## Release
+```powershell
+$env:TEST_DATABASE_URL = $env:LOCAL_DATABASE_URL
+npm run test:integration -w api
+$env:PLAYWRIGHT_CHANNEL = 'chrome'
+npm run test:browser
+docker compose stop
+```
 
-Use the [v2 launch checklist](docs/operations/launch-readiness.md) to resume acceptance, check remaining production work and record cutover decisions.
+Without Chrome, install Chromium with `npx playwright install chromium` and leave `PLAYWRIGHT_CHANNEL` unset. API tests create isolated schemas and roles. Browser tests cover desktop and a phone viewport. For importer changes, also run [the synthetic migration](migration/README.md). See [CI](.github/workflows/checks.yml) for the full sequence.
 
-GitHub Actions builds a candidate from an integrated commit on `main`. The release artifact contains a per-file SHA-256 manifest, migration version, web assets, [legacy runtime fallbacks](docs/planning/catalog.md), Worker, Function and importer. The staging and production workflows verify those bytes before deployment. The infrastructure configuration names the exact Neon project, branch and hostnames for each environment. See [promotion and rollback](docs/operations/release.md), [operator credentials](docs/operations/operator-secrets.md), [attended staging acceptance](api/acceptance/README.md) and the [implementation plan](docs/planning/implementation.md).
+## Find your way around
 
-The original application is available at `release/v1.x` on the `v1.6.3` baseline. The design fixtures and bunny artwork use Git LFS.
+| Directory | Responsibility |
+| --- | --- |
+| [web](web) | Preact UI, Monaco, browser drafts and the esbuild worker |
+| [runner](runner) | Sandboxed preview, console and frame timing |
+| [shared](shared) | Starter, document validation, runtime selection and paths |
+| [api](api) and [migrations](migrations) | Accounts, saves, publication and PostgreSQL schema |
+| [edge](edge) | Cloudflare routing, object reads, caching and media |
+| [migration](migration) | Legacy MySQL import, reconciliation and playback |
+| [scripts/release](scripts/release) | Build artifacts, deployment and verification |
+
+Read [how the app works](docs/architecture.md) and [how PixiJS versions resolve](docs/runtime.md). The [repository skills](.agents/skills) cover validation, credential handling and release evidence.
+
+## Operations
+
+- [Staging acceptance](api/acceptance/README.md) and [operator credentials](docs/operations/operator-secrets.md)
+- [Release evidence](docs/operations/release-evidence.md) and [promotion and rollback](docs/operations/release.md)
+- [First v2 launch checklist](docs/operations/launch-readiness.md) and [v1 migration](migration/README.md)
+
+The [original bunny artwork](web/brand/pixel-bunny.png) is separate from the [small icon](web/public/bunny-64.png) shipped to browsers. The v1 code remains on `release/v1.x` for compatibility testing. Keep real backups, per-record reports and credentials outside the checkout.
