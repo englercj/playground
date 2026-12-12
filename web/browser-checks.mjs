@@ -110,6 +110,10 @@ test('guest file operations stay local and Uploads gates the file picker',async(
   await page.getByRole('button',{name:'Actions for src/experiment',exact:true}).click();await page.getByRole('menuitem',{name:'Rename'}).click();
   await expect(page.getByRole('textbox',{name:'Name',exact:true})).toBeFocused();
   await page.getByRole('textbox',{name:'Name',exact:true}).fill('draft');await page.getByRole('button',{name:'Rename',exact:true}).click();
+  // The tree updates before the IndexedDB transaction commits. Verify both sides of the deletion across reloads.
+  const saved=page.locator('footer.status [role="status"]');
+  await expect(saved).toHaveText('Edited · On this device');
+  await page.reload();await openFiles(page);
   await page.getByRole('button',{name:'Actions for src/draft',exact:true}).click();await page.getByRole('menuitem',{name:'Delete'}).click();
   await expect(page.getByRole('dialog')).toContainText('cannot be undone');
   const confirmDelete=page.getByRole('button',{name:'Delete',exact:true});
@@ -118,7 +122,9 @@ test('guest file operations stay local and Uploads gates the file picker',async(
   await expect(page.getByRole('button',{name:'Undo removal'})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Open src/draft',exact:true})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Actions for src',exact:true})).toHaveCount(0);
+  await expect(saved).toHaveText('Edited · On this device');
   await page.reload();await openFiles(page);
+  await expect(page.getByRole('button',{name:'Open src/main.ts',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Open src/draft',exact:true})).toHaveCount(0);
   expect(writes).toEqual([]);
 });
