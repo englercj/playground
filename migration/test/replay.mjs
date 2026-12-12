@@ -149,7 +149,7 @@ try {
                 if(actual!==d.runtime.artifact.sha256) throw Error('CDN readback mismatch');
               }
               port1.postMessage({id,type:'start',payload:{mode:'classic',pixi,runtime:d.runtime.url,code:d.files[d.entry],
-                css:'',imports:{},scripts:d.packages.map(s=>s.url),origins:['https://playback.example.invalid']}},pixi?[pixi]:[]);
+                css:'',imports:{},scripts:d.packages.map(s=>s.url)}},pixi?[pixi]:[]);
             };
             frame.contentWindow.postMessage({id,type:'connect'},'*',[port2]);
           }

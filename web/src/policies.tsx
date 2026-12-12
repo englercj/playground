@@ -23,7 +23,7 @@ function Privacy() {
         <p>GitHub sign-in shares the profile and email details you authorize with the sign-in provider. Pixi Playground uses an account ID and display name to manage your playgrounds and show your byline.</p>
         <p>Saving publishes your code, settings, description, and preview. Public playgrounds can appear in galleries. Anyone with an unlisted link can open and fork the playground. Uploaded files can also be shared by URL.</p>
         <h2>Who receives data?</h2>
-        <p>Hosting providers receive connection details such as your IP address and requested URLs. Package services and external hosts used by a playground receive requests your browser makes to them. Pixi Playground uses no advertising trackers or third-party analytics.</p>
+        <p>Hosting providers receive connection details such as your IP address and requested URLs. Opening a playground can automatically load third-party scripts and other resources. Those sites receive your browser’s requests and can see your IP address. Pixi Playground uses no advertising trackers or third-party analytics.</p>
         <h2>How do I delete my data?</h2>
         <p>Delete a saved playground from My playgrounds. Existing forks, files they use, and downloaded copies can remain. Caches and backups may retain copies temporarily. For account deletion or other privacy requests, email <a href={'mailto:' + contactEmail}>{contactEmail}</a>.</p>
     </>;

@@ -142,7 +142,9 @@ test('external scripts are ordered, read-only and staged until Apply',async({pag
   const add=page.getByRole('button',{name:'Add script',exact:true});
   const dialog=page.getByRole('dialog',{name:'Runtime & scripts'});
   await expect(input).toBeEditable();
-  await expect(page.getByLabel('Other website')).toBeVisible();
+  await expect(dialog.getByText('Network permissions')).toHaveCount(0);
+  await expect(dialog.getByLabel('Other website')).toHaveCount(0);
+  await expect(dialog.getByRole('button',{name:'Add website'})).toHaveCount(0);
   await input.fill('http://example.org/a.js');
   await add.click();
   await expect(dialog.getByRole('alert')).toContainText('HTTPS');
@@ -162,24 +164,14 @@ test('external scripts are ordered, read-only and staged until Apply',async({pag
   await page.getByLabel('Move script 2 up').click();
   await expect(page.getByLabel('Script 1 URL')).toHaveValue('https://example.org/b.js');
   await expect(page.getByLabel('Script 1 URL')).not.toBeEditable();
-  await expect(page.getByRole('heading',{name:'Network permissions'})).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(1);
-  const automatic=page.getByRole('button',{name:'Revoke https://example.org'});
-  await expect(automatic).toHaveCount(1);
   await page.getByLabel('Remove script 1').click();
   await expect(page.getByLabel('Script 1 URL')).toHaveValue('https://example.org/a.js');
-  await expect(automatic).toBeVisible();
-  await page.getByLabel('Remove script 1').click();
-  await expect(automatic).toHaveCount(0);
-  await page.getByLabel('Other website').fill('https://manual.example/path');
-  await page.getByRole('button',{name:'Add website'}).click();
-  await expect(page.getByRole('button',{name:'Revoke https://manual.example'})).toBeVisible();
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
   await runtime.click();
   await expect(page.getByLabel('Script 1 URL')).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Revoke https://manual.example'})).toHaveCount(0);
 });
-test('adding a script combines its site with manual permission for this page only',async({page})=>{
+test('a draft script can load HTTPS data from a different host after Apply and on reload',async({page})=>{
   const calls=[];
   await page.route('https://scripts.example/test.js',r=>{
     calls.push('script');
@@ -192,25 +184,16 @@ test('adding a script combines its site with manual permission for this page onl
   await page.goto('/new');await openFiles(page);
   const runtime=page.getByRole('button',{name:'Runtime & scripts'});
   await runtime.click();
-  await page.getByLabel('Other website').fill('https://data.example/path');
-  await page.getByRole('button',{name:'Add website'}).click();
   await page.getByLabel('External script URL').fill('https://scripts.example/test.js');
   await page.getByRole('button',{name:'Add script',exact:true}).click();
   expect(calls).toEqual([]);
   await page.getByRole('button',{name:'Apply',exact:true}).click();
   await expect.poll(()=>calls).toEqual(['script','data']);
-  await runtime.click();
-  await page.getByRole('button',{name:'Revoke https://scripts.example'}).click();
-  await page.getByRole('button',{name:'Apply',exact:true}).click();
   await preview(page);
-  await page.getByRole('button',{name:/Review external resources/}).click();
-  await expect(page.getByRole('button',{name:'Allow https://scripts.example'})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Revoke https://data.example'})).toBeVisible();
-  await page.getByRole('button',{name:'Cancel',exact:true}).click();
-  await page.reload();await openFiles(page);await runtime.click();
-  await expect(page.getByRole('button',{name:'Allow https://scripts.example'})).toBeVisible();
-  await expect(page.getByRole('button',{name:/Revoke/})).toHaveCount(0);
-  expect(calls).toEqual(['script','data']);
+  await expect(page.getByText(/Review external resources/)).toHaveCount(0);
+  await page.reload();
+  await expect.poll(()=>calls).toEqual(['script','data','script','data']);
+  await expect(page.getByText(/Review external resources/)).toHaveCount(0);
 });
 test('renaming an edited file keeps its text undo history',async({page,context},info)=>{
   test.skip(info.project.name==='phone-viewport','Check the Monaco undo stack on desktop.');

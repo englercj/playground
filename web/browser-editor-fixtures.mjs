@@ -201,24 +201,38 @@ test('a test-only catalog dependency shares the starter Pixi instance',async({pa
   await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:navigation-to-frame').length)).toBe(1);
   await page.getByRole('button',{name:/^Console/}).click();await expect(page.locator('#logs')).toContainText('Shared Pixi instance');
 });
-test('ordered HTTPS scripts and a relative module load only after origin approval',async({page})=>{
-  const doc=starterDocument(),origin='https://dependency-fixture.example';
-  doc.packages=[{kind:'classic',url:origin+'/first.js'},{kind:'classic',url:origin+'/second.js'},{kind:'module',name:'fixture-module',url:origin+'/module.mjs'}];
+test('browser cross-origin failures are reported without asking for site approval',async({page})=>{
+  const doc=starterDocument(),url='https://dependency-fixture.example/restricted.js';
+  doc.packages=[{kind:'classic',url}];
+  await fixture(page,doc,'RestrictedScript');
+  await page.route(url,r=>r.fulfill({contentType:'text/javascript',body:'console.log("Unexpected execution");',
+    headers:{'access-control-allow-origin':'https://other.example'}}));
+  await page.goto('/p/RestrictedScript');
+  await page.getByRole('button',{name:/^Console/}).click();
+  await expect(page.locator('#logs')).toContainText('Could not load script: '+url);
+  await expect(page.locator('#logs')).not.toContainText('Unexpected execution');
+  await expect(page.getByText(/Review external resources/)).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+test('shared scripts on multiple sites and a relative module run automatically in order',async({page})=>{
+  const doc=starterDocument(),origin='https://dependency-fixture.example',second='https://second-fixture.example';
+  doc.packages=[{kind:'classic',url:origin+'/first.js'},{kind:'classic',url:second+'/second.js'},{kind:'module',name:'fixture-module',url:origin+'/module.mjs'}];
   doc.files[doc.entry]+='\nimport {answer} from "fixture-module";\nconsole.log("Fixture total",answer+globalThis.fixtureOrder);\n';
   await fixture(page,doc,'ExternalDeps');
   const bytes={'/first.js':'globalThis.fixtureOrder=11;','/second.js':'globalThis.fixtureOrder*=2;','/module.mjs':'export {answer} from "./helper.mjs";','/helper.mjs':'export const answer=20;'};
   const requested=[];
-  await page.route(origin+'/**',r=>{
+  for(const site of [origin,second])await page.route(site+'/**',r=>{
     const path=new URL(r.request().url()).pathname;requested.push(path);
     return r.fulfill({body:bytes[path],contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});
   });
-  await page.goto('/p/ExternalDeps');await expect(page.getByText('Preview failed',{exact:true})).toBeVisible();
-  expect(requested).toEqual([]);
-  await page.getByRole('button',{name:/Review external resources/}).click();
-  await expect(page.getByRole('dialog',{name:'Runtime & scripts'})).toBeVisible();
-  await page.getByRole('button',{name:'Allow '+origin,exact:true}).click();
-  expect(requested).toEqual([]);
-  await page.getByRole('button',{name:'Apply',exact:true}).click();await page.getByRole('button',{name:/^Console/}).click();
+  await page.goto('/p/ExternalDeps');
+  await expect.poll(()=>requested.slice(0,2)).toEqual(['/first.js','/second.js']);
+  await expect(page.getByText(/Review external resources/)).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button',{name:/^Console/}).click();
   await expect(page.locator('#logs')).toContainText('Fixture total 42');
-  expect(requested.indexOf('/first.js')).toBeLessThan(requested.indexOf('/second.js'));
+  expect(requested).toContain('/helper.mjs');
+  await page.reload();
+  await expect.poll(()=>requested.filter(path=>path.endsWith('second.js'))).toHaveLength(2);
+  await expect(page.getByText(/Review external resources/)).toHaveCount(0);
 });

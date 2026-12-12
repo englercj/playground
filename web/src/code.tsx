@@ -51,7 +51,7 @@ for(const service of [ts.typescriptDefaults,ts.javascriptDefaults]){
   service.setCompilerOptions({target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.NodeJs,allowJs:true,allowNonTsExtensions:true,resolveJsonModule:true,esModuleInterop:true,strict:true,skipLibCheck:true});
   service.setEagerModelSync(true);
 }
-export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<string,string>;allowNpm:boolean;reveal:{path:string;line:number;column:number;tick:number};edit:(path:string,value:string,start:number)=>void;cursor:(line:number,column:number)=>void;open:(p:string,line?:number,column?:number)=>void}){
+export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<string,string>;reveal:{path:string;line:number;column:number;tick:number};edit:(path:string,value:string,start:number)=>void;cursor:(line:number,column:number)=>void;open:(p:string,line?:number,column?:number)=>void}){
   const ref=useRef<HTMLDivElement>(null),editor=useRef<monaco.editor.IStandaloneCodeEditor|null>(null);
   const models=useRef(new Map<string,monaco.editor.ITextModel>()),views=useRef(new Map<string,monaco.editor.ICodeEditorViewState|null>());
   const current=useRef(props);current.current=props;
@@ -93,7 +93,7 @@ export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<
   },[]);
   useEffect(()=>{
     let active=true;const lifetime=new AbortController(),disposables:monaco.IDisposable[]=[];
-    if(props.allowNpm)for(const dep of props.doc.packages){
+    for(const dep of props.doc.packages){
       if(dep.kind!=='npm'||!dep.typesUrl)continue;
       void resolveNpm([dep.url],lifetime.signal).then(([info])=>{
         if(!active||!info.declarations||info.typesUrl!==dep.typesUrl)return;
@@ -124,7 +124,7 @@ export default function Code(props:{doc:ProjectDocument;active:string;moved:Map<
     return()=>{active=false;lifetime.abort();for(const d of disposables)d.dispose();for(const model of monaco.editor.getModels()){
       if(model.uri.path.startsWith('/project/node_modules/'))model.dispose();
     }};
-  },[props.doc.mode,JSON.stringify(props.doc.runtime),JSON.stringify(props.doc.packages),props.allowNpm]);
+  },[props.doc.mode,JSON.stringify(props.doc.runtime),JSON.stringify(props.doc.packages)]);
   useLayoutEffect(()=>{
     const ed=editor.current!;
     syncing.current=true;

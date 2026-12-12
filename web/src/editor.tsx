@@ -1,14 +1,14 @@
-import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'preact/hooks';
+import {useEffect,useLayoutEffect,useRef,useState} from 'preact/hooks';
 import {lazy,Suspense} from 'preact/compat';
 import {starterDocument,validateDocument,validateTitle,type ProjectDocument} from '@pixi-playground/shared';
 import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,X,Share2,Save,GitFork,Trash2,LogIn,Info,Keyboard,Square,Flag} from 'lucide-preact';
-import {api,ApiError,consumeReturn,environment,projectPath,publicationNotice,signIn,signedIn,type Library,type Mutation,type Snapshot,type Summary} from './client';
+import {api,ApiError,consumeReturn,projectPath,publicationNotice,signIn,signedIn,type Library,type Mutation,type Snapshot,type Summary} from './client';
 import {Brand,Menu,Missing,Modal,CopyLink,NameEdit,PolicyLinks,LoginNotice,type MenuItem} from './ui';
 import {loadDraft,saveDraft,type Draft} from './drafts';
 import {contactEmail,linkedLine} from './routes';
-import {Preview,externalOrigins,type Log,type Meter} from './preview';
+import {Preview,type Log,type Meter} from './preview';
 import {Files} from './files';
-import {Packages,type Grants} from './packages';
+import {Packages} from './packages';
 import {Uploads} from './uploads';
 const Code=lazy(()=>import('./code'));
 function ReportPlayground({url}:{url:string}){
@@ -65,8 +65,6 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   const [titleEdit,setTitleEdit]=useState<string|null>(null),titleButton=useRef<HTMLButtonElement>(null),[titleBusy,setTitleBusy]=useState(false);
   const [reveal,setReveal]=useState({path:'',line:1,column:1,tick:0});
   const [run,setRun]=useState('Opening…'),[logs,setLogs]=useState<Log[]>([]),[meters,setMeters]=useState<Meter[]>([]),[consoleOpen,setConsoleOpen]=useState(false),[severity,setSeverity]=useState('all'),[search,setSearch]=useState('');
-  const [grants,setGrants]=useState<Grants>(new Map()),[media,setMedia]=useState('');
-  const knownOrigins=[...grants.keys()];
   const [removeUpload,setRemoveUpload]=useState('');
 
   const [lineage,setLineage]=useState<{parent:Summary|null;sourceUnavailable:boolean}|null>(null);
@@ -94,10 +92,10 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     void saveDraft(key(),stored).then(()=>{if(draftRef.current===d)setStatus(d.dirty?'Edited · On this device':slugRef.current?'Saved':'On this device');}).catch(()=>setStatus('Device storage unavailable'));
   }
   const value=(d:Draft)=>{draftRef.current=d;setDraft(d);};
-  function change(patch:Partial<Draft>,editTime=performance.now(),permissions=grants){
+  function change(patch:Partial<Draft>,editTime=performance.now()){
     const d=draftRef.current;if(!d)return;
     const next={...d,...patch,dirty:true};value(next);persist(next);
-    if(patch.document)preview.current?.update(next.document,[...permissions.keys()],permissions===grants?'edit':'refresh',editTime);
+    if(patch.document)preview.current?.update(next.document,'edit',editTime);
   }
   function file(path:string,line?:number,column=1){
     const d=draftRef.current;if(!d||!Object.hasOwn(d.document.files,path))return;
@@ -128,7 +126,6 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     const session=(async()=>{if(await signedIn())await refreshLibrary();if(active)setPendingReturn(consumeReturn());})()
       .catch(fail).finally(()=>{if(active)setSessionReady(true);});
     void session;
-    void environment().then(c=>{if(active)setMedia(c.mediaOrigin??'');}).catch(fail);
     async function load(){
       setLoadError('');
       const local=loadDraft(initialSlug?'p:'+initialSlug:'new').catch(()=>undefined);
@@ -153,7 +150,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       cursorAt(d.line,1);setReveal({path:d.active,line:d.line,column:1,tick:performance.now()});
       if(!(link&&'missing'in link))setStatus(initialSlug?(d.dirty?'Edited · On this device':'Saved'):'');
       if(!initialSlug)persist(d);
-      preview.current?.update(d.document,[],'open');
+      preview.current?.update(d.document,'open');
     }
     void load().catch(e=>{if(active)setLoadError(label(e));});
     return()=>{active=false;};
@@ -180,7 +177,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   useEffect(()=>{
     const keyboard=(e:KeyboardEvent)=>{if(!(e.metaKey||e.ctrlKey)||!draft||panel)return;
       if(e.key.toLowerCase()==='s'){e.preventDefault();if(!busy)void mutate(!slug||owner?'Save':'Fork');}
-      if(e.key==='Enter'){e.preventDefault();e.stopPropagation();preview.current?.update(draft.document,knownOrigins,'refresh');}};
+      if(e.key==='Enter'){e.preventDefault();e.stopPropagation();preview.current?.update(draft.document,'refresh');}};
     addEventListener('keydown',keyboard,true);return()=>removeEventListener('keydown',keyboard,true);
   });
   useEffect(()=>{
@@ -241,9 +238,8 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   }
   const show=(p:string)=>{close();setPanel(p);};
   const touch=phone||matchMedia('(pointer:coarse)').matches;
-  const rerun=()=>{if(draft)preview.current?.update(draft.document,knownOrigins,'refresh');};
+  const rerun=()=>{if(draft)preview.current?.update(draft.document,'refresh');};
   const updateSplit=(n:number)=>{const width=Math.max(28,Math.min(75,n));setSplit(width);localStorage.setItem('pixi.split',String(width));};
-  const origins=useMemo(()=>draft?externalOrigins(draft.document):[],[draft?.document]);
   if(missing)return <Missing/>;
   const doc=draft?.document,active=draft?.active??'',src=doc?.files[active]??'',meter=meters.at(-1);
   const ceiling=Math.max(60,...meters.map(m=>m.value??0));
@@ -256,7 +252,6 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   const canShareLine=!!active&&src===saved?.document.files[active];
   const lineURL=canShareLine?shareURL+'#'+new URLSearchParams({file:active,line:String(cursorLine())}):'';
   const errors=logs.filter(row=>row.level==='error').length;
-  const requested=origins.filter(o=>o!==media&&!knownOrigins.includes(o));
   return <main class={'editor '+(phone?'phone':'')} data-view={tab}
     onDragOver={e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault();}}
     onDrop={e=>{if(e.dataTransfer?.files.length){e.preventDefault();show('Uploads');}}}
@@ -301,7 +296,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
           {doc&&codeMounted&&(touch?<>{/* Each open textarea retains its native edit history. */}
             {tabs.filter(path=>Object.hasOwn(doc.files,path)).map(path=><textarea key={inputKeys.current.get(path)} hidden={path!==active} class="source-input" aria-label="Source editor" ref={path===active?fallback:undefined} spellcheck={false} autocapitalize="off" autocorrect="off" value={doc.files[path]} onClick={e=>trackSelection(e.currentTarget)} onKeyUp={e=>trackSelection(e.currentTarget)} onSelect={e=>trackSelection(e.currentTarget)}
               onInput={e=>{const input=e.currentTarget;trackSelection(input);change({document:{...doc,files:{...doc.files,[path]:input.value}}},performance.now());}}/>)}</>:
-              <Suspense fallback={<p>Loading editor…</p>}><Code doc={doc} allowNpm={knownOrigins.includes('https://esm.sh')} moved={moved.current} active={active} reveal={reveal} cursor={cursorAt} open={file} edit={(path,text,time)=>{const latest=draftRef.current!.document;change({document:{...latest,files:{...latest.files,[path]:text}}},time);}}/></Suspense>)}
+              <Suspense fallback={<p>Loading editor…</p>}><Code doc={doc} moved={moved.current} active={active} reveal={reveal} cursor={cursorAt} open={file} edit={(path,text,time)=>{const latest=draftRef.current!.document;change({document:{...latest,files:{...latest.files,[path]:text}}},time);}}/></Suspense>)}
         </section>
       </div>
       <div class="divider" role="separator" aria-label="Resize editor panes" aria-orientation="vertical" aria-valuenow={Math.round(split)} tabIndex={0}
@@ -312,7 +307,6 @@ export function Editor({slug:initialSlug}:{slug?:string}){
           <svg viewBox="0 0 80 24" aria-hidden="true"><defs><linearGradient id="fps-fill" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#80efbc" stop-opacity=".5"/><stop offset="1" stop-color="#80efbc" stop-opacity="0"/></linearGradient></defs>
             {graph&&<polygon points={graph+' 80,24 '+graph.split(',')[0]+',24'} fill="url(#fps-fill)"/>}<polyline points={graph} fill="none" stroke="#80efbc" stroke-width="1.6"/></svg></span>
         <button class="tool" aria-label="Refresh preview" title="Refresh preview" onClick={rerun}><RefreshCw size={16}/></button><button class="tool" aria-label="Fullscreen preview" onClick={()=>{void (document.fullscreenElement?document.exitFullscreen():view.current!.requestFullscreen()).catch(fail);}}><Maximize size={17}/></button></div>
-        {!!requested.length&&<button class="permission" onClick={()=>show('Runtime & scripts')}>Review external resources ({requested.length})</button>}
         <div class="stage-box" style={saved?.stillUrl?{backgroundImage:'url("'+encodeURI(saved.stillUrl)+'")'}:{}}><div class="stage" ref={stage} style={{width:doc?.settings.width||'100%',height:doc?.settings.height||'100%'}}/></div>
       </section>
     </div>
@@ -323,11 +317,8 @@ export function Editor({slug:initialSlug}:{slug?:string}){
           {l.stack?<details><summary>{l.message}{l.count?' ×'+l.count:''}</summary><pre>{l.stack}</pre></details>:<span>{l.message}{l.count?' ×'+l.count:''}</span>}{l.file&&<button onClick={()=>file(l.file!,l.line??1)}>{l.file}:{l.line}</button>}</div>)}
         {!logs.some(l=>(severity==='all'||severity===l.level)&&l.message.toLowerCase().includes(search.toLowerCase()))&&<p>{logs.length?'No matching messages':'No messages yet'}</p>}
       </div></section><footer class="status"><span role="status">{status}</span>{active&&<span>Ln {position.line}, Col {position.column}</span>}<PolicyLinks newTab/></footer>
-    {doc&&draft&&panel==='Runtime & scripts'&&<Packages doc={doc} media={media} grants={grants} close={close} apply={(packages,runtime,permissions)=>{
-      if(knownOrigins.some(site=>!permissions.has(site)))preview.current?.stop();
-      setGrants(permissions);
-      if(packages!==doc.packages||runtime!==doc.runtime)change({document:{...doc,packages,runtime}},performance.now(),permissions);
-      else if(permissions!==grants)preview.current?.update(doc,[...permissions.keys()],'refresh');
+    {doc&&draft&&panel==='Runtime & scripts'&&<Packages doc={doc} close={close} apply={(packages,runtime)=>{
+      if(packages!==doc.packages||runtime!==doc.runtime)change({document:{...doc,packages,runtime}});
     }}/>}
     {panel==='Uploads'&&canUpload&&<Uploads initialRemove={removeUpload} snapshot={saved!} draft={doc!} library={lib!} close={close} onChange={async snapshot=>{
       const prior=saved!.document.assets,updated=snapshot.document.assets,d=draftRef.current!,assets={...d.document.assets};

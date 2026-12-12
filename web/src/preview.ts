@@ -1,6 +1,5 @@
 import {cdnRuntimeUrl,defaultRuntime,isPixiCdnScript,type ProjectDocument} from '@pixi-playground/shared';
 import {TraceMap,originalPositionFor} from '@jridgewell/trace-mapping';
-import {environment} from './client';
 
 export interface Log {level:string;message:string;ms:number;file?:string;line?:number;stack?:string;count?:number}
 export interface Meter {value:number|null;measure:string;hidden?:boolean;time:number}
@@ -36,12 +35,6 @@ async function legacyBytes(artifact:{url:string;sha256:string}){
   const change=(changes as Record<string,{sha256?:string}>)[artifact.sha256];
   return packBytes('https://cdn.jsdelivr.net/npm/pixi.js@'+path,change?.sha256??artifact.sha256);
 }
-export function externalOrigins(doc:ProjectDocument):string[]{
-  const candidates=[...doc.packages.flatMap(p=>p.kind==='catalog'?[]:[p.kind==='classic'?classicUrl(p.url):p.url]),...Object.values(doc.assets).map(a=>a.url)];
-  if(doc.runtime.kind==='classic' && doc.runtime.url && !doc.runtime.artifact)candidates.push(doc.runtime.url);
-  for(const source of Object.values(doc.files)) candidates.push(...Array.from(source.matchAll(/https:\/\/[^/'"\s)<>\x60]+/g),m=>m[0]));
-  return [...new Set(candidates.flatMap(url=>{try{const u=new URL(url);return u.protocol==='https:'?[u.origin]:[];}catch{return [];}}))];
-}
 function classicUrl(url:string){
   const clean=url.trim();
   return clean.startsWith('//')?'https:'+clean:clean;
@@ -55,7 +48,6 @@ export class Preview {
   private id='';
   private started=0;
   private document?:ProjectDocument;
-  private allowed:string[]=[];
   private timeout=0;
   private still?:(url:string|null)=>void;
   private map?:TraceMap;
@@ -82,9 +74,9 @@ export class Preview {
     this.events.logs([{level:'error',ms:0,message,file,line}]);
     this.events.state(this.port?'Last successful run':'Build failed');
   }
-  update(doc:ProjectDocument,origins:string[],mode:'open'|'edit'|'refresh',inputTime=performance.now()){
+  update(doc:ProjectDocument,mode:'open'|'edit'|'refresh',inputTime=performance.now()){
     const generation=++this.generation;
-    this.document=doc;this.allowed=origins;this.started=mode==='open'?0:inputTime;
+    this.document=doc;this.started=mode==='open'?0:inputTime;
     clearTimeout(this.timer);
     if(mode==='edit'&&!doc.settings.live){this.events.state('Live paused');return;}
     this.events.state('Building…');
@@ -96,11 +88,9 @@ export class Preview {
   private async launch(gen:number,code:string,css:string,map:string){
     const doc=this.document!;
     const artifact=doc.runtime.kind==='classic'?doc.runtime.artifact:null;
-    const [pixi,config]=await Promise.all([
-      doc.runtime.kind==='cdn'?packBytes(cdnRuntimeUrl(doc.runtime),doc.runtime.digest):doc.mode==='module'?packBytes(cdnRuntimeUrl(defaultRuntime),defaultRuntime.digest):
-      artifact?legacyBytes(artifact):null,
-      environment()
-    ]);
+    const pixi=await (doc.runtime.kind==='cdn' ? packBytes(cdnRuntimeUrl(doc.runtime),doc.runtime.digest)
+      : doc.mode==='module' ? packBytes(cdnRuntimeUrl(defaultRuntime),defaultRuntime.digest)
+      : artifact ? legacyBytes(artifact) : null);
     const imports:Record<string,string|ArrayBuffer>={};
     const scripts:string[]=[];
     for(const dep of doc.packages) {
@@ -116,13 +106,12 @@ export class Preview {
     frame.referrerPolicy='no-referrer';frame.src='/preview.html';
     const id=crypto.randomUUID();this.id=id;
     const channel=new MessageChannel();this.port=channel.port1;
-    const origins=navigator.onLine?[...new Set([...this.allowed,...(config.mediaOrigin?[config.mediaOrigin]:[])])]:[];
     let connected=false,measured=false;
     channel.port1.onmessage=({data})=>{
       if(this.id!==id || !data || data.id!==id)return;
       if(data.type==='connected'&&!connected){
         connected=true;
-        channel.port1.postMessage({type:'start',id,payload:{mode:doc.mode,code,css,pixi,globalBuild:doc.runtime.kind==='cdn'&&doc.runtime.file.endsWith('.js'),imports,scripts,origins,runtime:doc.runtime.kind==='classic'&&!artifact?doc.runtime.url:null}});
+        channel.port1.postMessage({type:'start',id,payload:{mode:doc.mode,code,css,pixi,globalBuild:doc.runtime.kind==='cdn'&&doc.runtime.file.endsWith('.js'),imports,scripts,runtime:doc.runtime.kind==='classic'&&!artifact?doc.runtime.url:null}});
       }
       if(gen!==this.generation)return;
       if(data.type==='frame'&&!measured){

@@ -119,7 +119,7 @@ Open **Files → Uploads** on desktop or phone. Guests see **Sign in to use Uplo
 
 ### Runtime and scripts
 
-**Files → Runtime & scripts** shows a PixiJS version picker, ordered external scripts and inline Network permissions. Scripts and websites each have an inline HTTPS field and an Add button. Use read-only URL fields and icon buttons for ordering and removal. [Runtime resolution and failures](editor-interactions.md#runtime-and-scripts)
+**Files → Runtime & scripts** shows a PixiJS version picker and ordered external scripts. Use the inline HTTPS field and Add script button. Use read-only URL fields and icon buttons for ordering and removal. [Runtime resolution and failures](editor-interactions.md#runtime-and-scripts)
 
 ## My playgrounds
 

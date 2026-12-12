@@ -1,15 +1,11 @@
 type Start = {
   mode:'module'|'classic'; code:string; css:string; pixi?:ArrayBuffer; globalBuild?:boolean;
-  imports:Record<string,string | ArrayBuffer>; scripts:string[]; runtime?:string|null; origins:string[];
+  imports:Record<string,string | ArrayBuffer>; scripts:string[]; runtime?:string|null;
 };
-function allowedOrigins(value:unknown): string[] {
-  if (!Array.isArray(value) || value.length>100) throw Error('Invalid allowed origins.');
-  return value.map(entry=>{
-    const url=new URL(entry);
-    const localMedia=url.protocol==='http:' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname) && url.hostname===location.hostname;
-    if(url.origin!==entry || (url.protocol!=='https:' && !localMedia)) throw Error('Invalid allowed origin.');
-    return url.origin;
-  });
+function externalUrl(target:string) {
+  const url=new URL(target);
+  if(url.protocol!=='https:'||url.username||url.password)throw Error('External scripts require HTTPS URLs without credentials.');
+  return url.href;
 }
 function bounded(value:unknown,depth=0,seen=new WeakSet<object>()):string {
   if(typeof value==='string') return value.slice(0,1400);
@@ -58,23 +54,22 @@ function run(port:MessagePort,id:string) {
     else {const target=event.target as HTMLImageElement;report('error','Resource failed: '+(target?.src||'unknown'));}
   },true);
   window.addEventListener('unhandledrejection',event=>report('error',event.reason instanceof Error?event.reason.message:bounded(event.reason),event.reason?.stack));
-  window.addEventListener('securitypolicyviolation',event=>report('error','Blocked by preview permissions: '+event.blockedURI));
+  window.addEventListener('securitypolicyviolation',event=>report('error','Blocked by browser policy: '+event.blockedURI));
   async function start(data:Start) {
-    const origins=allowedOrigins(data.origins);
     const nonce=crypto.randomUUID().replaceAll('-','');
     const policy=document.createElement('meta');
     policy.httpEquiv='Content-Security-Policy';
-    const hosts=origins.join(' ');
-    policy.content="default-src 'none'; script-src 'nonce-"+nonce+"' 'unsafe-eval' blob: "+hosts+"; connect-src blob: "+hosts+"; style-src 'unsafe-inline'; img-src data: blob: "+hosts+"; media-src data: blob: "+hosts+"; font-src data: blob: "+hosts+"; base-uri 'none'; form-action 'none'";
+    // The edge policy limits loopback media to the configured local test server.
+    const resources=location.hostname==='127.0.0.1'?'https: http://127.0.0.1:*':'https:';
+    policy.content=[
+      "default-src 'none'", "script-src 'nonce-"+nonce+"' 'unsafe-eval' blob: https:",
+      "connect-src blob: "+resources, "style-src 'unsafe-inline'", "img-src data: blob: "+resources,
+      "media-src data: blob: https:", "font-src data: blob: https:", "base-uri 'none'", "form-action 'none'"
+    ].join('; ');
     document.head.append(policy);
     if(data.code.length>16*1024*1024) throw Error('Preview program is too large.');
     const css=document.createElement('style');css.textContent=data.css;document.head.append(css);
     const asBlob=(bytes:string|ArrayBuffer)=>URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));
-    const check=(target:string)=>{
-      const url=new URL(target);
-      if(!origins.includes(url.origin)) throw Error('Allow '+url.origin+' to load this dependency.');
-      return url.href;
-    };
     async function classic(src:string) {
       await new Promise<void>((resolve,reject)=>{
         const script=document.createElement('script');script.crossOrigin='anonymous';script.referrerPolicy='no-referrer';
@@ -124,7 +119,7 @@ function run(port:MessagePort,id:string) {
           'const e'+i+'=globalThis.PIXI['+JSON.stringify(name)+'];export {e'+i+' as '+name+'};').join('\n'));
       }
       const imports:Record<string,string>={'pixi.js':pixi};
-      for(const [name,url] of Object.entries(data.imports)) imports[name]=typeof url==='string'?check(url):asBlob(url);
+      for(const [name,url] of Object.entries(data.imports)) imports[name]=typeof url==='string'?externalUrl(url):asBlob(url);
       const map=document.createElement('script');map.type='importmap';map.nonce=nonce;map.textContent=JSON.stringify({imports});document.head.append(map);
       const pack=await import(/* @vite-ignore */pixi);
       const patched=new Set();
@@ -146,14 +141,14 @@ function run(port:MessagePort,id:string) {
     } else {
       try {
         if(data.pixi instanceof ArrayBuffer) await classic(asBlob(data.pixi));
-        else if(data.runtime) await classic(check(data.runtime));
+        else if(data.runtime) await classic(externalUrl(data.runtime));
         else throw Error('The original Pixi runtime could not be resolved.');
       } catch(error) {
         report('error',String(error));
       }
     }
     for(const script of data.scripts) {
-      try{await classic(check(script));}
+      try{await classic(externalUrl(script));}
       catch(error){if(data.mode!=='classic')throw error;report('error',String(error));}
     }
     entryUrl=asBlob(data.code);
