@@ -16,6 +16,26 @@ export async function loadDraft(key:string){
     req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
   });
 }
+// Compare and delete in one transaction so another tab's newer edits survive.
+// Ignore file selection and cursor position when comparing the two drafts.
+export async function discardDraft(key:string,current:Draft){
+  const db=await database();
+  const contents=(d:Draft)=>JSON.stringify([d.title,d.description,d.visibility,d.document]);
+  return new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction('drafts','readwrite');
+    const store=tx.objectStore('drafts'),read=store.get(key);
+    read.onsuccess=()=>{
+      const stored:Draft|undefined=read.result;
+      if(stored?.dirty&&contents(stored)!==contents(current)){
+        reject(Error('Another tab has different local edits. Reload to review them before discarding.'));
+        return;
+      }
+      store.delete(key);
+    };
+    tx.oncomplete=()=>resolve();
+    tx.onabort=()=>reject(tx.error);
+  });
+}
 export async function saveDraft(key:string,draft:Draft|null){
   const db=await database();
   return new Promise<void>((resolve,reject)=>{

@@ -76,8 +76,14 @@ function run(port:MessagePort,id:string) {
     const css=document.createElement('style');
     css.textContent=data.css;
     if(data.tile)css.textContent+=`
-      body{margin:0;overflow:hidden;height:100vh;display:grid;place-items:center}
-      canvas{display:block;max-width:100vw;max-height:100vh;object-fit:contain}
+      html,body{background:#17181c!important;overflow:hidden!important}
+      body *{visibility:hidden!important}
+      body canvas[data-tile-canvas]{
+        visibility:visible!important;position:fixed!important;inset:0!important;margin:auto!important;
+        width:min(100vw, 1600vh / 9)!important;height:min(100vh, 900vw / 16)!important;
+        max-width:none!important;max-height:none!important;transform:none!important;
+        object-fit:contain!important;object-position:center!important;
+      }
     `;
     document.head.append(css);
     const asBlob=(bytes:string|ArrayBuffer)=>URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));
@@ -109,14 +115,23 @@ function run(port:MessagePort,id:string) {
     const captureCanvas=(canvas:HTMLCanvasElement|null)=>{
       capture=false;
       try {
-        if(!canvas?.width) throw Error();
+        if(!canvas?.width||!canvas.height) throw Error();
         const still=document.createElement('canvas');still.width=640;still.height=360;
-        still.getContext('2d')!.drawImage(canvas,0,0,640,360);send('still',{url:still.toDataURL('image/png')});
+        const ctx=still.getContext('2d')!;
+        const scale=Math.min(still.width/canvas.width,still.height/canvas.height);
+        const width=Math.round(canvas.width*scale),height=Math.round(canvas.height*scale);
+        ctx.fillStyle='#17181c';ctx.fillRect(0,0,still.width,still.height);
+        ctx.imageSmoothingQuality='high';
+        ctx.drawImage(canvas,Math.floor((still.width-width)/2),Math.floor((still.height-height)/2),width,height);
+        send('still',{url:still.toDataURL('image/png')});
       } catch {send('still',{url:null});}
     };
+    function showTile(canvas:HTMLCanvasElement){
+      canvas.setAttribute('data-tile-canvas','');
+    }
     function rendered(canvas:HTMLCanvasElement) {
       if(!canvas || canvas!==document.querySelector('canvas') || !canvas.isConnected) return;
-      if(!observed){observed=true;send('frame');}
+      if(!observed){observed=true;if(data.tile)showTile(canvas);send('frame');}
       if(data.tile)return;
       if(capture) captureCanvas(canvas);
       if(lastDraw!==interval && !document.hidden){lastDraw=interval;samples.push(performance.now());}
@@ -185,13 +200,15 @@ function run(port:MessagePort,id:string) {
     if(data.tile && !observed){
       // Script load can finish before an asynchronous application adds its canvas.
       while(!document.querySelector('canvas'))await new Promise(requestAnimationFrame);
+      showTile(document.querySelector('canvas')!);
       await new Promise(requestAnimationFrame);
     }
     send('ready');
     port.addEventListener('message',event=>{
       if(event.data?.id!==id || event.data?.type!=='capture') return;
-      if(data.mode==='module') capture=true;
-      else captureCanvas(document.querySelector('canvas'));
+      // Read WebGL during rendering, before the browser clears the drawing buffer.
+      capture=true;
+      if(data.mode==='classic')setTimeout(()=>{if(capture)captureCanvas(document.querySelector('canvas'));},220);
     });
   }
   port.onmessage=event=>{

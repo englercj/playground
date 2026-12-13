@@ -54,6 +54,7 @@ export class Preview {
   private offlineHost=document.createElement('iframe');
   private offlineReady:Promise<void>;
   private onlineFrame?:HTMLIFrameElement;
+  private tileSize?:ResizeObserver;
   constructor(private stage:HTMLElement,private events:PreviewEvents,private tile=false){
     this.offlineHost.title='Offline runner host';
     this.offlineHost.setAttribute('sandbox','allow-scripts');
@@ -103,7 +104,20 @@ export class Preview {
     this.events.reset();this.events.state('Starting preview…');
     const frame=document.createElement('iframe');frame.title='Playground preview';
     frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('credentialless','');
-    if(this.tile){frame.allow="autoplay 'none'";frame.tabIndex=-1;}
+    if(this.tile){
+      frame.allow="autoplay 'none'";frame.tabIndex=-1;
+      // Match the editor viewport used by the migration stills (1440 × 900 desktop).
+      // The runner fits the whole primary canvas into the centered 16:9 area.
+      const dimension=(n:unknown,fallback:number)=>typeof n==='number'&&n>0&&n<=4096?Math.round(n):fallback;
+      const width=dimension(doc.settings.width,701),height=dimension(doc.settings.height,718);
+      frame.style.width=width+'px';frame.style.height=height+'px';
+      this.tileSize=new ResizeObserver(([entry])=>{
+        const box=entry.contentRect;
+        const scale=Math.max(640/width,360/height)*Math.min(box.width/640,box.height/360);
+        frame.style.transform='translate(-50%, -50%) scale('+scale+')';
+      });
+      this.tileSize.observe(this.stage);
+    }
     frame.referrerPolicy='no-referrer';frame.src='/preview.html';
     const id=crypto.randomUUID();this.id=id;
     const channel=new MessageChannel();this.port=channel.port1;
@@ -164,6 +178,7 @@ export class Preview {
   }
   private release(){
     clearTimeout(this.timeout);this.still?.(null);this.port?.close();this.port=undefined;
+    this.tileSize?.disconnect();this.tileSize=undefined;
     this.id='';this.onlineFrame?.remove();this.onlineFrame=undefined;
     this.offlineHost.style.display='none';this.offlineHost.contentWindow?.postMessage({type:'clear'},'*');
     this.rendered=-1;

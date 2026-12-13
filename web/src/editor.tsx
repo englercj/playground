@@ -2,11 +2,11 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'preact/hooks';
 import {lazy,Suspense} from 'preact/compat';
 import {newDocument,starterId} from './starters';
 import {validateDocument,validateTitle,type ProjectDocument} from '@pixi-playground/shared';
-import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,X,Share2,Save,GitFork,Trash2,LogIn,Info,Keyboard,Square,Flag} from 'lucide-preact';
+import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,X,Share2,Save,GitFork,Trash2,LogIn,Info,Keyboard,Square,Flag,RotateCcw} from 'lucide-preact';
 import {api,ApiError,consumeReturn,projectPath,publicationNotice,signIn,signedIn,type Library,type Mutation,type Snapshot,type Summary} from './client';
 import {ClaimDialog,SignInDialog,Unclaimed} from './account';
 import {Brand,Menu,Missing,Modal,CopyLink,NameEdit,PolicyLinks,type MenuItem} from './ui';
-import {loadDraft,saveDraft,type Draft} from './drafts';
+import {discardDraft,loadDraft,saveDraft,type Draft} from './drafts';
 import {contactEmail,linkedLine} from './routes';
 import {Preview,type Log,type Meter} from './preview';
 import {Files} from './files';
@@ -43,7 +43,15 @@ function Shortcuts({touch}:{touch:boolean}){
     return <table class="shortcuts">{groups.map(group=><tbody key={group.title}><tr><th colSpan={2}>{group.title}</th></tr>
         {group.rows.map(([action,keys])=><tr key={action}><td>{action}</td><td><kbd>{keys}</kbd></td></tr>)}</tbody>)}</table>;
 }
-const starter=():Draft=>({document:newDocument(),active:'src/main.ts',line:1,title:'Untitled playground',description:'',visibility:'public',dirty:false});
+function savedDraft(snapshot:Snapshot|null):Draft{
+  const document=snapshot?snapshot.document:newDocument();
+  return {document,active:document.entry,line:1,title:snapshot?.title||'Untitled playground',
+    description:snapshot?.description??'',visibility:snapshot?.visibility??'public',dirty:false};
+}
+function readSnapshot(slug:string,owner=false,signal?:AbortSignal){
+  const privateRead=owner||new URLSearchParams(location.search).has('owner');
+  return api<Snapshot>((privateRead?'/me':'')+projectPath(slug),'GET',undefined,privateRead,signal);
+}
 const label=(e:unknown)=>e instanceof Error?e.message:String(e);
 function mergeRows(old:Log[],next:Log[]):Log[]{
   const rows=[...old];
@@ -71,6 +79,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
 
   const [lineage,setLineage]=useState<{parent:Summary|null;sourceUnavailable:boolean}|null>(null);
   const [stale,setStale]=useState(false),[pendingReturn,setPendingReturn]=useState<string|null>(null);
+  const [editorRevision,setEditorRevision]=useState(0);
   const moved=useRef(new Map<string,string>());
   const inputKeys=useRef(new Map<string,string>());
   const stage=useRef<HTMLDivElement>(null),preview=useRef<Preview|null>(null),view=useRef<HTMLElement>(null),fallback=useRef<HTMLTextAreaElement>(null);
@@ -114,6 +123,36 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     const next=remaining[Math.min(tabs.indexOf(path),remaining.length-1)];
     if(next)file(next);else{const empty={...d,active:''};value(empty);persist(empty);}
   }
+  function openDraft(snapshot:Snapshot|null,d:Draft){
+    if(d.active&&!Object.hasOwn(d.document.files,d.active))d.active=d.document.entry;
+    const link=linkedLine(location.hash,d.document.files);
+    if(link?.path){d.active=link.path;d.line=link.line;chooseTab('Code');}
+    setSaved(snapshot);value(d);setTabs(d.active?[...new Set([d.document.entry,d.active])]:[]);
+    cursorAt(d.line,1);setReveal({path:d.active,line:d.line,column:1,tick:performance.now()});
+    setStatus(link&&'missing' in link?'Linked file unavailable':d.dirty?'Edited · On this device':snapshot?'Saved':'Local draft');
+    preview.current?.update(d.document,'open');
+  }
+  async function discard(){
+    const current=draftRef.current;
+    if(busy||!current?.dirty)return;
+    setBusy(true);setError('');
+    let snapshot:Snapshot|null,next:Draft;
+    try{
+      // Keep the only local copy until the replacement is available, including on a failed owner read.
+      snapshot=slug?await readSnapshot(slug,owner,AbortSignal.timeout(15000)):null;
+      if(slug&&snapshot?.slug!==slug)throw Error('Could not verify the saved version.');
+      next=savedDraft(snapshot);
+      validateDocument(next.document,{allowOversized:true});
+      if(draftRef.current!==current)throw Error('The draft changed. Please try again.');
+      await discardDraft(key(),current);
+    }catch(e){setError(label(e)+' Your local changes are still here.');return;}
+    finally{setBusy(false);}
+    // Reset editor models and undo history as well as the visible files.
+    setEditorRevision(n=>n+1);moved.current.clear();inputKeys.current.clear();
+    setTitleEdit(null);setLogs([]);setMeters([]);preview.current?.stop();
+    openDraft(snapshot,next);
+    close();
+  }
   async function refreshLibrary(){const list=await api<Library>('/me/playgrounds','GET',undefined,true);setLib(list);return list;}
   useEffect(()=>{
     const mq=matchMedia(phoneQuery);function adapt(){setPhone(mq.matches);if(!mq.matches)mountCode(true);}
@@ -134,26 +173,17 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       const local=loadDraft(key()).catch(()=>undefined);
       let snapshot:Snapshot|null=null;
       if(initialSlug){
-        const privateRead=new URLSearchParams(location.search).has('owner');
-        try{snapshot=await api<Snapshot>((privateRead?'/me':'')+projectPath(initialSlug),'GET',undefined,privateRead);}
+        try{snapshot=await readSnapshot(initialSlug);}
         catch(e){if(!active)return;if(e instanceof ApiError&&e.status===404){setMissing(true);return;}
           const cached=await local;if(!cached)throw e;
           setError(label(e)+' · Opened the draft on this device.');
         }
       }
       const cached=await local;if(!active)return;
-      const baseline=snapshot?{...starter(),document:snapshot.document,active:snapshot.document.entry,title:snapshot.title||'Untitled playground',description:snapshot.description??'',visibility:snapshot.visibility}:starter();
-      const d=cached&&(cached.dirty||(initialSlug&&!snapshot))?cached:baseline;
+      const d=cached&&(cached.dirty||(initialSlug&&!snapshot))?cached:savedDraft(snapshot);
       validateDocument(d.document,{allowOversized:true});
-      if(d.active&&!Object.hasOwn(d.document.files,d.active))d.active=d.document.entry;
-      const link=linkedLine(location.hash,d.document.files);
-      if(link&&'missing' in link)setStatus('Linked file unavailable');
-      else if(link?.path){d.active=link.path;d.line=link.line;chooseTab('Code');}
-      setSaved(snapshot);value(d);setTabs(d.active?[...new Set([d.document.entry,d.active])]:[]);
-      cursorAt(d.line,1);setReveal({path:d.active,line:d.line,column:1,tick:performance.now()});
-      if(!(link&&'missing'in link))setStatus(initialSlug?(d.dirty?'Edited · On this device':'Saved'):'');
+      openDraft(snapshot,d);
       if(!initialSlug)persist(d);
-      preview.current?.update(d.document,'open');
     }
     void load().catch(e=>{if(active)setLoadError(label(e));});
     return()=>{active=false;};
@@ -272,6 +302,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       ['Project details',()=>show('Project details'),Info],['Share',()=>show('Share'),Share2],
       ['Keyboard shortcuts',()=>show('Keyboard shortcuts'),Keyboard,'group'],['Stop preview',()=>preview.current?.stop(),Square],
       ...(owner&&slug&&!busy?[['Fork',()=>mutate('Fork'),GitFork] as MenuItem]:[]),
+      ...(draft?.dirty&&!busy&&!titleBusy?[['Discard local changes',()=>show('Discard local changes?'),RotateCcw] as MenuItem]:[]),
       ...(slug?[['Report playground',()=>show('Report playground'),Flag,'group'] as MenuItem]:[]),
       ...(!lib?[['Sign in',()=>{setIntent('account');show('Sign in');},LogIn] as MenuItem]:[]),
       ...(owner?[['Delete playground',()=>show('Delete'),Trash2,'danger'] as MenuItem]:[])
@@ -281,7 +312,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     {loadError&&<p role="alert">{loadError} <button onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
     {error&&!panel&&<div class="notice" role="alert">{error}<button class="tool" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></button></div>}
     <div class="work" style={{'--split':split+'%'} as Record<string,string>}>
-      <div class="left">{doc&&<aside class={'tree '+(!tree?'collapsed':'')}>
+      <div class="left" key={editorRevision}>{doc&&<aside class={'tree '+(!tree?'collapsed':'')}>
         <Files doc={doc} active={active} removeUpload={canUpload?path=>{show('Uploads');setRemoveUpload(path);}:undefined} open={p=>file(p)} collapse={()=>setTree(false)} panel={show} change={(document,move)=>{
           const current=draftRef.current!,path=move?.(current.active)??current.active;
           const selected=Object.hasOwn(document.files,path)?path:current.active?document.entry:'';
@@ -336,7 +367,12 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     }}/>}
     {loginIntent&&<SignInDialog intent={loginIntent} close={close} start={()=>beginLogin(loginIntent)}/>}
     {panel==='Claim'&&<ClaimDialog title={draft?.title} busy={busy||!sessionReady} error={error} close={close} confirm={()=>mutate('Claim')}/>}
-    {!!panel&&!loginIntent&&panel!=='Claim'&&panel!=='Runtime & scripts'&&!(panel==='Uploads'&&canUpload)&&<Modal key={panel} title={panel==='Fork'||panel==='Fork for uploads'?'Fork playground?':panel==='Delete'?'Delete playground?':panel} close={close}>
+    {!!panel&&!loginIntent&&panel!=='Claim'&&panel!=='Runtime & scripts'&&!(panel==='Uploads'&&canUpload)&&<Modal key={panel} title={panel==='Fork'||panel==='Fork for uploads'?'Fork playground?':panel==='Delete'?'Delete playground?':panel} close={panel==='Discard local changes?'&&busy?()=>{}:close}>
+      {panel==='Discard local changes?'&&<>
+        <p>{slug?'Restore the latest saved version of this playground?':'Restore the original starter?'} Your local edits will be lost. This cannot be undone.</p>
+        <div class="actions"><button disabled={busy} onClick={close}>Cancel</button>
+          <button class="destructive" disabled={busy} onClick={discard}>{busy?'Restoring…':'Discard changes'}</button></div>
+      </>}
       {panel==='Report playground'&&slug&&<ReportPlayground url={shareURL}/>}
       {panel==='Uploads'&&!canUpload&&<><p>{!slug?'Save this playground before adding an upload.':'Fork this playground to upload your own files.'}</p><button class="primary" onClick={()=>mutate(slug?'Fork':'Save')}>{slug?'Fork playground':'Save playground'}</button></>}
       {(panel==='Fork'||panel==='Fork for uploads')&&<><p>Create a new playground with a copy of the current files and your edits? The original playground will stay unchanged.</p>

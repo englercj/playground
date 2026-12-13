@@ -4,7 +4,7 @@ import {starterDocument} from '@pixi-playground/shared';
 const helper=starterDocument().files['src/orbit.ts'];
 
 async function openFiles(page){
-  await expect(page.getByRole('button',{name:'Save',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button',{name:/^(Save|Fork)$/})).toBeEnabled();
   const files=page.getByRole('button',{name:'Files',exact:true});
   if(await files.isVisible()){
     await files.tap();
@@ -33,6 +33,103 @@ async function preview(page){
   if(await btn.isVisible())await btn.tap();
 }
 const timing=(page,name)=>page.evaluate(n=>performance.getEntriesByName('pixi:'+n+'-to-frame').map(e=>({ms:e.duration,generation:e.detail.generation})),name);
+async function discardDialog(page){
+  await page.getByRole('button',{name:'Playground actions'}).click();
+  await page.getByRole('menuitem',{name:'Discard local changes'}).click();
+  const dialog=page.getByRole('dialog',{name:'Discard local changes?'});
+  await expect(dialog).toContainText('This cannot be undone.');
+  return dialog;
+}
+async function storedDraft(page,key){
+  return page.evaluate(async name=>{
+    const db=await new Promise(resolve=>{const req=indexedDB.open('pixi-playground-v2');req.onsuccess=()=>resolve(req.result);});
+    return new Promise(resolve=>{
+      const req=db.transaction('drafts').objectStore('drafts').get(name);
+      req.onsuccess=()=>{db.close();resolve(req.result);};
+    });
+  },key);
+}
+test('discard local changes restores the latest shared version only after a successful read',async({page})=>{
+  const item={slug:'RestoreTest',title:'Saved playground',owner:null,visibility:'public',document:starterDocument()};
+  const methods=[];
+  let offline=false;
+  await page.route('**/api/v2/playgrounds/RestoreTest',r=>{
+    methods.push(r.request().method());
+    return offline?r.abort():r.fulfill({json:item});
+  });
+  await page.goto('/p/RestoreTest');
+  await openFile(page,'src/orbit.ts');
+  await source(page,helper+'\nconsole.info("local only");');
+  await expect.poll(async()=>(await storedDraft(page,'p:RestoreTest'))?.dirty).toBe(true);
+  page.once('dialog',dialog=>dialog.accept());
+  await page.reload();
+  await expect(page.locator('.status')).toContainText('Edited');
+  await (await discardDialog(page)).getByRole('button',{name:'Cancel'}).click();
+  expect(methods).toHaveLength(2);
+  offline=true;
+  const dialog=await discardDialog(page);
+  const confirm=dialog.getByRole('button',{name:'Discard changes'});
+  await confirm.click();
+  await expect(dialog.getByRole('alert')).toContainText('Your local changes are still here');
+  expect((await storedDraft(page,'p:RestoreTest')).document.files['src/orbit.ts']).toContain('local only');
+  offline=false;
+  item.title='Updated elsewhere';
+  item.document.files['src/orbit.ts']=helper+'\nconsole.info("latest saved version");';
+  await confirm.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.identity')).toContainText(item.title);
+  await expect(page.locator('.status')).toContainText('Saved');
+  await expect(page.locator('.code-pane')).toHaveAttribute('data-active-file','src/main.ts');
+  expect(await storedDraft(page,'p:RestoreTest')).toBeUndefined();
+  await preview(page);
+  await page.getByRole('button',{name:/^Console/}).click();
+  await expect(page.locator('#logs')).toContainText('latest saved version');
+  await expect(page.locator('#logs')).not.toContainText('local only');
+  await page.getByRole('button',{name:'Playground actions'}).click();
+  await expect(page.getByRole('menuitem',{name:'Discard local changes'})).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(page.locator('.status')).toContainText('Saved');
+  expect(methods).toEqual(Array(5).fill('GET'));
+});
+test('discard local changes resets only the selected starter including its editor history',async({page})=>{
+  for(const id of ['hello','blank']){
+    await page.goto('/new?starter='+id);
+    await openFile(page,'src/main.ts');
+    await source(page,'// local '+id);
+    await expect.poll(async()=>(await storedDraft(page,'new:'+id))?.dirty).toBe(true);
+    if(id==='hello')page.once('dialog',dialog=>dialog.accept());
+  }
+  const dialog=await discardDialog(page);
+  await expect(dialog).toContainText('Restore the original starter?');
+  await dialog.getByRole('button',{name:'Discard changes'}).click();
+  await expect(dialog).toHaveCount(0);
+  const editor=page.getByRole('textbox',{name:'Source editor',exact:true});
+  await expect(editor).toBeVisible();
+  await editor.focus();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.locator('.status')).toContainText('Local draft');
+  expect(await storedDraft(page,'new:blank')).toBeUndefined();
+  expect((await storedDraft(page,'new:hello')).document.files['src/main.ts']).toBe('// local hello');
+  await preview(page);
+  await expect(page.frameLocator('iframe[title="Playground preview"]').locator('canvas')).toBeVisible();
+});
+test('discard local changes preserves newer work in another tab',async({page,context})=>{
+  await page.goto('/new?starter=blank');
+  await openFile(page,'src/main.ts');
+  await source(page,'// original tab');
+  await expect.poll(async()=>(await storedDraft(page,'new:blank'))?.dirty).toBe(true);
+  const dialog=await discardDialog(page);
+  const other=await context.newPage();
+  await other.goto('/new?starter=blank');
+  await openFile(other,'src/main.ts');
+  await source(other,'// newer tab');
+  await expect.poll(async()=>(await storedDraft(other,'new:blank'))?.document.files['src/main.ts']).toBe('// newer tab');
+  await page.bringToFront();
+  await dialog.getByRole('button',{name:'Discard changes'}).click();
+  await expect(dialog.getByRole('alert')).toContainText('Another tab');
+  expect((await storedDraft(page,'new:blank')).document.files['src/main.ts']).toBe('// newer tab');
+});
 test('name editing, file closing and the unsaved navigation warning',async({page},info)=>{
   await page.goto('/new');
   await page.getByRole('button',{name:'Untitled playground'}).click();

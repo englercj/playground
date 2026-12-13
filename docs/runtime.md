@@ -6,7 +6,9 @@ Enter an HTTPS URL under **External scripts** and press Enter or select **Add sc
 
 ## Gallery previews and FPS
 
-After a 1.5-second desktop hover, a tile runs the same scripts and allows the same HTTPS requests as the editor. It uses an isolated, non-interactive frame and falls back to the still image if starting or running fails. Press Escape or move away to stop it. Touch and reduced-motion layouts keep the still image.
+After a 1.5-second desktop hover, a tile runs the same scripts and allows the same HTTPS requests as the editor. It uses an isolated, non-interactive frame and falls back to the still image if starting or running fails. Press Escape or move away to stop it.
+
+The tile shows the primary canvas. It uses the configured preview size or the migration capture viewport (701 × 718 CSS pixels) so responsive scenes have room to draw before scaling. Both hover previews and saved 640 × 360 images center the complete canvas with its original proportions. Open the playground to see additional canvases and HTML. Touch and reduced-motion layouts keep the still image.
 
 The editor observes Pixi renderer calls for both classic scripts and modules. FPS counts display intervals with a completed render to the first attached canvas. Multiple draws per interval count once. The meter appears only after a measurable render and falls to zero when rendering stops.
 

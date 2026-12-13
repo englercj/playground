@@ -1,3 +1,4 @@
+import {PNG} from 'pngjs';
 import {test,expect} from '@playwright/test';
 import '../../web/browser-checks.mjs';
 import {starterDocument} from '@pixi-playground/shared';
@@ -136,6 +137,73 @@ async function signedInFixture(page,dbBytes=0,items=[],signedIn=true){
         limits:{projects:200,bytes:52428800,uploadBytes:5242880},items,total:items.length,nextCursor:null}}));
     return account;
 }
+test('gallery hover and saved still fit the full primary canvas without distortion',async({page},info)=>{
+    const owner=await signedInFixture(page);
+    const doc=starterDocument();
+    doc.files[doc.entry]=`
+        import {Application,Graphics} from 'pixi.js';
+        const app=new Application();
+        await app.init({width:800,height:800,background:0x0077ff});
+        document.body.append(app.canvas,document.createElement('canvas'));
+        app.stage.addChild(new Graphics().rect(0,0,800,100).fill(0xff0000).rect(0,700,800,100).fill(0x00ff00));
+    `;
+    const item={slug:'CanvasFit',id:'fit',title:'Canvas fit',owner,visibility:'public',createdAt:'2026-01-24T12:00:00Z',document:doc};
+    let still;
+    await page.route('**/api/v2/playgrounds/CanvasFit',r=>{
+        if(r.request().method()==='GET')return r.fulfill({json:item});
+        still=r.request().postDataJSON().still;
+        return r.fulfill({json:{slug:item.slug,snapshot:item,published:true,feedPublished:true}});
+    });
+    await page.goto('/p/CanvasFit');
+    await page.waitForFunction(()=>performance.getEntriesByName('pixi:navigation-to-frame').length>0);
+    await page.getByRole('button',{name:'Save',exact:true}).click();
+    await expect.poll(()=>!!still).toBe(true);
+    const pixels=PNG.sync.read(Buffer.from(still.split(',')[1],'base64'));
+    expect([pixels.width,pixels.height]).toEqual([640,360]);
+    function checkFit(img){
+        const sample=(x,y)=>img.data.readUInt32BE(4*(Math.floor(y*img.height)*img.width+Math.floor(x*img.width)))>>>8;
+        // A square inside a 16:9 tile spans 21.875% to 78.125% horizontally.
+        expect(sample(.19,.5)).toBe(0x17181c);
+        expect(sample(.25,.5)).toBe(0x0077ff);
+        expect(sample(.75,.5)).toBe(0x0077ff);
+        expect(sample(.81,.5)).toBe(0x17181c);
+        expect(sample(.5,.05)).toBe(0xff0000);
+        expect(sample(.5,.95)).toBe(0x00ff00);
+    }
+    checkFit(pixels);
+    if(info.project.use.hasTouch)return;
+    await page.route('**/api/v2/playgrounds',r=>r.fulfill({json:{items:[item],total:1}}));
+    await page.goto('/');
+    const art=page.locator('.art');
+    await art.hover();
+    await expect(art.locator('.playing')).toHaveCount(1);
+    await expect(art.frameLocator('iframe[title="Playground preview"]').locator('canvas:visible')).toHaveCount(1);
+    checkFit(PNG.sync.read(await art.screenshot()));
+    await page.setViewportSize({width:1100,height:800});
+    await art.hover();
+    await expect(art.locator('.playing')).toHaveCount(1);
+    checkFit(PNG.sync.read(await art.screenshot()));
+});
+test('owners discard local changes using their saved copy without a write',async({page})=>{
+    const owner=await signedInFixture(page);
+    const snapshot={slug:'RestoreOwner',title:'Owned',visibility:'unlisted',owner,document:starterDocument()};
+    const reads=[];
+    await page.route('**/api/v2/**/RestoreOwner',r=>{
+        const req=r.request();
+        reads.push([req.method(),new URL(req.url()).pathname,!!req.headers().authorization]);
+        return r.fulfill({json:snapshot});
+    });
+    await page.goto('/p/RestoreOwner?owner=1');
+    await expect(page.getByRole('button',{name:'Save',exact:true})).toBeEnabled();
+    const live=page.getByRole('button',{name:'Live',exact:true});
+    await live.click();
+    await expect(live).toHaveAttribute('aria-pressed','false');
+    await page.getByRole('button',{name:'Playground actions'}).click();
+    await page.getByRole('menuitem',{name:'Discard local changes'}).click();
+    await page.getByRole('button',{name:'Discard changes'}).click();
+    await expect(live).toHaveAttribute('aria-pressed','true');
+    expect(reads).toEqual(Array(2).fill(['GET','/api/v2/me/playgrounds/RestoreOwner',true]));
+});
 test('sign out replaces My playgrounds with Discover without a new login prompt',async({page})=>{
     await signedInFixture(page);
     await page.route('**/fixture-auth/sign-out',r=>r.fulfill({json:{success:true}}));

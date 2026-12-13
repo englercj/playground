@@ -2,7 +2,7 @@
 
 ## Edit and run
 
-The [editor](../web/src/editor.tsx) opens the [two-file starter](../shared/src/starter.ts) at `/new` or a published document at `/p/<slug>`. A [local draft](../web/src/drafts.ts) can survive navigation and GitHub sign-in. Saving publishes a playground. Editing a local draft alone never updates the shared URL.
+The [editor](../web/src/editor.tsx) opens the [two-file starter](../shared/src/starter.ts) at `/new` or a published document at `/p/<slug>`. A [local draft](../web/src/drafts.ts) can survive navigation and GitHub sign-in. Saving publishes a playground. Editing a local draft alone never updates the shared URL. **Playground actions → Discard local changes** validates the latest saved document before removing that playground’s local draft. On `/new` it restores the selected starter.
 
 The [compiler worker](../web/src/compiler.worker.ts) bundles module code from the document's virtual files. The [preview controller](../web/src/preview.ts) starts a fresh scripts-only iframe for each run. The [runner](../runner/src/bootstrap.ts) loads the selected [PixiJS runtime](runtime.md), runs external scripts in order and starts the entry file. Imported v1 documents use classic script mode.
 
