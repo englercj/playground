@@ -1,84 +1,80 @@
 # Pixi Playground v2 launch checklist
 
-**Status** — The [hosted staging rehearsal](#hosted-staging-rehearsal) replaced the previous synthetic site. The owner has not scheduled or approved a cutover. Production deployment, the write freeze, DNS switch, opening writes and v1 retirement each need separate approval.
+**December 13, 2026 · Staging verified, launch approval pending.** [Staging](https://staging.pixiplayground.com/) is serving [`542a40d`](https://github.com/englercj/playground/commit/542a40de7c4ad8317f2483aedbaeeaaec4a8426d). The latest migration rehearsal and 100-playground thumbnail trial are complete. Next, [accept a release candidate](#1-accept-the-final-candidate) and [agree on the launch window](#capacity-and-proposed-window). Production deployment, the v1 write freeze, DNS cutover, opening writes and v1 retirement each need separate owner approval.
 
-## Hosted staging rehearsal
-
-On December 12 the owner approved serving the real v1 snapshot on [staging](https://staging.pixiplayground.com/) with the original public and unlisted visibility. Staging responses carry `X-Robots-Tag: noindex, nofollow, noarchive`. Anyone who knows an unlisted URL can open it. Staging edits and claims do not carry into production.
-
-| Check | Observed result |
+| Release decision | Status |
 | --- | --- |
-| First hosted rehearsal | [`a248e94c597a4d8a9725213bd95a16603d9a8e29`](https://github.com/englercj/playground/commit/a248e94c597a4d8a9725213bd95a16603d9a8e29), [CI 49011128814](https://github.com/englercj/playground/actions/runs/49011128814), [full staging 49012944007](https://github.com/englercj/playground/actions/runs/49012944007) |
-| Package | All 56 files matched the clean local build and both hosted releases. Manifest SHA-256 `819e4ea63cd39b99a42fd0279d37a6f7d21c8c657bb488348b247b4480212d0b`. Only the edge Worker and importer changed from the acceptance baseline. |
-| Source | December 12 at 18:40 UTC, consistent binary MySQL export while v1 writes stayed open. Two records added since the previous rehearsal. |
-| Local and hosted verification | 17,678 playgrounds, 17,354 public, 324 unlisted, 1,983 external scripts, 724 pages, zero unmatched IDs and zero owners at import. Compared raw hashes, converted text, metadata and playback classifications for every row. |
-| Hosted storage | Verified 17,678 snapshots and one feed. Anonymous storage GET returned 403. Three edge samples matched the publication hashes, including the 1,020,449-byte source. All three returned MISS then HIT. |
-| Browser | Signed-out Chrome on desktop and phone viewport passed pagination, search, missing items, legacy links on both staging hosts and pixel checks for public and unlisted v5 examples. The physical phone and attended tests below belong to the earlier build. |
-| Operator evidence | `.local/evidence/staging-rehearsal-20261212/report/` and the private [import receipts](../../migration/README.md#hosted-staging-rehearsal) |
-
-The child reset copied parent roles, credentials and the Auth signing key. Staging now uses dedicated database and storage bindings and a separate signing key. The production database still had zero public tables and zero Auth users after rehearsal. The new staging release was deployed **after** reconciliation to keep application traffic away during import. Production promotion instead deploys the candidate with writes gated before the final import.
-
-### Reset automation and thumbnail trial
-
-The second rehearsal used [`6f4195a`](https://github.com/englercj/playground/commit/6f4195ad8a0ffe08930c44ac7f067c9fe987132b), [checks 49035847201](https://github.com/englercj/playground/actions/runs/49035847201) and [full staging 49037363974](https://github.com/englercj/playground/actions/runs/49037363974). All 56 files matched on Windows, GitHub CI and staging. Manifest SHA-256 `286d89af860dee83ea1d8c78d76de4e1827b38dbcb4f165338a16a25b1099993`. The same export reconciled against both earlier ledgers with 17,678 matches and zero differences in 644.311 seconds. The final parent metadata check failed after reconciliation. It passed in a fresh process before the operator dispatched the full deployment. The later retry fix was tested with a simulated dropped connection. The full reset was not repeated for that fix.
-
-Signed-out Chrome on desktop and a phone viewport passed pagination, search, missing pages, public and unlisted playback, legacy redirects and the three snapshot hash and CDN checks. The trial images were reattached after the reset. All source and image hashes passed again. See `.local/evidence/staging-thumbnails-20261212/` for receipts.
-
-The [staging reset procedure](../../migration/README.md#hosted-staging-rehearsal) uses the shared GitHub App with both callback URLs. The December 12 reset preserved the GitHub provider. The staging authorization request reached GitHub with the staging callback. The two Auth issuers exposed distinct Ed25519 keys. Staging trusts only its own app origin. The two branches use the same scoped role names and different passwords. The rehearsal also found inherited copies of the owner and previous production roles. Rotating those copies on staging left the production logins unchanged.
-
-| December 12 trial on migrated staging | Result |
-| --- | --- |
-| Most recently updated public playgrounds | 28 of 100 had nonblank stills, including 20 of the first 24 |
-| Failures | 67 unresolved runtimes, four without a visible canvas in the capture window and one blank canvas |
-| Timing on Windows, three isolated Chrome contexts at a time | 51.273 s for the measured capture pass, 19.652 s for publication and storage readback, 19.773 s for public verification. Excludes setup, the diagnostic pass, CDN purge and database restore. |
-| Storage | 145,534 bytes of 640 × 360 PNGs, 2,296 additional snapshot bytes and 1,640 additional feed bytes, excluding database and provider overhead |
-| Verification | All 100 document hashes and 28 media hashes matched. Signed-out Chrome loaded every available first-page image at 1,440 and 412 CSS pixels. |
-
-The capture only allowed the app, Pixi builds from jsDelivr and three reviewed Pixi sample image URLs. The pass skipped unresolved versions and excluded single-color canvases. No runtime substitutions or user edits were made. The 65 entries with selector `e` in this sample all had the same document. The staging database contained 1,506 public copies of that document. The overall success rate is a poor estimate for the rest of the library. The trial is separate from the importer. Decide whether to generate more images and how to handle repeated entries before a wider rollout.
-
-- [x] On December 12, [`d8758cc`](https://github.com/englercj/playground/commit/d8758cc86a0b848b83ccf6a29056d05901c76a52) passed [CI 49038616214](https://github.com/englercj/playground/actions/runs/49038616214) and [full staging 49039137227](https://github.com/englercj/playground/actions/runs/49039137227). All 56 release files matched the clean Windows build and the previous staging build. Manifest SHA-256 `1544896dc1fffcff6b68b7597ee91587558caf73f625ef438a170ecbc239f922`.
-- [x] Attended GitHub sign-in through the shared app returned to the two-file starter on staging. Save returned 201, a signed-out GET returned 200 for the same playground, and the link returned 404 after deletion. See `signin.json` in the trial evidence directory.
-- [x] Refreshed the Neon Staging vault item and synced four encrypted profiles. Both database roles connected, the runtime lacked schema creation and Auth schema access, both buckets allowed reads, and the Auth and Function URLs matched the provider. After cleanup there were 17,678 active playgrounds, none claimed, with 28 previews.
-- [ ] Decide on a release tag only after reviewing the staging rehearsal. For production, take a new export under the approved write freeze.
-
-## Acceptance baseline
-
-| Decision | Record |
-| --- | --- |
-| Tested commit on main | [`dc2e94bc234ab724cbfc72628b61812faff296a4`](https://github.com/englercj/playground/commit/dc2e94bc234ab724cbfc72628b61812faff296a4) |
-| Hosted runs | [CI 49001815701](https://github.com/englercj/playground/actions/runs/49001815701) and [full staging 49003729304](https://github.com/englercj/playground/actions/runs/49003729304), attempt 1 |
-| Manifest SHA-256 | `faa0c7adf0332301b4353d89894702771a3aa9f974c085763803ddb36aa546c6` |
-| Private operator evidence | `.local/evidence/dc2e94b-acceptance/` contains `report/handoff.md`, `report/evidence.json`, `supplement.json`, `benchmark.json` and the logs. Keep dumps, secrets and per-record evidence off GitHub. |
-| Owner decisions, December 12 | Stay on Free. Defer paid Neon branch protection and independent backup copies. Rotate the production purge token manually. |
-| Production tag, job and approver | Pending |
-| Window, time zone, rollback deadline and decision owner | Proposal below, pending owner agreement |
+| Proposed commit and full staging run | `542a40de7c4ad8317f2483aedbaeeaaec4a8426d` · [49062136455](https://github.com/englercj/playground/actions/runs/49062136455) |
+| Accepted commit, signed tag, production job and approver | Pending. No `v2.*` tag or production workflow run as of December 13. |
+| Window, time zone, rollback deadline and decision owner | Proposed below, pending agreement |
 | Frozen export, reconciliation and production smoke receipts | Pending |
 | DNS switch, first real v2 write and retirement | Pending |
 
-Use this baseline to identify prior measurements. Recheck affected behavior when the build or environment changes. Never tag a newer commit solely because it is at the tip of main.
+## Hosted staging rehearsal
+
+The owner approved serving the December 12 snapshot on public staging. The app preserves the original public and unlisted visibility of retained playgrounds. Anyone with an unlisted URL can open it. The December 13 check confirmed `X-Robots-Tag: noindex, nofollow, noarchive` on the gallery response. Staging edits, claims and generated thumbnails do not transfer to production.
+
+### Latest import and verification
+
+| Check | December 12 result |
+| --- | --- |
+| Package | [CI 49060950708](https://github.com/englercj/playground/actions/runs/49060950708) and [full staging 49062136455](https://github.com/englercj/playground/actions/runs/49062136455) passed. All 56 files matched the clean Windows build. Manifest SHA-256 `cee366f75ac3a042f0895438b981187a78e2db9f8d0473189aa6c86aa77a1a38`. |
+| Source | Consistent binary MySQL export at 18:40 UTC with v1 writes open. SHA-256 `6dfd20c47428ab2db14f887fee7cef16cf28c99859efd242790b7f3a29197e87`. A new export is required at freeze. |
+| Reconciliation | **17,678 source records = 14,604 imported + 3,074 skipped**. All IDs accounted for. Every retained source hash matched. Source and target aggregate SHA-256 `2fbe0d650ac83d70fb197082ca566291374edae1201135ff7b8028977649ccc2`. |
+| [Exclusions](../../migration/README.md#reusable-migration-decisions) | 1,590 exact `e` selectors, 1,400 untouched starters and 84 individually reviewed starter copies. All 84 reviewed links and three sampled `e` links returned 404. Excluded links will also be unavailable on v2 production. |
+| Retained data | 14,280 public, 324 unlisted, zero owners at import, 1,983 external scripts, 595 gallery pages. Verified all 14,604 hosted snapshots and the default feed. |
+| Decision reuse | Staging reused **17,678 of 17,678** local decisions. Keep `pixi-v1-decisions.json` beside the next private export. Re-evaluate new or changed rows and review the final differences. Lookup SHA-256 `3863e1a0e39f6f62f583024e483e3030a34c3a1adbd49aaf25d2e5aa893b1728`. |
+| Runtime mapping | Inferred 6,783 `master` aliases including one `Master` mapped to 5.1.1, plus 2,988 `release` aliases. Verified hashes for all 151 selected jsDelivr builds and six version picker samples. The source APIs and edit date estimate the version originally used. |
+| [Playback audit](../../migration/README.md#legacy-playback) | 8,220 exact CDN matches, 5,668 changed builds, 50 unavailable builds, three unresolved selectors, 656 external HTTPS runtimes and seven mixed-content URLs. All 12 local comparisons with v1 passed. Playback across the full library remains best effort. |
+| Restore through verification | 47.858 s locally on Windows with Docker. 533.398 s (8 min 53 s) from the workstation to hosted staging. Excludes deployment, thumbnail generation and the v1 export. |
+| Hosted Chrome | Signed-out desktop and phone viewport passed pagination, search, missing pages, legacy redirects, and public and unlisted rendering. Three document hashes matched, including the 1,020,449-byte source. Each read went from MISS to HIT. |
+| Reset and Auth | [Reset from the empty parent](../../migration/README.md#hosted-staging-rehearsal) passed the parent check. Separate signing keys and database passwords, shared GitHub App. The anonymous request reached GitHub with the staging callback. The last attended save, signed-out read and delete on this shared app passed on [`d8758cc`](https://github.com/englercj/playground/commit/d8758cc86a0b848b83ccf6a29056d05901c76a52). |
+
+The staging workflow deployed **after** reconciliation. Production deploys to gated candidate hosts **before** import. Keep the private commands, archive digests, deployment receipt, browser output and aggregate checks in `.local/evidence/staging-reviewed-20261212/`. The restricted local and staging import receipts are `v2-332fd757ade644e894b6c242588312aa` and `v2-6d760a6519f641a481ad27348f700536`. Keep the dump, decision table and per-record ledgers off GitHub.
+
+### Reset automation and thumbnail trial
+
+Three sandboxed Chrome contexts on Windows sampled the 100 most recently updated public imports in each run. They allowed the app, jsDelivr Pixi builds and three reviewed sample texture URLs. The capture excluded blank canvases.
+
+| Trial | Published | First page | Unresolved | No visible canvas | Blank | PNG bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial | 28/100 | 20/24 | 67 | 4 | 1 | 145,534 |
+| After mapping aliases and excluding `e` and untouched starters | 36/100 | 19/24 | 56 | 5 | 3 | 164,291 |
+| **After the 84 reviewed exclusions and `Master` mapping** | **76/100** | **19/24** | **0** | **10** | **14** | **364,394** |
+
+The last two trials shared 44 playgrounds with identical capture outcomes. The 56 replacements produced 40 previews. The first 24 entries stayed the same. This change reflects which playgrounds were sampled. Network restrictions and timeouts can also affect results.
+
+- [x] Capture took 165.418 s, publication and storage readback 47.912 s, and public verification 26.299 s. The 640 × 360 PNGs added 364,394 bytes, snapshot references added 6,232 bytes and the first feed added 1,558 bytes before database and provider overhead.
+- [x] Signed-out Chrome loaded all 19 available first-page images at 1,440 and 412 CSS pixels. On December 13, all 100 live document hashes and all 76 published image hashes still matched. Earlier trial receipts are in `.local/evidence/staging-thumbnails-20261212/` and `.local/evidence/staging-mapping-20261212/`.
+- [ ] Choose whether to backfill production thumbnails. The importer does not generate them. Recommended default is a separate pass over recent public imports after cutover. Include that work in the launch window only if previews are required on day one.
 
 ## 1. Accept the final candidate
 
-All measurements below are from December 12 on the selected commit. No test results were carried forward.
+- [x] On December 13, verified the live SHA, gallery total, release archives and full deployment receipt. The CI and staging packages expire February 11, 2027 at 03:23 and 03:34 UTC respectively. The staging receipt expires March 13 at 03:33 UTC. Recheck availability before promotion.
+- [x] Compared the staged package to the [acceptance baseline](#acceptance-baseline). The importer, edge Worker and two fixture files differ. The Worker adds the staging indexing header. The web, runner and deployed API Function bytes match. The release evidence tool requires an identical payload to reuse earlier receipts automatically.
+- [ ] Review the staging gallery, exclusions and remaining playback exceptions with the owner. Confirm the release SHA and full staging run together. The later [`ae7a414` operator update](https://github.com/englercj/playground/commit/ae7a41484a26e2ab41367b132e1554f764db1b89) passed [CI](https://github.com/englercj/playground/actions/runs/49138075770) and is separate from the staged package. If selecting a different build, stage and verify that exact commit.
+- [ ] Complete the [candidate evidence](release-evidence.md) for the chosen SHA. Collect fresh local and staging browser reports, the [attended GitHub and provider checks](../../api/acceptance/README.md) and USB Pixel measurements, or record any owner-approved exceptions explicitly. Plan synthetic fixtures and cleanup around the migrated staging data. The latest signed-out cache checks alone do not establish zero Function or SQL activity.
 
-- [x] Verified that the staging deploy and purge credentials expire on January 9, 2027 at 23:59:59 UTC. The CI and staging packages expire February 10, 2027 at 17:11 and 17:27 UTC respectively. Recheck availability before promotion.
-- [x] A clean Windows clone, CI and the full staging deployment matched across all 56 files. The [release evidence process](release-evidence.md) captured archive digests, commands, receipt hashes and manifest. Removed the temporary clone and disposable database. Only main and the existing `release/v1.x` worktree remain.
+### Acceptance baseline
+
+The December 12 acceptance run on [`dc2e94b`](https://github.com/englercj/playground/commit/dc2e94bc234ab724cbfc72628b61812faff296a4) passed [CI 49001815701](https://github.com/englercj/playground/actions/runs/49001815701) and [full staging 49003729304](https://github.com/englercj/playground/actions/runs/49003729304). The results below belong to that earlier build. Its manifest SHA-256 is `faa0c7adf0332301b4353d89894702771a3aa9f974c085763803ddb36aa546c6`. Private evidence is in `.local/evidence/dc2e94b-acceptance/`.
+
 - [x] Local build, lint, type checking, 27 unit tests and 11 PostgreSQL 18 integration tests passed. Chrome locally and against staging each passed 29 desktop and 24 phone-viewport cases. Five desktop editor cases skipped at phone width in each run.
 - [x] Staging guest edits to both files survived reload and rendered without API writes. In the [attended session](../../api/acceptance/README.md) the guest edited the imported helper, signed in with GitHub and saved. A fresh signed-out browser rendered it. Saving again changed the ETag and returned the new bytes. Visibility, fork lineage, three foreign-owner denials (403), deletion and cleanup passed. Capacity reached 200 playgrounds and 50 MiB. Save 61 returned 429.
 - [x] Cold snapshot and texture reads each reached object storage once, followed by a CDN hit. Both had zero Function and runtime SQL activity between positive controls. The first run had delayed texture logs. A second attended run passed without amending the receipt.
 - [x] Local integration covered competing claims, failed publication, the 5 MiB upload boundary and oversized legacy forks. Both hosted issuers exposed distinct Ed25519 keys. The packaged verifier accepted its own issuer and rejected the other in both directions using one local test key. Live production sessions remain untested.
 - [x] USB Pixel 10 Pro XL, Android 17, Chrome 158.0.8127.107, Wi-Fi on staging. Three runs per case gave median times to frame of 1,578.5 ms cold, 1,339 ms warm and 655.2 ms after editing. Individual samples are in `phone.json`.
-- [x] The [local rehearsal](../../migration/README.md) of the December 10 dump verified 17,676 snapshots including the 1,020,449-byte source, 17,352 public, 324 unlisted, zero assigned owners, zero unmatched records and 723 gallery pages. Source and target aggregate SHA-256 matched at `4e7181bcc86922ed90ab924713c35dd7fe789bbdfcc7e53820cb479c0d560dcb`. Ten synthetic and two archived v4/v5 playback samples matched v1.
-- [x] The [runtime audit](../../migration/README.md#legacy-playback) counted 5,848 matching builds, 1,976 changed files, 59 unavailable builds, 9,103 unresolved relative selectors, 683 external HTTPS runtimes and seven mixed-content URLs. Playback outside the sample remains best effort.
 - [x] On December 12 the owner confirmed only the hosted v1 page was a supported API consumer. No external client compatibility work is required. Keep v1 writes running during rehearsal and drain them at the separately approved freeze. The rehearsal snapshot cannot replace the final export.
 
 ## 2. Prepare production
 
-Verified December 12. No production app deployment, migration or DNS change has run.
+**December 13 review.** Production deployment has not started. The staged app and production use distinct credentials.
 
-- [x] Verified separate production runtime and migration grants with a rolled-back table test. The public schema and both buckets were empty. Snapshots are private and media allows public reads. Verified scoped reader and publisher access.
+- [x] Refreshed and verified the [1Password items and encrypted profiles](operator-secrets.md#refresh-branch-credentials) for both environments. Read-only checks connected as both scoped roles on both branches. Production Auth and storage matched Neon, and both production buckets listed empty. Only the production Function URL and `endpoints-production` sync await deployment.
+- [x] Confirmed required GitHub reviewers, the `v2.*` tag restriction, both public gates set to false and no smoke exception. No production workflow runs were present.
+- [x] On December 12, verified separate production runtime and migration grants with a rolled-back table test. The public schema and both buckets were empty. Snapshots are private and media allows public reads. Verified scoped reader and publisher access.
 - [x] Enabled production Auth and verified the GitHub provider registration and trusted candidate and www origins. The live OAuth round trip awaits the candidate deployment and import.
-- [x] Verified the GitHub production environment with 17 variables, owner review and only protected `v2.*` tags. The sole owner can approve their own job and bypass tag ruleset `29372250`. Both public gates are false. Confirmed the three [deployment secrets](operator-secrets.md) by name. The production deployment token expires January 11, 2027 at 17:40:55 UTC. The zone-only purge token has no expiry.
+- [x] The December 12 environment check recorded 17 variables, owner review, ruleset `29372250` and owner bypass capability. Confirmed the three [deployment secrets](operator-secrets.md) by name on December 13. The production deployment token expires January 11, 2027 at 17:40:55 UTC. The zone-only purge token has no expiry and the owner will rotate it manually. The staging deployment and purge tokens expire January 9, 2027 at 23:59:59 UTC.
 - **Owner exception** — Neon branch protection is unavailable on Free. GitHub approvals cannot prevent direct branch deletion or reset. The project key in both environments can reach both branches. The owner also deferred independent backup copies. A fresh consistent export, checksum, tested restore and retention of v1 through verification remain necessary.
 - [x] Exercised [pre-DNS media testing](release.md#pre-dns-media-check) in Chrome with the packaged Worker, simulated storage and a loopback transport. An opaque frame decoded and read the expected pixel from the canonical URL. Actual candidate TLS, media and public routing checks await their respective deployments.
 - [ ] Arrange an owner-approved disposable smoke identity. Leave `APPROVED_SMOKE_SUBJECT` unset until its production subject is verified. Remove the exception after testing.
@@ -86,22 +82,25 @@ Verified December 12. No production app deployment, migration or DNS change has 
 
 ### Capacity and proposed window
 
-The provider check recorded 9,986,048 bytes in staging Postgres and 8,331,264 in production. Staging buckets held 1,969,096 bytes. The project API reported 5,401 compute seconds and 14,167,065 transfer bytes. Local rehearsal used 88,282,815 database bytes and 91,190,913 snapshot bytes. [Neon Free](https://neon.com/pricing) includes 1 GB database storage, 5 GB object storage, 100 CU-hours and 5 GB monthly egress per project. Staging and production share those allowances. [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) allows 100,000 requests per UTC day. From midnight to 17:47 UTC on December 12, account analytics showed 5,768 staging requests and zero errors. These observations do not predict public traffic.
+The earlier capacity measurements predate the latest full staging import. Recheck database and object storage, compute, egress and Worker requests before scheduling. Include both branches, migration traffic and any planned thumbnail generation.
 
-The full hosted rehearsal took **10 minutes 53 seconds** from starting the local MySQL restore through verification. The source export took another 5.7 seconds. Database import took 17 seconds, snapshot publication and reconciliation took 9 minutes 26 seconds and the remaining time covered restore, discovery verification and setup. Allow additional time for the write drain, deployment, smoke tests and DNS.
+Staging and production share the [Neon Free](https://neon.com/pricing) project. Check the [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/) against expected public traffic. Synthetic staging usage alone cannot predict launch traffic.
+
+The latest hosted rehearsal took **8 minutes 53 seconds** from starting the local restore through verification. The original live export took another 5.7 seconds. Allow additional time for the write drain, final export validation, smoke tests and DNS. Keep the rehearsal snapshot separate from the final frozen export.
 
 Propose **90 minutes read-only**. Allow 15 minutes to drain, export, checksum and restore, 30 for import and verification, 20 for smoke checks and review, and 25 for routing checks or rollback. Prepare the candidate before the freeze. If reconciliation or smoke fails, or there is no go decision by minute 65, keep writes closed and follow rollback with the owner. Never use the estimate as evidence of a production pass.
 
 ## 3. Coordinate cutover
 
-Follow the [promotion commands](release.md#production-promotion) and [frozen import procedure](../../migration/README.md#production-freeze-and-rollback). Record each approval and result above.
+Follow the [promotion commands](release.md#production-promotion) and [frozen import procedure](../../migration/README.md#production-freeze-and-rollback). Record each approval and result above. Use a clean checkout at the accepted SHA for promotion. The [operator guide](operator-secrets.md#refresh-branch-credentials) reflects the updated tooling on main.
 
 - [ ] With approval, sign the release tag at the accepted SHA and promote the matching staging artifacts to the candidate hosts. Save the existing web DNS records, proxy flags and TTLs.
+- [ ] After the first deployment, refresh the production item using the current operator tooling and sync `endpoints-production`. Verify the Function URL and candidate TLS with both public gates closed.
 - [ ] Confirm empty target tables and snapshot/feed prefixes. **Defer signed-in app tests until after import.** Even opening My Playgrounds can create an account and block the importer.
-- [ ] With freeze approval, drain v1 POST and PUT requests including direct origin access. Keep reads available. Take a fresh consistent export, checksum it and verify restoration. Record the decision on independent copies.
-- [ ] Verify the extracted release against the accepted commit. Import the final dump, reconcile every record and visibility count, verify all snapshots and the default feed, and record exceptions, storage usage and elapsed time.
-- [ ] Test both legacy hosts, public and unlisted links, GitHub sign-in, disposable save, fork, upload, rendering and deletion on production. Confirm persisted results and review errors.
-- [ ] With DNS approval, switch the apex, www and media hosts. Preserve mail records. Verify TLS, redirects, legacy links and a disposable authenticated save over public DNS.
+- [ ] With freeze approval, drain v1 POST and PUT requests including direct origin access. Keep reads available. Take a fresh consistent export, checksum it and verify restoration. Preserve the export and original database.
+- [ ] Verify the extracted release against the accepted commit. Import the final dump with the private lookup. Reconcile all imported and skipped IDs, visibility counts, snapshots and the default feed. Review differences from rehearsal, record storage and timing, and investigate unexpected exclusions.
+- [ ] After import, sign in with GitHub, verify the tester’s production Auth subject and enable only that smoke exception. Test both legacy hosts, public and unlisted links, disposable save, fork, upload, [candidate media](release.md#pre-dns-media-check), rendering and deletion. Verify persistence and review errors.
+- [ ] With DNS approval, switch the apex, www and media hosts. Preserve mail records. Verify TLS, redirects, legacy links and a disposable authenticated save over public DNS. Remove the smoke exception, redeploy and confirm it is gone.
 - [ ] Obtain separate approval to enable public writes. Record the first real write and monitor errors. Before retiring v1, verify that traffic has moved and the final export is recoverable. Review the backup decision and obtain separate retirement approval.
 
 ## Rollback decision
