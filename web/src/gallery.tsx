@@ -2,16 +2,21 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 import {Header,Missing,Modal,Menu,Meters,SiteFooter,NameEdit} from './ui';
 import {api,ApiError,projectPath,publicationNotice,signIn,signedIn,signOut,consumeReturn,type List,type Library,type Summary,type Mutation} from './client';
 import {ClaimDialog,SignInDialog,Unclaimed} from './account';
-import {Search,Eye,Trash2,LogOut,Pencil} from 'lucide-preact';
+import {Art} from './art';
+import {CalendarDays,Search,Eye,Trash2,LogOut,Pencil} from 'lucide-preact';
 const title=(p:Summary)=>p.title||'Untitled playground';
 function storageSize(bytes:number){
   if(bytes<1024)return bytes+' B';
   return bytes<1048576?(bytes/1024).toFixed(1)+' KiB':(bytes/1048576).toFixed(2)+' MiB';
 }
-function Art({p}:{p:Summary}){
-  const hue=Array.from(p.slug).reduce((n,c)=>(n*31+c.charCodeAt(0))%360,0);
-  return <div class="art" style={{'--hue':hue} as Record<string,number>}>{p.stillUrl&&<img loading="lazy" src={p.stillUrl} alt="" onError={e=>e.currentTarget.hidden=true}/>}</div>;
+const stamp=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
+const detailedStamp=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'medium'});
+function Published({p}:{p:Summary}){
+  if(!p.createdAt)return null;
+  const date=new Date(p.createdAt);
+  return <time dateTime={p.createdAt} title={'Published '+date.toLocaleString()}><CalendarDays size={14} aria-hidden="true"/>{(named(p)?stamp:detailedStamp).format(date)}</time>;
 }
+function named(p:Summary){return p.title?.trim()&&!/^untitled( playground)?$/i.test(p.title.trim());}
 export function Gallery({creator,privateList}:{creator?:string;privateList:boolean}){
   const initial=new URLSearchParams(location.search);
   initial.delete('tag');
@@ -82,9 +87,16 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
     const size=sort==='storage'?(b.storageBytes??0)-(a.storageBytes??0):0;
     return size||b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id);
   });
+  const filters=<form class="filters" onSubmit={e=>{e.preventDefault();if(!privateList)filter(query);}}>
+      <label class="search"><Search size={17}/><input type="search" aria-label="Search playgrounds" placeholder={privateList?'Filter by title':'Search playgrounds'} value={query} onInput={e=>setQuery(e.currentTarget.value)}/></label>
+      {privateList?<select aria-label="Sort playgrounds" value={sort} onChange={e=>setSort(e.currentTarget.value)}>
+        <option value="recent">Last saved</option><option value="title">Title A–Z</option><option value="storage">Largest first</option>
+      </select>:<button>Search</button>}
+    </form>;
   return <><Header/><main class="page">{privateList?<header class="library-heading"><h1>My playgrounds</h1>
     {list&&<button onClick={()=>signOut().catch(err=>setNotice(String(err)))}><LogOut size={16}/> Sign out</button>}</header>
-    :<h1>{creator?'Playgrounds by '+(data?.creator?.displayName??'…'):'Recent playgrounds'}</h1>}
+    :creator?<h1>Playgrounds by {data?.creator?.displayName??'…'}</h1>
+    :<header class="library-heading discover-heading"><h1>Recent playgrounds</h1>{filters}</header>}
     {privateList&&list&&<div class="profile">
       <span>Public display name</span>
       {editing!==null?<NameEdit label="Display name" value={editing} onInput={setEditing} busy={busy}
@@ -93,25 +105,23 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
         <button aria-label="Edit display name" onClick={()=>setEditing(list.account.displayName)}><span>{list.account.displayName}</span><Pencil size={14}/></button>}
     </div>}
     {privateList&&list&&<Meters used={list.usage.dbBytes+list.usage.uploadBytes} count={list.usage.projects} maxBytes={list.limits.bytes} maxProjects={list.limits.projects}/>}
-    {!creator&&<form class="filters" onSubmit={e=>{e.preventDefault();if(!privateList)filter(query);}}>
-      <label class="search"><Search size={17}/><input type="search" aria-label="Search playgrounds" placeholder={privateList?'Filter by title':'Search playgrounds'} value={query} onInput={e=>setQuery(e.currentTarget.value)}/></label>
-      {privateList?<select aria-label="Sort playgrounds" value={sort} onChange={e=>setSort(e.currentTarget.value)}>
-        <option value="recent">Last saved</option><option value="title">Title A–Z</option><option value="storage">Largest first</option>
-      </select>:<><button>Search</button>
-      </>}
-    </form>}
+    {privateList&&filters}
     {error&&<p role="alert">{error} <button onClick={()=>load()}>Retry</button></p>}
     {!action&&notice&&<p role="alert">{notice}</p>}
     {privateList&&!data&&!busy&&!action&&<button onClick={()=>setAction({kind:'login'})}>Sign in to My playgrounds</button>}
     {!data&&busy&&<p role="status">Loading playgrounds…</p>}
     {data&&!items.length&&<p>{creator?'No public playgrounds yet':privateList?'No matching playgrounds':'No playgrounds found'} {params&&<button onClick={()=>filter('')}>Clear filters</button>}</p>}
     <section class={privateList?'library':'gallery'}>{items.map(item=><article key={item.id} class={privateList?'library-row':'card'}>
-      <a class="project-link" href={'/p/'+encodeURIComponent(item.slug)+(privateList?'?owner=1':'')}><Art p={item}/><h2>{title(item)}</h2></a>
+      <a class="project-link" href={'/p/'+encodeURIComponent(item.slug)+(privateList?'?owner=1':'')}><Art p={item} interactive={!privateList}/>
+        {privateList||named(item)||!item.createdAt?<h2>{title(item)}</h2>:<h2 class="date-title"><Published p={item}/></h2>}</a>
       {privateList?<><span class="chip">{item.visibility}</span>
         {item.storageBytes!==undefined&&<data class="library-size" value={item.storageBytes} title={'Storage used including uploads · '+item.storageBytes.toLocaleString()+' bytes'}>{storageSize(item.storageBytes)}</data>}
         <time>{new Date(item.updatedAt).toLocaleDateString()}</time><Menu label={'Actions for '+title(item)} items={[
         ['Change visibility',()=>setAction({kind:'visibility',item}),Eye],['Delete',()=>setAction({kind:'delete',item}),Trash2,'danger']
-      ]}/></>:item.owner?<a class="byline" href={'/u/'+encodeURIComponent(item.owner.id)}>{item.owner.displayName}</a>:<Unclaimed open={()=>{setNotice('');setAction({kind:'claim',item});}}/>}
+      ]}/></>:<div class="tile-info">
+        {item.owner?<a class="byline" href={'/u/'+encodeURIComponent(item.owner.id)}>{item.owner.displayName}</a>:<Unclaimed open={()=>{setNotice('');setAction({kind:'claim',item});}}/>}
+        {named(item)&&<Published p={item}/>}
+      </div>}
     </article>)}</section>
     {data&&<footer>{items.length} of {data.total} playgrounds {data.nextCursor&&<button disabled={busy} onClick={()=>load(true)}>Load more</button>}</footer>}
   </main><SiteFooter/>

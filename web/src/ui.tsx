@@ -1,9 +1,26 @@
 import type {ComponentChildren} from 'preact';
 import {useEffect,useLayoutEffect,useId,useRef,useState} from 'preact/hooks';
-import {MoreHorizontal,X,Plus,Check,Copy} from 'lucide-preact';
+import {MoreHorizontal,X,Plus,Check,Copy,ChevronDown,Orbit,Square,Type,Circle,Paintbrush} from 'lucide-preact';
 
 export function Brand(){return <a class="brand" href="/" aria-label="Pixi Playground, Discover"><img src="/bunny-64.png" alt=""/><span>Pixi Playground</span></a>;}
-export function Header(){return <header class="top"><Brand/><nav><a href="/">Discover</a><a href="/me">My playgrounds</a></nav><span class="grow"/><a class="button primary" href="/new"><Plus size={16}/> New playground</a></header>;}
+export function Header(){
+    const path=location.pathname;
+    const choose=(id:string)=>()=>location.assign('/new'+(id?'?starter='+id:''));
+    return <header class="top"><Brand/><nav>
+        <a href="/" aria-current={path==='/'||path==='/index.html'?'page':undefined}>Discover</a>
+        <a href="/me" aria-current={path==='/me'?'page':undefined}>My playgrounds</a>
+    </nav><span class="grow"/>
+    <div class="new-playground">
+        <a class="button primary" aria-label="New playground" href="/new"><Plus size={16}/> <span>New<span> playground</span></span></a>
+        <Menu label="Choose a starter" items={[
+            ['Spiral galaxy',choose(''),Orbit],
+            ['Blank canvas',choose('blank'),Square,'group'],
+            ['Hello PixiJS',choose('hello'),Type],
+            ['Bouncing ball',choose('bounce'),Circle],
+            ['Pointer painting',choose('paint'),Paintbrush],
+        ]}><ChevronDown size={17}/></Menu>
+    </div></header>;
+}
 export function PolicyLinks({newTab=false}:{newTab?:boolean}){
     return <nav class="policy-links" aria-label="Site information">{[['Terms','/terms'],['Privacy','/privacy']].map(([name,href])=><a key={href} href={href} target={newTab?'_blank':undefined} rel={newTab?'noopener':undefined}>{name}</a>)}</nav>;
 }

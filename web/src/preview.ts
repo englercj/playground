@@ -54,7 +54,7 @@ export class Preview {
   private offlineHost=document.createElement('iframe');
   private offlineReady:Promise<void>;
   private onlineFrame?:HTMLIFrameElement;
-  constructor(private stage:HTMLElement,private events:PreviewEvents){
+  constructor(private stage:HTMLElement,private events:PreviewEvents,private tile=false){
     this.offlineHost.title='Offline runner host';
     this.offlineHost.setAttribute('sandbox','allow-scripts');
     this.offlineHost.setAttribute('credentialless','');
@@ -103,6 +103,7 @@ export class Preview {
     this.events.reset();this.events.state('Starting preview…');
     const frame=document.createElement('iframe');frame.title='Playground preview';
     frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('credentialless','');
+    if(this.tile){frame.allow="autoplay 'none'";frame.tabIndex=-1;}
     frame.referrerPolicy='no-referrer';frame.src='/preview.html';
     const id=crypto.randomUUID();this.id=id;
     const channel=new MessageChannel();this.port=channel.port1;
@@ -111,13 +112,13 @@ export class Preview {
       if(this.id!==id || !data || data.id!==id)return;
       if(data.type==='connected'&&!connected){
         connected=true;
-        channel.port1.postMessage({type:'start',id,payload:{mode:doc.mode,code,css,pixi,globalBuild:doc.runtime.kind==='cdn'&&doc.runtime.file.endsWith('.js'),imports,scripts,runtime:doc.runtime.kind==='classic'&&!artifact?doc.runtime.url:null}});
+        channel.port1.postMessage({type:'start',id,payload:{tile:this.tile,mode:doc.mode,code,css,pixi,globalBuild:doc.runtime.kind==='cdn'&&doc.runtime.file.endsWith('.js'),imports,scripts,runtime:doc.runtime.kind==='classic'&&!artifact?doc.runtime.url:null}});
       }
       if(gen!==this.generation)return;
       if(data.type==='frame'&&!measured){
         measured=true;this.rendered=gen;
         const end=performance.now(),name=this.started===0?'pixi:navigation-to-frame':'pixi:edit-to-frame';
-        performance.measure(name,{start:this.started,end,detail:{generation:gen}});
+        if(!this.tile)performance.measure(name,{start:this.started,end,detail:{generation:gen}});
         this.events.state('Running');clearTimeout(this.timeout);
       }
       if(data.type==='ready'){if(doc.mode==='classic')this.rendered=gen;this.events.state('Running');clearTimeout(this.timeout);}

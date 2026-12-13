@@ -41,6 +41,39 @@ dialog{position:fixed;background:var(--paper);color:#22222b;border:1px solid #c7
 
 .library-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px}
 .library-heading button{flex:none}
+
+.top nav a[aria-current=page]{text-decoration:underline;text-decoration-color:#e84388;text-decoration-thickness:3px;text-underline-offset:7px}
+.new-playground{display:flex;align-items:stretch;white-space:nowrap}
+.new-playground .button{border-radius:7px 0 0 7px}
+.new-playground>.tool{height:auto;background:var(--accent);color:white;border-left:1px solid #ffffff55;border-radius:0 7px 7px 0;width:36px}
+.new-playground>.tool:hover,.new-playground>.tool[aria-expanded=true]{background:#901041}
+.new-playground .popup{max-height:calc(100dvh - 80px);overflow:auto}
+.discover-heading{margin-bottom:24px}
+.discover-heading .filters{margin:0}
+.discover-heading .search{flex:1;min-width:0}
+.discover-heading input{width:100%;min-width:0}
+.card .project-link{display:block}
+.tile-info,.card time{display:flex;align-items:center;gap:6px;color:#625c64;font-size:13px}
+.tile-info{justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+.card h2.date-title{font-weight:550;letter-spacing:0}
+.date-title time{font-size:15px;color:#423e45}
+.art{position:relative}
+.tile-stage,.tile-stage iframe{width:100%;height:100%;border:0;pointer-events:none}
+.tile-stage{position:absolute;inset:0;opacity:0;background:var(--surface)}
+.tile-stage.playing{opacity:1}
+.tile-hint{position:absolute;bottom:10px;right:10px;display:flex;align-items:center;gap:5px;padding:7px 10px;border-radius:6px;overflow:hidden;font-size:13px;color:white;background:#15121fea;pointer-events:none}
+.tile-hint.waiting::after{content:"";position:absolute;inset:auto 0 0;background:#ff619f;height:3px;transform-origin:left;animation:countdown var(--delay) linear}
+@keyframes countdown{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:759px){
+    .new-playground .button span span{display:none}
+    .new-playground .button{min-height:34px}
+    .new-playground>.tool{width:32px}
+    .discover-heading .filters{width:100%;flex-wrap:nowrap}
+}
+@media(max-width:359px){
+    .new-playground .button svg{display:none}
+    .top:has(.new-playground){gap:4px;padding:0 6px}
+}
 .profile{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:14px}
 .profile>span{color:#625c64}
 .profile>button{max-width:100%;padding:5px 8px}

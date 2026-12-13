@@ -13,11 +13,13 @@ npm run build
 node scripts/local.mjs
 ```
 
-Open [the starter](http://127.0.0.1:4173/new) and edit `src/orbit.ts`. The first preview downloads PixiJS from jsDelivr. The local server serves the compiled app on port 4173 and media on 4174. Stop it with Ctrl+C.
+Open [the spiral galaxy](http://127.0.0.1:4173/new) and edit `src/orbit.ts`. The arrow beside **New playground** also offers a blank canvas, animated text, a bouncing ball and pointer painting. Each starter keeps a separate local draft. The first preview downloads PixiJS from jsDelivr. The local server serves the compiled app on port 4173 and media on 4174. Stop it with Ctrl+C.
 
 For live UI development after the first build, run `npm run dev` and open `/new` at the URL Vite prints. Rebuild after changing shared code or the preview runner.
 
 ## Run Discover and the API
+
+On desktop, hover over a public tile image for 1.5 seconds to run a sandboxed preview. Move away or press Escape to stop. Touch and reduced-motion layouts keep the still image. Hover previews skip external scripts and restrict network requests inside the runner. Open the playground for full playback.
 
 For seeded playgrounds, start Docker with Linux containers and run the following in PowerShell from the checkout. Stop any previous local server first.
 

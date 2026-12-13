@@ -1,5 +1,5 @@
 type Start = {
-  mode:'module'|'classic'; code:string; css:string; pixi?:ArrayBuffer; globalBuild?:boolean;
+  tile?:boolean; mode:'module'|'classic'; code:string; css:string; pixi?:ArrayBuffer; globalBuild?:boolean;
   imports:Record<string,string | ArrayBuffer>; scripts:string[]; runtime?:string|null;
 };
 function externalUrl(target:string) {
@@ -60,15 +60,22 @@ function run(port:MessagePort,id:string) {
     const policy=document.createElement('meta');
     policy.httpEquiv='Content-Security-Policy';
     // The edge policy limits loopback media to the configured local test server.
-    const resources=location.hostname==='127.0.0.1'?'https: http://127.0.0.1:*':'https:';
+    const remote=data.tile?'':'https:';
+    const resources=!data.tile&&location.hostname==='127.0.0.1'?'https: http://127.0.0.1:*':remote;
     policy.content=[
-      "default-src 'none'", "script-src 'nonce-"+nonce+"' 'unsafe-eval' blob: https:",
+      "default-src 'none'", "script-src 'nonce-"+nonce+"' 'unsafe-eval' blob: "+remote,
       "connect-src blob: "+resources, "style-src 'unsafe-inline'", "img-src data: blob: "+resources,
-      "media-src data: blob: https:", "font-src data: blob: https:", "base-uri 'none'", "form-action 'none'"
+      "media-src data: blob: "+remote, "font-src data: blob: "+remote, "base-uri 'none'", "form-action 'none'"
     ].join('; ');
     document.head.append(policy);
     if(data.code.length>16*1024*1024) throw Error('Preview program is too large.');
-    const css=document.createElement('style');css.textContent=data.css;document.head.append(css);
+    const css=document.createElement('style');
+    css.textContent=data.css;
+    if(data.tile)css.textContent+=`
+      body{margin:0;overflow:hidden;height:100vh;display:grid;place-items:center}
+      canvas{display:block;max-width:100vw;max-height:100vh;object-fit:contain}
+    `;
+    document.head.append(css);
     const asBlob=(bytes:string|ArrayBuffer)=>URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));
     async function classic(src:string) {
       await new Promise<void>((resolve,reject)=>{
@@ -153,6 +160,11 @@ function run(port:MessagePort,id:string) {
     }
     entryUrl=asBlob(data.code);
     if(data.mode==='module') await import(/* @vite-ignore */entryUrl); else await classic(entryUrl);
+    if(data.tile && data.mode==='classic'){
+      // Older global builds have no renderer hook. Wait for the canvas before replacing a still.
+      while(!document.querySelector('canvas'))await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    }
     send('ready');
     port.addEventListener('message',event=>{
       if(event.data?.id!==id || event.data?.type!=='capture') return;

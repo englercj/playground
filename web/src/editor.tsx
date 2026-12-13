@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'preact/hooks';
 import {lazy,Suspense} from 'preact/compat';
-import {starterDocument,validateDocument,validateTitle,type ProjectDocument} from '@pixi-playground/shared';
+import {newDocument,starterId} from './starters';
+import {validateDocument,validateTitle,type ProjectDocument} from '@pixi-playground/shared';
 import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,X,Share2,Save,GitFork,Trash2,LogIn,Info,Keyboard,Square,Flag} from 'lucide-preact';
 import {api,ApiError,consumeReturn,projectPath,publicationNotice,signIn,signedIn,type Library,type Mutation,type Snapshot,type Summary} from './client';
 import {ClaimDialog,SignInDialog,Unclaimed} from './account';
@@ -42,7 +43,7 @@ function Shortcuts({touch}:{touch:boolean}){
     return <table class="shortcuts">{groups.map(group=><tbody key={group.title}><tr><th colSpan={2}>{group.title}</th></tr>
         {group.rows.map(([action,keys])=><tr key={action}><td>{action}</td><td><kbd>{keys}</kbd></td></tr>)}</tbody>)}</table>;
 }
-const starter=():Draft=>({document:starterDocument(),active:'src/main.ts',line:1,title:'Untitled playground',description:'',visibility:'public',dirty:false});
+const starter=():Draft=>({document:newDocument(),active:'src/main.ts',line:1,title:'Untitled playground',description:'',visibility:'public',dirty:false});
 const label=(e:unknown)=>e instanceof Error?e.message:String(e);
 function mergeRows(old:Log[],next:Log[]):Log[]{
   const rows=[...old];
@@ -82,7 +83,8 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     return input?input.value.slice(0,input.selectionStart).split('\n').length:cursor.current;
   }
   const draftRef=useRef(draft),slugRef=useRef(slug);draftRef.current=draft;slugRef.current=slug;
-  const key=()=>slugRef.current?'p:'+slugRef.current:'new';
+  const id=starterId();
+  const key=()=>slugRef.current?'p:'+slugRef.current:id?'new:'+id:'new';
   const owner=!!lib&&saved?.owner?.id===lib.account.id;
   const close=()=>{setPanel('');setRemoveUpload('');setError('');};
   const fail=(err:unknown)=>setError(label(err));
@@ -129,7 +131,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     void session;
     async function load(){
       setLoadError('');
-      const local=loadDraft(initialSlug?'p:'+initialSlug:'new').catch(()=>undefined);
+      const local=loadDraft(key()).catch(()=>undefined);
       let snapshot:Snapshot|null=null;
       if(initialSlug){
         const privateRead=new URLSearchParams(location.search).has('owner');
@@ -141,7 +143,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       }
       const cached=await local;if(!active)return;
       const baseline=snapshot?{...starter(),document:snapshot.document,active:snapshot.document.entry,title:snapshot.title||'Untitled playground',description:snapshot.description??'',visibility:snapshot.visibility}:starter();
-      const d=cached&&(!initialSlug||cached.dirty||!snapshot)?cached:baseline;
+      const d=cached&&(cached.dirty||(initialSlug&&!snapshot))?cached:baseline;
       validateDocument(d.document,{allowOversized:true});
       if(d.active&&!Object.hasOwn(d.document.files,d.active))d.active=d.document.entry;
       const link=linkedLine(location.hash,d.document.files);

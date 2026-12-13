@@ -96,13 +96,13 @@ export async function upload(path:string,file:File,progress:(percent:number)=>vo
     xhr.send(file);
   });
 }
-export async function api<T>(path:string,method='GET',body?:unknown,privateRead=false):Promise<T>{
+export async function api<T>(path:string,method='GET',body?:unknown,privateRead=false,signal?:AbortSignal):Promise<T>{
   const headers=new Headers();
   if(method!=='GET'||privateRead)headers.set('Authorization',await authorization());
   const binary=body instanceof Blob;
   if(body!==undefined&&!binary)headers.set('Content-Type','application/json');
   let res:Response;
-  try{res=await fetch('/api/v2'+path,{method,headers,body:binary?body:JSON.stringify(body),credentials:'omit'});}
+  try{res=await fetch('/api/v2'+path,{method,headers,signal,body:binary?body:JSON.stringify(body),credentials:'omit'});}
   catch{throw Error(method==='GET'?'Connection failed. Check your network and retry.':'The server has not confirmed the change. Check My playgrounds before trying again.');}
   const data=await res.json().catch(()=>null);
   if(!res.ok)throw new ApiError(res.status,data?.error||'Request failed ('+res.status+').',data?.code);
