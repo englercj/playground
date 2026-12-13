@@ -36,7 +36,9 @@ The [staging reset procedure](../../migration/README.md#hosted-staging-rehearsal
 
 The capture only allowed the app, Pixi builds from jsDelivr and three reviewed Pixi sample image URLs. The pass skipped unresolved versions and excluded single-color canvases. No runtime substitutions or user edits were made. The 65 entries with selector `e` in this sample all had the same document. The staging database contained 1,506 public copies of that document. The overall success rate is a poor estimate for the rest of the library. The trial is separate from the importer. Decide whether to generate more images and how to handle repeated entries before a wider rollout.
 
-- [ ] Check a live GitHub sign-in and a disposable save after the reset.
+- [x] On December 12, [`d8758cc`](https://github.com/englercj/playground/commit/d8758cc86a0b848b83ccf6a29056d05901c76a52) passed [CI 49038616214](https://github.com/englercj/playground/actions/runs/49038616214) and [full staging 49039137227](https://github.com/englercj/playground/actions/runs/49039137227). All 56 release files matched the clean Windows build and the previous staging build. Manifest SHA-256 `1544896dc1fffcff6b68b7597ee91587558caf73f625ef438a170ecbc239f922`.
+- [x] Attended GitHub sign-in through the shared app returned to the two-file starter on staging. Save returned 201, a signed-out GET returned 200 for the same playground, and the link returned 404 after deletion. See `signin.json` in the trial evidence directory.
+- [x] Refreshed the Neon Staging vault item and synced four encrypted profiles. Both database roles connected, the runtime lacked schema creation and Auth schema access, both buckets allowed reads, and the Auth and Function URLs matched the provider. After cleanup there were 17,678 active playgrounds, none claimed, with 28 previews.
 - [ ] Decide on a release tag only after reviewing the staging rehearsal. For production, take a new export under the approved write freeze.
 
 ## Acceptance baseline
