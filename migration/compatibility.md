@@ -6,9 +6,9 @@ Use the [migration runbook](README.md) to rehearse and verify an import. The [re
 
 | V1 data | V2 behavior |
 | --- | --- |
-| Exclusions | [Skip decisions](README.md#reusable-migration-decisions) account for invalid `e` selectors and unchanged public starter copies. Old links to excluded rows will be unavailable. |
+| Exclusions | [Skip decisions](README.md#reusable-migration-decisions) account for invalid `e` selectors and both unchanged and explicitly reviewed public starter copies. Old links to excluded rows will be unavailable. |
 | ID and slug | The import ledger preserves the MySQL ID. The new UUID is internal. Keep the exact slug, including case. |
-| Contents, Pixi version and auto-update | Preserve decoded source as `demo.js` in a classic document, with the live-update setting and a concrete version for `release` and `master`. Audit the original selector in the private lookup. Compare both raw and decoded hashes. |
+| Contents, Pixi version and auto-update | Preserve decoded source as `demo.js` in a classic document, with the live-update setting and a concrete version for `release`, `master` and `Master`. Audit the original selector in the private lookup. Compare both raw and decoded hashes. |
 | Name, description and author | Preserve nullable title and description. Discard the free-form author. Imported playgrounds start unclaimed. |
 | Visibility and editorial flags | Only explicit public records enter Discover. Everything else is unlisted. Featured and official flags are retired. |
 | Timestamps and counters | Preserve UTC creation and update times and the available source revision. Discard obsolete counters and lock versions. |

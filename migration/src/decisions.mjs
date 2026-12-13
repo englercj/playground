@@ -3,13 +3,16 @@ import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 import releases from '../legacy-releases.json' with {type:'json'};
 import starters from '../legacy-starters.json' with {type:'json'};
+import reviewed from '../legacy-reviewed-skips.json' with {type:'json'};
 import pins from '../legacy-pins.json' with {type:'json'};
 import cdn from '../legacy-cdn.json' with {type:'json'};
 import changes from '../legacy-changes.json' with {type:'json'};
 import {batches,digest,isoUtc,runtimeAudit} from './source.mjs';
 
 // Increment when the rules change. Catalog updates invalidate old results too.
-const policy=digest(JSON.stringify([1,starters,releases,pins,cdn,changes]));
+const policy=digest(JSON.stringify([2,starters,releases,pins,cdn,changes,reviewed]));
+const reviewedSkips=new Set(reviewed);
+const aliasKey=selector=>selector==='Master'?'master':selector;
 const calendar=Object.entries(releases).map(([version,date])=>({
   version,major:Number(version.split('.')[0]),published:Date.parse(date),
 })).sort((a,b)=>a.version.localeCompare(b.version,'en',{numeric:true}));
@@ -38,7 +41,7 @@ export function inferVersion(row) {
   return {target:pick.version,reason};
 }
 
-export function decide(row,scripts=[],tags=[]) {
+export function decide(row,scripts=[],tags=[],fingerprint) {
   if(row.pixiVersion==='e')return {action:'skip',reason:'invalid-e'};
   const starter=starters[row.utf8Digest];
   if(starter && row.isPublic===1 && row.autoUpdate===1 && row.createdAt===row.updatedAt &&
@@ -46,7 +49,13 @@ export function decide(row,scripts=[],tags=[]) {
       !row.isFeatured && !row.isOfficial && !row.starCount && !(row.versionsCount>1) && !(row.lockVersion>0)){
     return {action:'skip',reason:'unchanged-starter',starter};
   }
-  if(row.pixiVersion==='release'||row.pixiVersion==='master'){
+  // Only the approved copies qualify. Even a metadata edit changes the lookup key.
+  if(starter && row.isPublic===1 && !scripts.length && !tags.length && fingerprint &&
+      reviewedSkips.has(digest('pixi-v1-reviewed-skip:'+fingerprint))){
+    return {action:'skip',reason:'reviewed-starter',starter};
+  }
+  const alias=aliasKey(row.pixiVersion);
+  if(alias==='release'||alias==='master'){
     const {target,reason}=inferVersion(row);
     const audit=runtimeAudit('v'+target);
     if(!audit.artifact?.url.startsWith('https://cdn.jsdelivr.net/npm/pixi.js@'+target+'/')){
@@ -66,7 +75,7 @@ export function lookup(row,links,previous) {
   const fingerprint=digest(JSON.stringify([metadata,scripts,tags]));
   if(previous?.fingerprint===fingerprint)return previous;
   return {fingerprint,selector:row.pixiVersion,raw:row.rawDigest,utf8:row.utf8Digest,
-    visibility:row.isPublic===1?'public':'unlisted',scripts:scripts.length,...decide(row,scripts,tags)};
+    visibility:row.isPublic===1?'public':'unlisted',scripts:scripts.length,...decide(row,scripts,tags,fingerprint)};
 }
 
 export async function planMigration(source,links,reportDir,cacheFile) {
@@ -93,8 +102,8 @@ export async function planMigration(source,links,reportDir,cacheFile) {
         stats.skippedPublic+=Number(row.isPublic===1);
         stats.skippedScripts+=d.scripts;
         stats.reasons[d.reason]=(stats.reasons[d.reason]??0)+1;
-      }else if(Object.hasOwn(stats.aliases,d.selector)){
-        const versions=stats.aliases[d.selector];
+      }else if(Object.hasOwn(stats.aliases,aliasKey(d.selector))){
+        const versions=stats.aliases[aliasKey(d.selector)];
         versions[d.target]=(versions[d.target]??0)+1;
       }
     }

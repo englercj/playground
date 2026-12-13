@@ -28,11 +28,16 @@ test('only exact e is unconditional; preserve customized or unlisted starters',(
   }
 });
 
+test('malformed selectors alone do not authorize skipping a modified starter',()=>{
+  const row={...base,utf8Digest:Object.keys(starters)[0],pixiVersion:'invalid',name:'keep'};
+  assert.equal(decide(row,[],[],digest('unreviewed')).action,'import');
+});
+
 test('aliases follow edit dates and API constraints and expose the concrete version to the editor',()=>{
   for(const version of Object.keys(releases)){
     assert.ok(runtimeAudit('v'+version).artifact.url.includes('@'+version+'/'));
   }
-  for(const pixiVersion of ['master','release']){
+  for(const pixiVersion of ['master','Master','release']){
     const row={...base,pixiVersion};
     const d=decide(row);
     assert.match(d.target,/^6\./);
@@ -64,8 +69,11 @@ test('reuse unchanged decisions across restores, invalidating only edited rows',
   assert.equal(a.stats.reused,0);assert.equal(b.stats.reused,2);
   assert.equal(a.stats.sha256,b.stats.sha256);
   assert.equal(b.stats.skipped,1);
-  batch[1].pixiVersion='release';
+  batch[1].pixiVersion='Master';
   const c=await run('c');
+  assert.equal(c.rows[8].selector,'Master');
+  assert.equal(c.rows[8].target,c.rows[7].target);
+  assert.equal(c.stats.aliases.master[c.rows[8].target],2);
   assert.equal(c.stats.skipped,0);assert.equal(c.stats.reused,1);
   assert.notEqual(lookup(base,{...links,scripts:new Map([[7,[{id:1,url:'test'}]]])},c.rows[7]),c.rows[7]);
   assert.notEqual(lookup({...base,source:'',utf8Digest:digest('')},links,c.rows[7]),c.rows[7]);

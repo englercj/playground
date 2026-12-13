@@ -132,7 +132,7 @@ export async function migrationMeasurement(directory, files) {
             if (entry.action === 'import') assert.ok(ids.delete(Number(id)), 'Missing import decision');
             else {
                 assert.equal(entry.action, 'skip');
-                assert.ok(['invalid-e', 'unchanged-starter'].includes(entry.reason));
+                assert.ok(['invalid-e', 'unchanged-starter', 'reviewed-starter'].includes(entry.reason));
                 skipped++;
             }
         }
