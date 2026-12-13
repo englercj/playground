@@ -81,18 +81,40 @@ test('hover delays playback, leaves the link clickable, and stops on exit',async
     await expect(page.locator('.tile-hint')).toHaveCount(0);
 });
 
-test('hover stays on the still when external resources are needed',async({page},info)=>{
+test('hover runs external scripts and fetches data inside the same sandbox as the editor',async({page},info)=>{
     test.skip(info.project.use.hasTouch,'Hover is desktop only');
     const doc=starterDocument();
-    doc.files[doc.entry]="await fetch('https://example.org/never');";
-    let requests=0;
-    await page.route('https://example.org/**',r=>{requests++;return r.abort();});
+    doc.packages=[{kind:'classic',url:'https://script.example.org/setup.js'}];
+    doc.files[doc.entry]=`
+        const text=await (await fetch(globalThis.messageURL)).text();
+        const canvas=document.body.appendChild(document.createElement('canvas'));
+        canvas.dataset.message=text;
+    `;
+    const headers={'Access-Control-Allow-Origin':'*'};
+    await page.route('https://script.example.org/setup.js',route=>route.fulfill({
+        contentType:'text/javascript',headers,body:"window.messageURL='https://assets.example.org/data';"
+    }));
+    await page.route('https://assets.example.org/data',route=>route.fulfill({headers,body:'loaded'}));
     await page.route('**/api/v2/playgrounds/Art0',r=>r.fulfill({json:{document:doc}}));
     await discover(page);
     await page.locator('.art').first().hover();
-    await expect(page.getByText('Open to run')).toBeVisible();
-    await expect(page.locator('iframe')).toHaveCount(0);
-    expect(requests).toBe(0);
+    const frame=page.locator('.tile-stage.playing iframe[title="Playground preview"]');
+    await expect(frame).toHaveAttribute('sandbox','allow-scripts');
+    await expect(frame).toHaveAttribute('referrerpolicy','no-referrer');
+    await expect(frame.contentFrame().locator('canvas')).toHaveAttribute('data-message','loaded');
+});
+
+test('unhandled errors quietly restore the still without starting another hover',async({page},info)=>{
+    test.skip(info.project.use.hasTouch,'Hover is desktop only');
+    const doc=starterDocument();
+    doc.files[doc.entry]="throw Error('broken playground');";
+    await page.route('**/api/v2/playgrounds/Art0',r=>r.fulfill({json:{document:doc}}));
+    await discover(page);
+    const art=page.locator('.art').first();
+    await art.hover();
+    await expect(art.locator('.tile-hint.waiting')).toBeVisible();
+    await expect(art.locator('.tile-stage,.tile-hint,iframe')).toHaveCount(0);
+    await expect(art).toBeVisible();
 });
 
 test('hover handles pinned classic builds without affecting editor timing',async({page},info)=>{

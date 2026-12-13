@@ -56,16 +56,20 @@ function run(port:MessagePort,id:string) {
   window.addEventListener('unhandledrejection',event=>report('error',event.reason instanceof Error?event.reason.message:bounded(event.reason),event.reason?.stack));
   window.addEventListener('securitypolicyviolation',event=>report('error','Blocked by browser policy: '+event.blockedURI));
   async function start(data:Start) {
+    if(data.tile){
+      const fail=()=>send('failed');
+      window.addEventListener('error',fail,{once:true});
+      window.addEventListener('unhandledrejection',fail,{once:true});
+    }
     const nonce=crypto.randomUUID().replaceAll('-','');
     const policy=document.createElement('meta');
     policy.httpEquiv='Content-Security-Policy';
     // The edge policy limits loopback media to the configured local test server.
-    const remote=data.tile?'':'https:';
-    const resources=!data.tile&&location.hostname==='127.0.0.1'?'https: http://127.0.0.1:*':remote;
+    const resources=location.hostname==='127.0.0.1'?'https: http://127.0.0.1:*':'https:';
     policy.content=[
-      "default-src 'none'", "script-src 'nonce-"+nonce+"' 'unsafe-eval' blob: "+remote,
+      "default-src 'none'", "script-src 'nonce-"+nonce+"' 'unsafe-eval' blob: https:",
       "connect-src blob: "+resources, "style-src 'unsafe-inline'", "img-src data: blob: "+resources,
-      "media-src data: blob: "+remote, "font-src data: blob: "+remote, "base-uri 'none'", "form-action 'none'"
+      "media-src data: blob: https:", "font-src data: blob: https:", "base-uri 'none'", "form-action 'none'"
     ].join('; ');
     document.head.append(policy);
     if(data.code.length>16*1024*1024) throw Error('Preview program is too large.');
@@ -83,22 +87,25 @@ function run(port:MessagePort,id:string) {
         script.src=src;script.onload=()=>resolve();script.onerror=()=>reject(Error('Could not load script: '+src));document.head.append(script);
       });
     }
-    let interval=0,lastDraw=-1,observed=false,first=false;
+    let interval=0,lastDraw=-1,observed=false;
     let samples:number[]=[],sampleStart=performance.now(),lastSend=sampleStart;
     function tick(now:number) {
       interval++;
       if(now-lastSend>=250) {
         samples=samples.filter(time=>time>now-1000);
         const elapsed=Math.min(now-sampleStart,1000);
-        const measure=data.mode==='classic'?'Browser Hz':'FPS';
-        const value=document.hidden?null:elapsed>=800 && (observed||data.mode==='classic')?Math.round(samples.length*1000/elapsed):null;
-        send('fps',{value,measure,hidden:document.hidden});lastSend=now;
+        if(observed && elapsed>=800 && !document.hidden)send('fps',{value:Math.round(samples.length*1000/elapsed)});
+        lastSend=now;
       }
-      if(data.mode==='classic' && !document.hidden) samples.push(now);
       requestAnimationFrame(tick);
     }
-    document.addEventListener('visibilitychange',()=>{samples=[];sampleStart=performance.now();send('fps',{value:null,hidden:document.hidden});});
-    requestAnimationFrame(tick);
+    if(!data.tile){
+      document.addEventListener('visibilitychange',()=>{
+        samples=[];sampleStart=performance.now();
+        if(observed)send('fps',{value:null,hidden:document.hidden});
+      });
+      requestAnimationFrame(tick);
+    }
     const captureCanvas=(canvas:HTMLCanvasElement|null)=>{
       capture=false;
       try {
@@ -109,10 +116,38 @@ function run(port:MessagePort,id:string) {
     };
     function rendered(canvas:HTMLCanvasElement) {
       if(!canvas || canvas!==document.querySelector('canvas') || !canvas.isConnected) return;
-      observed=true;
-      if(!first){first=true;send('frame');}
+      if(!observed){observed=true;send('frame');}
+      if(data.tile)return;
       if(capture) captureCanvas(canvas);
       if(lastDraw!==interval && !document.hidden){lastDraw=interval;samples.push(performance.now());}
+    }
+    // v4–7 use a view and a positional render texture or options. v8 uses a canvas and target.
+    // Global and module builds can expose the same render method through several classes.
+    type PixiExports=Record<string,{prototype:object}>;
+    function observeRenderers(pack:PixiExports){
+      const patched=new Set();
+      for(const name of ['WebGLRenderer','WebGPURenderer','CanvasRenderer','Renderer']){
+        let proto=pack[name]?.prototype;
+        while(proto && !Object.hasOwn(proto,'render'))proto=Object.getPrototypeOf(proto);
+        if(!proto || patched.has(proto))continue;
+        const descriptor=Object.getOwnPropertyDescriptor(proto,'render');
+        if(!descriptor?.writable || typeof descriptor.value!=='function')continue;
+        patched.add(proto);
+        const original=descriptor.value;
+        type Renderer={canvas?:HTMLCanvasElement;view?:HTMLCanvasElement;renderingToScreen?:boolean};
+        type Scene={visible?:boolean;container?:{visible:boolean};target?:unknown};
+        type Destination={renderTexture?:unknown;baseTexture?:unknown};
+        Object.defineProperty(proto,'render',{...descriptor,value:function(this:Renderer,...args:[Scene,Destination?]){
+          const [scene,destination]=args;
+          const offscreen=scene?.target || destination?.renderTexture || destination?.baseTexture;
+          const result=original.apply(this,args);
+          if(!offscreen && this.renderingToScreen!==false && (scene?.container??scene)?.visible!==false){
+            const canvas=this.canvas??this.view;
+            if(canvas)rendered(canvas);
+          }
+          return result;
+        }});
+      }
     }
     if(data.mode==='module') {
       if(!(data.pixi instanceof ArrayBuffer)) throw Error('Pixi runtime unavailable.');
@@ -128,40 +163,27 @@ function run(port:MessagePort,id:string) {
       const imports:Record<string,string>={'pixi.js':pixi};
       for(const [name,url] of Object.entries(data.imports)) imports[name]=typeof url==='string'?externalUrl(url):asBlob(url);
       const map=document.createElement('script');map.type='importmap';map.nonce=nonce;map.textContent=JSON.stringify({imports});document.head.append(map);
-      const pack=await import(/* @vite-ignore */pixi);
-      const patched=new Set();
-      for(const Renderer of [pack.WebGLRenderer,pack.WebGPURenderer,pack.CanvasRenderer,pack.Renderer]) {
-        if(!Renderer) continue;
-        let proto=Renderer.prototype;
-        while(proto && !Object.hasOwn(proto,'render')) proto=Object.getPrototypeOf(proto);
-        if(!proto || patched.has(proto)) continue;
-        patched.add(proto);
-        const original=proto.render;
-        proto.render=function(...args:unknown[]){
-          const result=original.apply(this,args);
-          const options=args[0] as {target?:unknown;container?:{visible:boolean};visible?:boolean};
-          const target=options?.target??(args[1] as {renderTexture?:unknown}|undefined)?.renderTexture;
-          if((!target || target===this.view?.renderTarget) && (options.container??options).visible!==false) rendered(this.canvas??this.view);
-          return result;
-        };
-      }
+      observeRenderers(await import(/* @vite-ignore */pixi));
     } else {
       try {
         if(data.pixi instanceof ArrayBuffer) await classic(asBlob(data.pixi));
         else if(data.runtime) await classic(externalUrl(data.runtime));
         else throw Error('The original Pixi runtime could not be resolved.');
+        const library=(globalThis as typeof globalThis & {PIXI?:PixiExports}).PIXI;
+        if(library)observeRenderers(library);
       } catch(error) {
+        if(data.tile)throw error;
         report('error',String(error));
       }
     }
     for(const script of data.scripts) {
       try{await classic(externalUrl(script));}
-      catch(error){if(data.mode!=='classic')throw error;report('error',String(error));}
+      catch(error){if(data.tile||data.mode!=='classic')throw error;report('error',String(error));}
     }
     entryUrl=asBlob(data.code);
     if(data.mode==='module') await import(/* @vite-ignore */entryUrl); else await classic(entryUrl);
-    if(data.tile && data.mode==='classic'){
-      // Older global builds have no renderer hook. Wait for the canvas before replacing a still.
+    if(data.tile && !observed){
+      // Script load can finish before an asynchronous application adds its canvas.
       while(!document.querySelector('canvas'))await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);
     }

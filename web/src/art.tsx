@@ -37,8 +37,6 @@ export function Art({p,interactive}:{p:Summary;interactive:boolean}){
                 const {document:doc}=await api<Snapshot>(projectPath(p.slug),'GET',undefined,false,signal);
                 if(signal.aborted)return;
                 validateDocument(doc,{allowOversized:true});
-                // Hover only runs self-contained code with a pinned Pixi build.
-                if(doc.packages.length || (doc.runtime.kind==='classic'&&!doc.runtime.artifact))return unavailable();
                 const {Preview}=await import('./preview');
                 if(signal.aborted || !stage.current)return;
                 player=new Preview(stage.current,{
@@ -49,7 +47,7 @@ export function Art({p,interactive}:{p:Summary;interactive:boolean}){
                             setState('playing');
                         }else if(message==='Build failed'||message==='Preview failed')unavailable();
                     },
-                    logs(rows){if(rows.some(row=>row.level==='error'))unavailable();},
+                    logs(){},
                     reset(){},fps(){},
                 },true);
                 player.update(doc,'open');
@@ -76,9 +74,9 @@ export function Art({p,interactive}:{p:Summary;interactive:boolean}){
             if(interactive&&e.pointerType==='mouse'&&matchMedia(canPreview).matches&&!document.hidden)setState('waiting');
         }} onPointerLeave={()=>setState('idle')} onPointerCancel={()=>setState('idle')}>
         {p.stillUrl&&<img loading="lazy" src={p.stillUrl} alt="" onError={e=>e.currentTarget.hidden=true}/>}
-        {active&&<div class={'tile-stage '+state} ref={stage} inert aria-hidden="true"/>}
-        {active&&state!=='playing'&&<span class={'tile-hint '+state} aria-hidden="true">
-            <Play size={13} fill="currentColor"/>{state==='waiting'?'Preview':state==='loading'?'Loading…':'Open to run'}
+        {active&&state!=='unavailable'&&<div class={'tile-stage '+state} ref={stage} inert aria-hidden="true"/>}
+        {(state==='waiting'||state==='loading')&&<span class={'tile-hint '+state} aria-hidden="true">
+            <Play size={13} fill="currentColor"/>{state==='waiting'?'Preview':'Loading…'}
         </span>}
     </div>;
 }

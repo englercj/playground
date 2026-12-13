@@ -111,6 +111,43 @@ test('manual render FPS counts completed display intervals and falls to zero on 
   await page.getByRole('button',{name:'Stop',exact:true}).click();
   await expect(meter).toContainText('Paused');
 });
+test('classic counts screen renders once per interval and ignores ongoing offscreen work',async({page})=>{
+  const doc=starterDocument();
+  doc.mode='classic';
+  const url='https://cdn.jsdelivr.net/npm/pixi.js@7.4.3/dist/pixi.js';
+  const body=`class Renderer {
+    constructor(){this.view=document.body.appendChild(document.createElement('canvas'));}
+    render(){return 42;}
+  }
+  globalThis.PIXI={Renderer,WebGLRenderer:Renderer};`;
+  const sha256=createHash('sha256').update(body).digest('hex');
+  doc.runtime={kind:'classic',selector:'7.4.3',url,artifact:{url,sha256}};
+  doc.files[doc.entry]=`
+    const renderer=new PIXI.Renderer();
+    let ticks=0;
+    setInterval(()=>{
+      if(++ticks<55)for(let i=0;i<4;i++)if(renderer.render({})!==42)throw Error('render result changed');
+      renderer.render({}, {baseTexture:{}});
+      renderer.render({}, {renderTexture:{}});
+      renderer.render({container:{},target:{}});
+    },65);
+  `;
+  await page.route(url,r=>r.fulfill({body,contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+  await fixture(page,doc,'ClassicRenderer');await page.goto('/p/ClassicRenderer');
+  const meter=page.getByTitle('Preview FPS',{exact:true});
+  await expect(meter).toContainText(/\b(?:1[0-9]|20) FPS/);
+  await expect(meter).toContainText(/^0 FPS/);
+});
+test('a canvas without Pixi render calls has no frame rate meter',async({page})=>{
+  const doc=starterDocument();
+  doc.mode='classic';
+  doc.files[doc.entry]="document.body.append(document.createElement('canvas'));";
+  doc.runtime={kind:'classic',selector:'unresolved',url:null};
+  await fixture(page,doc,'Unmeasured');await page.goto('/p/Unmeasured');
+  await expect(page.frameLocator('iframe[title="Playground preview"]').locator('canvas')).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(page.getByTitle('Preview FPS')).toHaveCount(0);
+});
 test('a saved nested file link places the real cursor on its line and reuses the bare snapshot',async({page,context},info)=>{
   const doc=starterDocument(),path='src/linked file é.ts';
   doc.files[path]='// one\n// two\n// three\n// four\n';

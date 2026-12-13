@@ -2,7 +2,7 @@ import {cdnRuntimeUrl,defaultRuntime,isPixiCdnScript,type ProjectDocument} from 
 import {TraceMap,originalPositionFor} from '@jridgewell/trace-mapping';
 
 export interface Log {level:string;message:string;ms:number;file?:string;line?:number;stack?:string;count?:number}
-export interface Meter {value:number|null;measure:string;hidden?:boolean;time:number}
+export interface Meter {value:number|null;hidden?:boolean;time:number}
 export interface PreviewEvents {
   state:(message:string)=>void;logs:(rows:Log[])=>void;reset:()=>void;fps:(data:Meter)=>void;
 }
@@ -125,7 +125,7 @@ export class Preview {
       if(data.type==='failed'){this.events.state('Preview failed');clearTimeout(this.timeout);}
       if(data.type==='still'){this.still?.(typeof data.url==='string'&&data.url.length<1_500_000&&data.url.startsWith('data:image/png;base64,')?data.url:null);}
       if(data.type==='fps'&&(data.value===null||Number.isFinite(data.value)&&data.value>=0&&data.value<2000))
-        this.events.fps({value:data.value,measure:data.measure==='Browser Hz'?'Browser Hz':'FPS',hidden:data.hidden===true,time:performance.now()});
+        this.events.fps({value:data.value,hidden:data.hidden===true,time:performance.now()});
       if(data.type==='logs'&&Array.isArray(data.rows)&&data.rows.length<=40) {
         const rows:Log[]=[];
         for(const row of data.rows){

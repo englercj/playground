@@ -4,6 +4,12 @@
 
 Enter an HTTPS URL under **External scripts** and press Enter or select **Add script**. Preview runs these classic scripts in list order after Pixi. Existing saved package locks remain readable. Opening and reloading a shared playground automatically runs its scripts in the sandbox. Browser cross-origin rules still apply. See the [version picker](../web/src/pixi-versions.ts) and [preview runner](../runner/src/bootstrap.ts).
 
+## Gallery previews and FPS
+
+After a 1.5-second desktop hover, a tile runs the same scripts and allows the same HTTPS requests as the editor. It uses an isolated, non-interactive frame and falls back to the still image if starting or running fails. Press Escape or move away to stop it. Touch and reduced-motion layouts keep the still image.
+
+The editor observes Pixi renderer calls for both classic scripts and modules. FPS counts display intervals with a completed render to the first attached canvas. Multiple draws per interval count once. The meter appears only after a measurable render and falls to zero when rendering stops.
+
 ## Editor declarations
 
 Desktop Monaco loads declaration files for the active release. The phone editor uses a plain text field.

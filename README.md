@@ -19,7 +19,7 @@ For live UI development after the first build, run `npm run dev` and open `/new`
 
 ## Run Discover and the API
 
-On desktop, hover over a public tile image for 1.5 seconds to run a sandboxed preview. Move away or press Escape to stop. Touch and reduced-motion layouts keep the still image. Hover previews skip external scripts and restrict network requests inside the runner. Open the playground for full playback.
+On desktop, hover over a public tile image for 1.5 seconds to run a sandboxed preview. Move away or press Escape to stop. Touch and reduced-motion layouts keep the still image. Hover previews use the editor sandbox and can load the playground’s external scripts and resources. If playback fails, the tile keeps its still image.
 
 For seeded playgrounds, start Docker with Linux containers and run the following in PowerShell from the checkout. Stop any previous local server first.
 
