@@ -5,6 +5,8 @@ import pins from '../legacy-pins.json' with { type: 'json' };
 import cdn from '../legacy-cdn.json' with {type:'json'};
 import changes from '../legacy-changes.json' with {type:'json'};
 const artifacts=new Map(pins.map(pin=>[pin.url,pin]));
+// A floating URL may be the only recorded source for its pinned stable build.
+for(const pin of pins)if(!artifacts.has(pin.pinned))artifacts.set(pin.pinned,pin);
 
 
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
@@ -102,6 +104,7 @@ export async function* batches(db) {
   for (;;) {
     const [rows] = await db.execute(`
       select id,slug,name,description,pixiVersion,autoUpdate,isPublic,createdAt,updatedAt,
+        author,starCount,versionsCount,isFeatured,isOfficial,lockVersion,
         convert(contents using utf8mb4) source, sha2(binary contents,256) rawDigest,
         sha2(convert(contents using utf8mb4),256) utf8Digest
       from playgrounds where id > ? order by id limit 100`, [after]);
@@ -141,12 +144,12 @@ export function runtimeAudit(selector) {
     ...(path?{artifact:{url:'https://cdn.jsdelivr.net/npm/pixi.js@'+path,sha256:change?.sha256??pin.sha256}}:{})
   };
 }
-export function classicDocument(row, scripts) {
+export function classicDocument(row, scripts, decision) {
   if (typeof row.source !== 'string' || digest(row.source) !== row.utf8Digest) {
     throw new Error('Decoded source digest mismatch at source ID ' + row.id);
   }
-  const selector = row.pixiVersion;
-  const audit=runtimeAudit(selector);
+  const selector = decision?.target??row.pixiVersion;
+  const audit=decision?.audit??runtimeAudit(selector);
   return {
     schemaVersion: 1, mode: 'classic', entry: 'demo.js', files: { 'demo.js': row.source },
     runtime: {

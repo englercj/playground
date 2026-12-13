@@ -13,7 +13,11 @@ INSERT INTO playgrounds VALUES
   (2,'Abba',NULL,'Unlisted empty v5','','v5.0.4',0,1,'2019-01-02 13:04:05','2019-01-02 13:04:05'),
   (7,'Float','Floating','Windows-1252 source',CONVERT(0x2f2f208020e90d0a USING latin1),'release',1,1,'2020-03-01 12:22:31','2020-03-01 12:22:31'),
   (9,'Custom','Custom runtime','Unknown visibility',REPEAT(' ',524289),'https://example.invalid/pixi.js',NULL,0,'2022-02-01 00:00:00','2023-02-01 00:00:00');
-INSERT INTO external_js VALUES (81,'https://example.invalid/second.js',1),(32,'https://example.invalid/first.js',1),
+INSERT INTO playgrounds VALUES
+  (11,'SkipE',NULL,NULL,'modified','e',1,1,'2026-01-01 00:00:00','2026-01-01 00:00:00');
+ALTER TABLE playgrounds ADD author VARCHAR(127), ADD starCount INT, ADD versionsCount INT,
+  ADD isFeatured TINYINT, ADD isOfficial TINYINT, ADD lockVersion INT;
+INSERT INTO external_js VALUES (100,'https://example.invalid/skipped.js',11), (81,'https://example.invalid/second.js',1),(32,'https://example.invalid/first.js',1),
   (82,'http://example.invalid/past.js',9),(99,'https://example.invalid/orphan.js',NULL);
 INSERT INTO tags VALUES (3,'example'),(4,'Two'),(5,'unreferenced');
 INSERT INTO playground_tags VALUES (1,3),(1,4),(7,3),(13,3),(9,19),(1,3);

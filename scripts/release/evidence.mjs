@@ -96,7 +96,7 @@ function markdown(report) {
         lines.push('', model + ' on ' + network + '. Median time to frame in milliseconds was ' +
             medians.cold.toFixed(1) + ' cold, ' + medians.warm.toFixed(1) + ' warm and ' + medians.edit.toFixed(1) + ' after an edit.');
     }
-    if (evidence.migration.commit) lines.push('', 'Frozen rehearsal reconciled ' + evidence.migration.verified + ' projects. Aggregate SHA-256 `' + evidence.migration.sourceSetSha256 + '`.');
+    if (evidence.migration.commit) lines.push('', 'Frozen rehearsal reconciled ' + evidence.migration.verified + ' imported projects and ' + (evidence.migration.decisions?.skipped??0) + ' exclusions. Aggregate SHA-256 `' + evidence.migration.sourceSetSha256 + '`.');
     for (const result of [evidence.attended?.snapshot, evidence.delivery].filter(Boolean)) {
         lines.push('', 'Snapshot `' + result.snapshotSha256 + '` returned MISS then HIT with zero runtime SQL statements and zero Function log records in the observation window.');
     }

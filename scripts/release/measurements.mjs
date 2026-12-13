@@ -103,7 +103,8 @@ export async function migrationMeasurement(directory, files) {
     const {totals, verified, sourceSetSha256, targetSetSha256, pages, runtimeClasses} = receipt.data;
     assert.ok(Number.isSafeInteger(verified) && verified > 0);
     assert.equal(verified, totals.projects);
-    assert.equal(verified, inventory.data.counts.playgrounds);
+    const {decisions}=receipt.data;
+    assert.equal(verified+(decisions?.skipped??0), inventory.data.counts.playgrounds);
     assert.equal(verified, totals.public + totals.unlisted);
     assert.match(sourceSetSha256, digestPattern);
     assert.equal(targetSetSha256, sourceSetSha256);
@@ -121,9 +122,26 @@ export async function migrationMeasurement(directory, files) {
         aggregate.update(row.id + ' ' + row.utf8 + '\n');
     }
     assert.equal(ids.size, verified, 'Missing reconciliation records');
+    if (decisions) {
+        const table = await read('decisions.json');
+        assert.equal(table.sha256, decisions.sha256);
+        const rows = Object.entries(table.data.rows);
+        assert.equal(rows.length, inventory.data.counts.playgrounds);
+        let skipped = 0;
+        for (const [id, entry] of rows) {
+            if (entry.action === 'import') assert.ok(ids.delete(Number(id)), 'Missing import decision');
+            else {
+                assert.equal(entry.action, 'skip');
+                assert.ok(['invalid-e', 'unchanged-starter'].includes(entry.reason));
+                skipped++;
+            }
+        }
+        assert.equal(ids.size, 0);
+        assert.equal(skipped, decisions.skipped);
+    }
     assert.equal(aggregate.digest('hex'), sourceSetSha256, 'Reconciliation aggregate differs');
     assert.ok(playback.data.cases.length && playback.data.cases.every(c => c.pass === true), 'Incomplete v1 playback');
-    return {commit, verified, totals, pages, runtimeClasses, dumpSha256, sourceSetSha256, elapsedMs, sourceImage, target,
-        playbackCases: playback.data.cases.length, hashes: {'run.json': run.sha256, 'receipt.json': receipt.sha256,
+    return {commit, verified, totals, pages, runtimeClasses, decisions, dumpSha256, sourceSetSha256, elapsedMs, sourceImage, target,
+        playbackCases: playback.data.cases.length, hashes: {...(decisions?{'decisions.json':decisions.sha256}:{}), 'run.json': run.sha256, 'receipt.json': receipt.sha256,
             'inventory.json': inventory.sha256, 'reconciliation.ndjson': sha256(records), 'playback/playback.json': playback.sha256}};
 }

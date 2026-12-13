@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { resolve, join, relative, isAbsolute } from 'node:path';
+import { resolve, join, dirname, relative, isAbsolute } from 'node:path';
 import pg from 'pg';
 import { inventory, localUrl, openSource } from './source.mjs';
 import { verifyHostedTarget } from './target.mjs';
@@ -38,9 +38,9 @@ async function main() {
     const { migrate } = await import('../../api/dist/migrate.js');
     await migrate(target);
     const { transfer } = await import('./transfer.mjs');
-    const receipt = await transfer(source, target, summary, reportDir, mode);
+    const receipt = await transfer(source, target, summary, reportDir, mode, join(dirname(archive), "pixi-v1-decisions.json"));
     await writeFile(join(reportDir,'receipt.json'), JSON.stringify({dumpSha256:expected,...receipt},null,2), {flag:'wx',mode:0o600});
-    console.log(JSON.stringify({complete:true,counts:summary.counts,verified:receipt.verified,elapsedMs:receipt.elapsedMs}));
+    console.log(JSON.stringify({complete:true,counts:summary.counts,verified:receipt.verified,skipped:receipt.decisions.skipped,reused:receipt.decisions.reused,elapsedMs:receipt.elapsedMs}));
   } finally {
     if (target) await target.end();
     await source.end();

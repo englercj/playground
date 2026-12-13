@@ -5,22 +5,29 @@ import { S3Client, GetObjectCommand, PutObjectCommand, ListObjectsV2Command } fr
 import { dbBytes } from '../../api/dist/accounting.js';
 import { snapshotColumns, summaryJoins, listPublic } from '../../api/dist/queries.js';
 import { FileStore, required } from '../../api/dist/storage.js';
-import { batches, classicDocument, digest, isoUtc, relations, runtimeAudit } from './source.mjs';
+import { batches, classicDocument, digest, isoUtc, relations } from './source.mjs';
+import { planMigration } from './decisions.mjs';
 
 function check(condition, detail) {
   if (!condition) throw new Error(detail);
 }
-async function importRows(db, source, links) {
+async function* retained(source,decisions) {
+  for await(const batch of batches(source)){
+    const rows=batch.filter(row=>decisions[row.id].action==='import');
+    if(rows.length)yield rows;
+  }
+}
+async function importRows(db, source, links, decisions) {
   const names = new Map(links.tags.map(t => [t.id,t.name]));
   for (const {id,name} of links.tags) {
     await db.query(`with saved as (
       insert into tag(name) values ($2) on conflict(name) do update set name=excluded.name returning id)
       insert into legacy_tag(mysql_id,tag_id) select $1,id from saved`, [id,name]);
   }
-  for await (const batch of batches(source)) {
+  for await (const batch of retained(source,decisions)) {
     const imported = batch.map(row => {
       const tagIds = [...new Set((links.joins.get(row.id) ?? []).map(j => j.tagId).filter(id => names.has(id)))];
-      const document = classicDocument(row, links.scripts.get(row.id) ?? []);
+      const document = classicDocument(row, links.scripts.get(row.id) ?? [],decisions[row.id]);
       return {
         id:randomUUID(), mysql_id:row.id, slug:row.slug, title:row.name, description:row.description,
         visibility:row.isPublic === 1 ? 'public' : 'unlisted', document, tag_ids:tagIds,
@@ -59,7 +66,7 @@ async function publication(mode, reportDir) {
     return {
       put: (key, bytes) => store.put('snapshots',key,bytes,'application/json'),
       read: key => store.get('snapshots',key),
-      count: async () => (await readdir(join(folder,'snapshots','snapshots','v1'))).length,
+      count: async () => (await readdir(join(folder,'snapshots','snapshots','v1')).catch(e=>{if(e.code==='ENOENT')return [];throw e;})).length,
     };
   }
   // The first cutover publishes into an empty namespace before public DNS or writes.
@@ -88,10 +95,10 @@ async function publication(mode, reportDir) {
   };
 }
 
-function comparable(row, tagNames, scripts) {
+function comparable(row, tagNames, scripts, selector) {
   return [
     row.slug,row.name,row.description,row.isPublic===1?'public':'unlisted',isoUtc(row.createdAt),isoUtc(row.updatedAt),
-    row.utf8Digest,row.pixiVersion,row.autoUpdate===1,tagNames,
+    row.utf8Digest,selector,row.autoUpdate===1,tagNames,
     scripts.map(({id,url},ordinal) => [id,url,ordinal]),
   ];
 }
@@ -104,7 +111,7 @@ function fromSnapshot(s,archivedTags) {
     d.packages.map(p => [p.sourceId,p.url,p.ordinal])];
 }
 
-export async function transfer(source, db, inventory, reportDir, mode) {
+export async function transfer(source, db, inventory, reportDir, mode, cacheFile) {
   const started = performance.now();
   const elapsed = () => Math.round(performance.now()-started);
   const timings = {};
@@ -119,15 +126,17 @@ export async function transfer(source, db, inventory, reportDir, mode) {
   check(inventory.stats.exactSlugCollisions===0, 'Exact source slug collision');
   check(inventory.unroutableSlugs.length===0 && inventory.incompatibleSources.length===0 &&
     inventory.missingTimestamps.length===0,'Unrepresentable v1 field. Inspect source IDs in the restricted inventory.');
-  await importRows(db,source,links);
+  const {rows:decisions,stats}=await planMigration(source,links,reportDir,cacheFile);
+  check(stats.source===counts.playgrounds,'Incomplete decision table');
+  await importRows(db,source,links,decisions);
   timings.importMs=elapsed();
   const {rows:[totals]}=await db.query(`select count(*)::int projects,
     count(*) filter(where p.visibility='public')::int public,count(*) filter(where p.visibility='unlisted')::int unlisted,
     count(*) filter(where p.owner_id is not null)::int owned,
     count(*) filter(where l.playground_id is null)::int unmapped
     from playground p left join legacy_import l on l.playground_id=p.id`);
-  check(totals.projects===counts.playgrounds && totals.public===inventory.stats.publicCount &&
-    totals.unlisted===inventory.stats.unlistedCount && !totals.owned && !totals.unmapped,'Target count or visibility mismatch');
+  check(totals.projects+stats.skipped===counts.playgrounds && totals.public+stats.skippedPublic===inventory.stats.publicCount &&
+    totals.unlisted+stats.skipped-stats.skippedPublic===inventory.stats.unlistedCount && !totals.owned && !totals.unmapped,'Target count or visibility mismatch');
   const {rows:targetMapping}=await db.query('select l.mysql_id,t.name from legacy_tag l join tag t on t.id=l.tag_id order by l.mysql_id');
   check(targetMapping.length===links.tags.length && links.tags.every((t,i) =>
     t.id===Number(targetMapping[i].mysql_id) && t.name===targetMapping[i].name), 'Tag mapping mismatch');
@@ -139,7 +148,7 @@ export async function transfer(source, db, inventory, reportDir, mode) {
   let verified=0,scriptRows=0,objectBytes=0;
   const runtimeClasses={cdnExact:0,cdnChanged:0,cdnUnavailable:0,unresolvedRelative:0,externalHttps:0,mixedContent:0};
   try {
-    for await (const batch of batches(source)) {
+    for await (const batch of retained(source,decisions)) {
       const {rows}=await db.query(`select l.mysql_id,l.raw_digest,l.source_digest,
         ARRAY(SELECT t.name FROM playground_tag pt JOIN tag t ON t.id=pt.tag_id WHERE pt.playground_id=p.id) AS archived_tags,
         ${snapshotColumns}
@@ -154,11 +163,12 @@ export async function transfer(source, db, inventory, reportDir, mode) {
           const names=[...new Set((links.joins.get(row.id)??[]).map(j=>tagNames.get(j.tagId)).filter(n=>n!==undefined))].sort();
           check(Number(mysql_id)===row.id && targetIds.delete(row.id),'Source identity mismatch at ID '+row.id);
           check(raw_digest===row.rawDigest && source_digest===row.utf8Digest,'Source ledger mismatch at ID '+row.id);
-          const expectedDocument=classicDocument(row,scripts);
-          const {playback,...runtime}=runtimeAudit(row.pixiVersion);
+          const decision=decisions[row.id];
+          const expectedDocument=classicDocument(row,scripts,decision);
+          const {playback,...runtime}=decision.audit;
           runtimeClasses[playback]++;
           check(s.owner===null && objectDigest(s.document)===objectDigest(expectedDocument),'Source document mismatch at ID '+row.id);
-          const expected=digest(JSON.stringify(comparable(row,names,scripts)));
+          const expected=digest(JSON.stringify(comparable(row,names,scripts,decision.target)));
           check(expected===digest(JSON.stringify(fromSnapshot(s,archived_tags))), 'Metadata mismatch at source ID '+row.id);
           const key='snapshots/v1/'+encodeURIComponent(s.slug)+'.json';
           const bytes=Buffer.from(JSON.stringify(s));
@@ -170,7 +180,7 @@ export async function transfer(source, db, inventory, reportDir, mode) {
           if (row.isPublic===1) publicIds.add(s.id);
           scriptRows+=scripts.length;
           objectBytes+=stored.length;
-          return {id:row.id,playback,...(runtime.original?{runtime}:{}),raw:row.rawDigest,utf8:row.utf8Digest,targetUtf8:digest(s.document.files['demo.js']),
+          return {id:row.id,selector:decision.selector,target:decision.target,playback,...(runtime.original?{runtime}:{}),raw:row.rawDigest,utf8:row.utf8Digest,targetUtf8:digest(s.document.files['demo.js']),
             sourceRecord:expected,targetRecord:target,snapshot:digest(stored)};
         }));
         proofs.push(...group);
@@ -184,8 +194,8 @@ export async function transfer(source, db, inventory, reportDir, mode) {
       verified+=proofs.length;
     }
   } finally { await records.close(); }
-  check(!targetIds.size && verified===counts.playgrounds,'Unmatched source or target IDs');
-  check(scriptRows+inventory.orphanScripts.length===counts.external_js,'External script count mismatch');
+  check(!targetIds.size && verified+stats.skipped===counts.playgrounds,'Unmatched source or target IDs');
+  check(scriptRows+stats.skippedScripts+inventory.orphanScripts.length===counts.external_js,'External script count mismatch');
   check(await objects.count()===verified,'Published object count mismatch');
   timings.reconcileAndPublishMs=elapsed()-timings.importMs;
   const feed=await listPublic(db);
@@ -207,6 +217,6 @@ export async function transfer(source, db, inventory, reportDir, mode) {
   const {rows:schema}=await db.query('select name,digest from schema_migration order by name');
   const sourceSetSha256=sourceSetHash.digest('hex'), targetSetSha256=targetSetHash.digest('hex');
   check(sourceSetSha256===targetSetSha256,'Aggregate UTF-8 digest differs');
-  return {mode,verified,scriptRows,pages,totals,runtimeClasses,rawSetSha256:rawSetHash.digest('hex'),sourceSetSha256,targetSetSha256,
+  return {mode,verified,decisions:stats,scriptRows,pages,totals,runtimeClasses,rawSetSha256:rawSetHash.digest('hex'),sourceSetSha256,targetSetSha256,
     snapshotBytes:objectBytes,feedBytes:feedBytes.length,feedSha256:digest(feedBytes),schema,storage,version,timings,elapsedMs:elapsed()};
 }

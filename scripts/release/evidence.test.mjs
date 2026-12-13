@@ -117,4 +117,14 @@ test('checks the frozen reconciliation ledger against the receipt and importer',
     await assert.rejects(migrationMeasurement(root, files), /Reconciliation aggregate differs/);
     await json(ledger, {...row, targetRecord: sha256('different')});
     await assert.rejects(migrationMeasurement(root, files), {name: 'AssertionError'});
+    await json(ledger, row);
+    const table = {rows: {1: {action: 'import'}, 2: {action: 'skip', reason: 'invalid-e'}}};
+    await json(join(root, 'decisions.json'), table);
+    await json(join(root, 'inventory.json'), {counts: {playgrounds: 2}});
+    const receipt = JSON.parse(await readFile(join(root, 'receipt.json'), 'utf8'));
+    receipt.decisions = {skipped: 1, sha256: sha256(JSON.stringify(table))};
+    await json(join(root, 'receipt.json'), receipt);
+    assert.equal((await migrationMeasurement(root, files)).decisions.skipped, 1);
+    await json(join(root, 'decisions.json'), {rows: {}});
+    await assert.rejects(migrationMeasurement(root, files), {name: 'AssertionError'});
 });
