@@ -12,6 +12,8 @@ Use PowerShell 7.3+ and the [operator script](../../../scripts/operator-secrets.
 
 Choose one runtime profile per process: `database-staging` or `database-production`. Both set `RUNTIME_DATABASE_URL` and its `DATABASE_URL` alias from the selected branch. Use a separate migration profile for DDL.
 
-The `neon-project` profile reads the project-wide `NEON_API_KEY` from `Neon Project Deployment/api_key`. Combine it with `neon-staging` when the tool needs the staging project and branch IDs. Sync both profiles after this profile split. The `Neon Staging` and `Neon Production` items hold their branch credentials. Interactive Cloudflare provisioning uses the connected account. Hosted releases use GitHub environment secrets.
+The `neon-project` profile reads the project-wide `NEON_API_KEY` from `Neon Project Deployment/api_key`. Combine it with `neon-staging` or `neon-production` for branch IDs. Use only one environment per process. Both items have matching database, migration, storage, Auth and endpoint profiles. Choose either Auth alone or the endpoint pair. Interactive Cloudflare provisioning uses the connected account. Hosted releases use GitHub environment secrets.
+
+Use the [branch refresh commands](../../../docs/operations/operator-secrets.md#refresh-branch-credentials) after a reset or rotation. Before the first production deployment, sync `auth-production` and leave `endpoints-production` pending. After deployment, refresh the item and include the endpoint pair in the grouped sync. Verify the cache without exposing values. Retrying a vault update does not require resetting the branch.
 
 See the [operations guide](../../../docs/operations/operator-secrets.md) for the profile map and commands.

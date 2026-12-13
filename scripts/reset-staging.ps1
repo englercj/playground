@@ -61,5 +61,5 @@ try {
     if ($deployed.release -ne $sha) { throw 'Unexpected active release' }
     & $ops -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/refresh-logins.mjs','--refresh-staging')
     if ($LASTEXITCODE -ne 0) { throw 'Refresh the staging vault entry before using cached bindings' }
-    & $ops -Action Sync -Profile database-staging,migration-staging,storage-staging,endpoints-staging
+    & $ops -Action Sync -Profile neon-staging,database-staging,migration-staging,storage-staging,auth-staging,endpoints-staging
 } finally { Pop-Location }

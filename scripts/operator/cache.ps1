@@ -121,6 +121,9 @@ function Read-CachedProfile($Config, $Name, $Directory) {
 }
 
 function Invoke-CachedCommand($Config, [string[]]$Names, $Directory, [string]$Command, [string[]]$Arguments) {
+    if (($Names -match '-production$') -and ($Names -match '-staging$')) {
+        throw 'Choose profiles from one environment per command.'
+    }
     $start = [Diagnostics.ProcessStartInfo]::new()
     $start.FileName = (Get-Command $Command -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
     $start.WorkingDirectory = $PWD.ProviderPath

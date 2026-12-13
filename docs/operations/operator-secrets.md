@@ -2,30 +2,49 @@
 
 1Password vault **Pixi Playground** (`qdisgutx3gjzgxlvgxof4xtlnm`) is the source of truth. The [profile manifest](../../config/operator-secrets.json) maps fields to environment variables. From the checkout root in PowerShell 7.3+ on Windows, `./scripts/operator-secrets.ps1 -Action Sources` prints the exact references without contacting the vault.
 
-| 1Password item | Local profiles | Purpose |
+| Staging profile | Production profile | Purpose |
 | --- | --- | --- |
-| Neon Project Deployment | `neon-project` | Project-wide Neon API key in the concealed `api_key` field. Supplies `NEON_API_KEY` for authorized deployment and telemetry access. |
-| Neon Staging | `neon-staging`, `endpoints-staging`, `storage-staging` | Staging project and branch IDs, Auth and Function endpoints, and staging bucket bindings. |
-| Neon Staging | `database-staging` | Pooled runtime login `pixi_app` on staging. |
-| Neon Production | `database-production` | Pooled runtime login `pixi_app` on production. |
-| Neon Staging | `migration-staging` | Separate direct schema-owner connection for the migration CLI, which reads `MIGRATION_DATABASE_URL`. |
+| `neon-staging` | `neon-production` | Project and branch IDs |
+| `database-staging` | `database-production` | Pooled runtime login for `pixi_app` |
+| `migration-staging` | `migration-production` | Direct schema-owner login for `pixi_migrate` |
+| `storage-staging` | `storage-production` | Branch publisher, storage endpoint and both bucket names |
+| `auth-staging` | `auth-production` | Auth URL alone, available before deploying the Function |
+| `endpoints-staging` | `endpoints-production` | Auth and active Function URLs |
+
+Each column reads its own 1Password item, **Neon Staging** or **Neon Production**. The separate `neon-project` profile reads the project-wide API key from **Neon Project Deployment**. Combine it with one branch's profiles when needed. Choose either Auth alone or the endpoint pair for a command because they supply the same Auth variable.
+
+## Refresh branch credentials
+
+Run from the repository root with 1Password unlocked. The refresh uses the existing project cache to validate the branch, SQL roles, publisher and CDN reader scopes, Auth and Function. It updates only the selected item. It preserves notes, conceals database URLs and storage credentials and orders the shared fields identically. Refreshing never provisions a role, rotates a key or deploys an app.
+
+```powershell
+$ops = Join-Path (git rev-parse --show-toplevel) 'scripts/operator-secrets.ps1'
+& $ops -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/refresh-logins.mjs','--refresh-production')
+if ($LASTEXITCODE -ne 0) { throw 'Production refresh failed' }
+$profiles = @('neon-production','database-production','migration-production','storage-production','auth-production')
+# After the first full deployment, include the following profile in this same sync.
+# $profiles += 'endpoints-production'
+& $ops -Action Sync -Profile $profiles
+```
+
+Before the first production deployment, the Function URL is unavailable and `endpoints-production` should be missing. After the first full deployment, rerun the refresh and uncomment the endpoints line. The refresh appends `function_url` as the last field. If a previously recorded Function disappears, investigate the deployment before syncing. The hosted workflow obtains its own bindings and cannot update the local vault or cache.
+
+The [staging reset](../../migration/README.md#hosted-staging-rehearsal) runs the staging equivalent. To retry just this step after a vault timeout, run the following without another reset.
+
+```powershell
+$ops = Join-Path (git rev-parse --show-toplevel) 'scripts/operator-secrets.ps1'
+& $ops -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/refresh-logins.mjs','--refresh-staging')
+if ($LASTEXITCODE -ne 0) { throw 'Staging refresh failed' }
+& $ops -Action Sync -Profile neon-staging,database-staging,migration-staging,storage-staging,auth-staging,endpoints-staging
+```
 
 ## Branch logins
 
-Both branches use `pixi_migrate` (direct) and `pixi_app` (pooled). Keep passwords independent. With owner approval, use the following once on the empty production parent. The provisioning step grants schema creation to the migrator and default table and sequence access to the runtime. It leaves existing logins intact.
+Both branches use `pixi_migrate` (direct) and `pixi_app` (pooled). Keep passwords independent. With owner approval, the one-time setup for an empty production parent grants schema creation to the migrator and default table and sequence access to the runtime. It leaves existing logins intact. Once the other services are ready, use the refresh procedure above.
 
 ```powershell
-$ops = './scripts/operator-secrets.ps1'
+$ops = Join-Path (git rev-parse --show-toplevel) 'scripts/operator-secrets.ps1'
 & $ops -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/refresh-logins.mjs','--create-empty-production-roles')
-& $ops -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/refresh-logins.mjs','--refresh-production')
-& $ops -Action Sync -Profile database-production
-```
-
-The [staging reset](../../migration/README.md#hosted-staging-rehearsal) refreshes staging bindings after successful deployment. To retry just that step after a vault timeout, run the following with 1Password unlocked. The update reads and edits the matching item in memory and syncs the changed profiles in one grouped read. Check each command succeeded before continuing.
-
-```powershell
-& ./scripts/operator-secrets.ps1 -Action Run -Profile neon-project -Command node -ArgumentList @('scripts/operator/refresh-logins.mjs','--refresh-staging')
-& ./scripts/operator-secrets.ps1 -Action Sync -Profile database-staging,migration-staging,storage-staging,endpoints-staging
 ```
 
 ## Set up and run
@@ -49,4 +68,4 @@ Routine consumers can use the cache while 1Password is locked. From the checkout
 
 After rotating a field, explicitly sync its profile. Group affected profiles in a single call, for example `& $ops -Action Sync -Profile @('database-staging','migration-staging','storage-staging')`. Sync makes one CLI read per distinct vault item and requests only the selected fields. Status and Run use only the encrypted local cache. The v1 MySQL export uses the separate v1 operator login. To discard a local snapshot run `& $ops -Action Clear -Profile database-staging`. The Windows DPAPI CurrentUser cache lives at `%LOCALAPPDATA%\PixiPlayground\secrets` and is shared by this operator's worktrees. A refresh replaces one encrypted file atomically after reading every required field. A failed refresh preserves the previous snapshot. Run injects selected fields into one child process. Programs running as the same Windows identity can use this cache while the vault is locked. Clearing removes the local copy. Revoke or rotate upstream credentials at the provider.
 
-Hosted GitHub Actions uses its staging environment secrets. Keep the workstation cache and real dump out of CI. Verify hosted bindings with a real staging deployment and browser OAuth flow.
+Hosted GitHub Actions uses the selected GitHub environment secrets. Keep the workstation cache and real dump out of CI. Verify hosted bindings with a real staging deployment and browser OAuth flow.

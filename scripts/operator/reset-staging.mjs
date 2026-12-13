@@ -6,6 +6,7 @@ import {verifyRelease,sha256} from '../release/artifacts.mjs';
 import {execFileSync,spawn} from 'node:child_process';
 import {S3Client,ListObjectsV2Command,DeleteObjectsCommand} from '@aws-sdk/client-s3';
 import {staging,production,neon,scope,inspect,connection,checkBranch,emptyDatabase,withRole,provision,isolateInheritedLogins,checkDiscardCounts} from './branches.mjs';
+import {branchStorage} from './bindings.mjs';
 
 const sc=scope(staging);
 const endpoint='https://br-silent-shadow-bdllvhiu.storage.c-8.us-east-2.aws.neon.tech';
@@ -59,25 +60,8 @@ async function isolateAuth(domains) {
     assert.deepEqual(await parent(),domains);
 }
 
-export async function stagingStorage(create=false) {
-    checkBranch(staging,(await inspect(staging)).branch);
-    const storage=await inspect(staging,'/storage');
-    assert(storage.enabled && storage.s3_endpoint===endpoint && storage.region==='us-east-2');
-    const inherited=(await inspect(production,'/credentials')).credentials;
-    let publisher;
-    for(const name of ['pixi-staging-publisher','pixi-staging-cdn-read']){
-        const write=name==='pixi-staging-publisher';
-        const scopes=write?['storage:read','storage:write']:['storage:read'];
-        const find=async()=> (await inspect(staging,'/credentials')).credentials.find(c=>c.name===name);
-        if(create && !await find())neon(['credentials','create','--name',name,...scopes.flatMap(s=>['--scope',s]),...sc]);
-        const c=await find();
-        assert(c && c.branch_id===staging.branch && !inherited.some(p=>p.token_id===c.token_id));
-        assert.deepEqual(c.scopes.sort(),scopes);
-        if(write)publisher=neon(['credentials','reveal',c.token_id,...sc],true);
-    }
-    assert(publisher.token_id && publisher.s3_secret_access_key);
-    return {AWS_ACCESS_KEY_ID:publisher.token_id,AWS_SECRET_ACCESS_KEY:publisher.s3_secret_access_key,
-        AWS_REGION:storage.region,AWS_ENDPOINT_URL_S3:endpoint,SNAPSHOT_BUCKET:'pixi-snapshots',MEDIA_BUCKET:'pixi-media'};
+export function stagingStorage(create=false) {
+    return branchStorage(staging,create);
 }
 async function clearStagingObjects(env) {
     const s3=new S3Client({region:env.AWS_REGION,endpoint,forcePathStyle:true,

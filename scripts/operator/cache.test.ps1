@@ -50,10 +50,23 @@ try {
         $values = (Read-CachedProfile $config $dbProfile $directory).values
         if ($script:vaultReads -ne $before + 1 -or $values.RUNTIME_DATABASE_URL -cne $values.DATABASE_URL) { throw 'Database alias mismatch or duplicate vault read.' }
     }
-    $rejected = $false
-    try { $null = Invoke-CachedCommand $config @('database-staging','database-production') $directory 'pwsh' @('-NoProfile','-Command','exit 0') }
-    catch { $rejected = $_.Exception.Message -like 'Selected profiles both supply*' }
-    if (!$rejected) { throw 'Mixed staging/production profiles accepted.' }
+    foreach ($target in 'production','staging') {
+        $before = $script:vaultReads
+        $group = @($config.profiles.Keys -match "-$target$")
+        Sync-CachedProfile $config $group $directory
+        if ($group.Count -ne 6 -or $script:requested.Count -ne 11 -or $script:vaultReads -ne $before+1) {
+            throw 'Expected a single grouped read of all 11 branch fields.'
+        }
+        foreach ($profile in $group) {
+            $null = Read-CachedProfile $config $profile $directory
+        }
+    }
+    foreach ($profile in 'database-production','storage-production') {
+        $rejected = $false
+        try { $null = Invoke-CachedCommand $config @('database-staging',$profile) $directory 'pwsh' @('-NoProfile','-Command','exit 0') }
+        catch { $rejected = $_.Exception.Message -like 'Choose profiles from one environment*' }
+        if (!$rejected) { throw 'Mixed staging/production profiles accepted.' }
+    }
     $file = Join-Path $directory 'database-staging.dpapi'
     $hash = (Get-FileHash -LiteralPath $file).Hash
     if ([Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($file)).Contains('synthetic-pixi-test-value')) { throw 'Plaintext in snapshot.' }
@@ -73,7 +86,7 @@ try {
 } finally {
     if (Test-Path -LiteralPath $directory) {
         Assert-PrivateOperatorPath $directory
-        foreach ($name in 'database-staging','database-production','neon-project','neon-staging') {
+        foreach ($name in $config.profiles.Keys) {
             $file = Join-Path $directory "$name.dpapi"
             if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
         }
