@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'preact/hooks';
-import {Header,Missing,Modal,Menu,Meters,LoginNotice,SiteFooter,NameEdit} from './ui';
+import {Header,Missing,Modal,Menu,Meters,SiteFooter,NameEdit} from './ui';
 import {api,ApiError,projectPath,publicationNotice,signIn,signedIn,signOut,consumeReturn,type List,type Library,type Summary,type Mutation} from './client';
+import {ClaimDialog,SignInDialog,Unclaimed} from './account';
 import {Search,Eye,Trash2,LogOut,Pencil} from 'lucide-preact';
 const title=(p:Summary)=>p.title||'Untitled playground';
 function storageSize(bytes:number){
@@ -58,14 +59,14 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
   useEffect(()=>{void load();return()=>{generation.current++;};},[params]);
   useEffect(()=>{const back=()=>{setParams(location.search.slice(1));setQuery(new URLSearchParams(location.search).get('q')??'');};addEventListener('popstate',back);return()=>removeEventListener('popstate',back);},[]);
   useEffect(()=>{document.title=(privateList?'My playgrounds':creator?'Creator gallery':'Discover')+' · Pixi Playground';},[]);
+  function close(){setAction(null);setNotice('');}
   async function confirm(){
     if(!action)return;
     try{
       setBusy(true);setNotice('');
-      if(action.kind==='login'){await signIn('library');return;}
       const p=action.item!,url=projectPath(p.slug);
       if(action.kind==='claim'){
-        if(!(await signedIn())){await signIn('claim:'+p.slug);return;}
+        if(!(await signedIn())){setAction({kind:'login',item:p});return;}
         await api(url+'/claim','POST',{});location.assign('/p/'+encodeURIComponent(p.slug));return;
       }
       const result=action.kind==='delete'?await api<Mutation>(url,'DELETE'):await api<Mutation>(url+'/visibility','PATCH',{visibility:p.visibility==='public'?'unlisted':'public'});
@@ -110,13 +111,15 @@ export function Gallery({creator,privateList}:{creator?:string;privateList:boole
         {item.storageBytes!==undefined&&<data class="library-size" value={item.storageBytes} title={'Storage used including uploads · '+item.storageBytes.toLocaleString()+' bytes'}>{storageSize(item.storageBytes)}</data>}
         <time>{new Date(item.updatedAt).toLocaleDateString()}</time><Menu label={'Actions for '+title(item)} items={[
         ['Change visibility',()=>setAction({kind:'visibility',item}),Eye],['Delete',()=>setAction({kind:'delete',item}),Trash2,'danger']
-      ]}/></>:item.owner?<a class="byline" href={'/u/'+encodeURIComponent(item.owner.id)}>{item.owner.displayName}</a>:<button class="byline" onClick={()=>setAction({kind:'claim',item})}>Unclaimed</button>}
+      ]}/></>:item.owner?<a class="byline" href={'/u/'+encodeURIComponent(item.owner.id)}>{item.owner.displayName}</a>:<Unclaimed open={()=>{setNotice('');setAction({kind:'claim',item});}}/>}
     </article>)}</section>
     {data&&<footer>{items.length} of {data.total} playgrounds {data.nextCursor&&<button disabled={busy} onClick={()=>load(true)}>Load more</button>}</footer>}
   </main><SiteFooter/>
-  {action&&<Modal title={action.kind==='login'?'Sign in to My playgrounds':action.kind==='claim'?'Claim playground':action.kind==='delete'?'Delete playground?':'Change visibility'} close={()=>{setAction(null);setNotice('');}}>
-    <p>{action.kind==='claim'?'Claim “'+title(action.item!)+'” to become its owner at this link.':action.kind==='delete'?'Remove “'+title(action.item!)+'” and its shared link?':action.kind==='visibility'?'Make this playground '+(action.item?.visibility==='public'?'unlisted':'public')+'?':'Sign in with GitHub to open your library.'}</p>
-    {(action.kind==='login'||action.kind==='claim')&&<LoginNotice/>}
-    {notice&&<p role="alert">{notice}</p>}<div class="actions"><button onClick={()=>setAction(null)}>Cancel</button><button class={action.kind==='delete'?'destructive':'primary'} disabled={busy} onClick={confirm}>{action.kind==='login'?'Continue with GitHub':action.kind==='claim'?'Claim playground':action.kind==='delete'?'Delete playground':'Apply'}</button></div>
+  {action?.kind==='login'&&<SignInDialog intent={action.item?'Claim':'library'} close={close}
+    start={()=>signIn(action.item?'claim:'+action.item.slug:'library')}/>}
+  {action?.kind==='claim'&&<ClaimDialog title={action.item?.title} busy={busy} error={notice} close={close} confirm={confirm}/>}
+  {action?.item&&(action.kind==='delete'||action.kind==='visibility')&&<Modal title={action.kind==='delete'?'Delete playground?':'Change visibility'} close={close}>
+    <p>{action.kind==='delete'?'Remove “'+title(action.item)+'” and its shared link?':'Make this playground '+(action.item.visibility==='public'?'unlisted':'public')+'?'}</p>
+    {notice&&<p role="alert">{notice}</p>}<div class="actions"><button onClick={close}>Cancel</button><button class={action.kind==='delete'?'destructive':'primary'} disabled={busy} onClick={confirm}>{action.kind==='delete'?'Delete playground':'Apply'}</button></div>
   </Modal>}</>;
 }

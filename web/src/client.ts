@@ -48,8 +48,14 @@ export async function signIn(action:string){
   localStorage.setItem('pixi.sessionExpected','1');
   returnURL.searchParams.set('auth_return','1');
   sessionStorage.setItem('pixi.authAction',JSON.stringify({action,path:location.pathname,time:Date.now()}));
-  const result=await sdk.signIn.social({provider:'github',callbackURL:returnURL.href});
-  if(result.error) {sessionStorage.removeItem('pixi.authAction');throw Error(result.error.message||'Sign-in failed.');}
+  try{
+    const result=await sdk.signIn.social({provider:'github',callbackURL:returnURL.href});
+    if(result.error)throw Error(result.error.message||'Sign-in failed.');
+  }catch(error){
+    sessionStorage.removeItem('pixi.authAction');
+    localStorage.removeItem('pixi.sessionExpected');
+    throw error;
+  }
 }
 export function consumeReturn() {
   const params=new URL(location.href);
@@ -64,7 +70,7 @@ export async function signOut(){
   const sdk=await auth();
   const result=await sdk?.signOut();
   if(result?.error) throw Error(result.error.message||'Sign-out failed.');
-  sessionStorage.removeItem('pixi.authAction');localStorage.removeItem('pixi.sessionExpected');location.reload();
+  sessionStorage.removeItem('pixi.authAction');localStorage.removeItem('pixi.sessionExpected');location.replace('/');
 }
 export class ApiError extends Error {constructor(public status:number,message:string,public code?:string){super(message)}}
 async function authorization(){

@@ -66,7 +66,7 @@ Read [how the app works](docs/architecture.md) and [how PixiJS versions resolve]
 ## Operations
 
 - [Staging acceptance](api/acceptance/README.md) and [operator credentials](docs/operations/operator-secrets.md)
-- [Release evidence](docs/operations/release-evidence.md) and [promotion and rollback](docs/operations/release.md)
+- [Release evidence](docs/operations/release-evidence.md) and [promotion and forward recovery](docs/operations/release.md)
 - [First v2 launch checklist](docs/operations/launch-readiness.md) and [v1 migration](migration/README.md)
 
 The [original bunny artwork](web/brand/pixel-bunny.png) is separate from the [small icon](web/public/bunny-64.png) shipped to browsers. The v1 code remains on `release/v1.x` for compatibility testing. Keep real backups, per-record reports and credentials outside the checkout.

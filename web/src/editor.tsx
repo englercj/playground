@@ -3,7 +3,8 @@ import {lazy,Suspense} from 'preact/compat';
 import {starterDocument,validateDocument,validateTitle,type ProjectDocument} from '@pixi-playground/shared';
 import {RefreshCw,Maximize,Terminal,PanelLeftOpen,Pencil,X,Share2,Save,GitFork,Trash2,LogIn,Info,Keyboard,Square,Flag} from 'lucide-preact';
 import {api,ApiError,consumeReturn,projectPath,publicationNotice,signIn,signedIn,type Library,type Mutation,type Snapshot,type Summary} from './client';
-import {Brand,Menu,Missing,Modal,CopyLink,NameEdit,PolicyLinks,LoginNotice,type MenuItem} from './ui';
+import {ClaimDialog,SignInDialog,Unclaimed} from './account';
+import {Brand,Menu,Missing,Modal,CopyLink,NameEdit,PolicyLinks,type MenuItem} from './ui';
 import {loadDraft,saveDraft,type Draft} from './drafts';
 import {contactEmail,linkedLine} from './routes';
 import {Preview,type Log,type Meter} from './preview';
@@ -196,7 +197,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     try{
       if(draftRef.current)await saveDraft(key(),{...draftRef.current,line:cursor.current});
       leaving.current=true;await signIn(action);
-    }catch(e){leaving.current=false;fail(e);}
+    }catch(e){leaving.current=false;throw e;}
   }
   async function mutate(action:string,confirmed=false){
     const d=draftRef.current;if(!d||busy)return;
@@ -248,6 +249,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
     if(!inputKeys.current.has(path))inputKeys.current.set(path,crypto.randomUUID());
   }
   const canUpload=!!(lib&&saved&&owner);
+  const loginIntent=panel==='Sign in'?intent:panel==='Uploads'&&!lib?'Uploads':'';
   const shareURL=slug?new URL('/p/'+encodeURIComponent(slug),location.origin).href:'';
   const canShareLine=!!active&&src===saved?.document.files[active];
   const lineURL=canShareLine?shareURL+'#'+new URLSearchParams({file:active,line:String(cursorLine())}):'';
@@ -261,7 +263,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
         save={()=>metadata('title',titleEdit)} confirmLabel="Save title" cancelLabel="Cancel title edit"
         cancel={()=>{setTitleEdit(null);requestAnimationFrame(()=>titleButton.current?.focus());}}/>:
       (!slug||owner)?<button class="title-button" ref={titleButton} onClick={()=>setTitleEdit(draft?.title??'')} disabled={!draft}>{draft?.title??'Opening playground…'} <Pencil size={13}/></button>:<strong>{draft?.title??'Opening playground…'}</strong>}
-      <div class="sub">{saved?.owner?<a href={'/u/'+saved.owner.id}>{saved.owner.displayName}</a>:saved?<button class="byline" onClick={()=>show('Claim')}>Unclaimed</button>:status||'Local draft'}</div>
+      <div class="sub">{saved?.owner?<a href={'/u/'+saved.owner.id}>{saved.owner.displayName}</a>:saved?<Unclaimed open={()=>show('Claim')}/>:status||'Local draft'}</div>
     </div><span class="grow"/><button class="share" onClick={()=>show('Share')}><Share2 size={15}/>Share</button>
     <button class="primary" disabled={!sessionReady||!doc||busy} onClick={()=>mutate(!slug||owner?'Save':'Fork')}>{!slug||owner?<Save size={16}/>:<GitFork size={16}/>} {busy?'Saving…':!slug||owner?'Save':'Fork'}</button>
     <Menu label="Playground actions" items={[
@@ -330,15 +332,14 @@ export function Editor({slug:initialSlug}:{slug?:string}){
       for(const [path,asset] of Object.entries(updated))if(prior[path]?.id!==asset.id)assets[path]=asset;
       setSaved(snapshot);const next={...d,document:{...d.document,assets}};value(next);persist(next);await refreshLibrary().catch(fail);
     }}/>}
-    {!!panel&&panel!=='Runtime & scripts'&&!(panel==='Uploads'&&canUpload)&&<Modal key={panel} title={panel==='Fork'||panel==='Fork for uploads'?'Fork playground?':panel==='Uploads'&&!lib?'Sign in to use Uploads':panel==='Sign in'?'Sign in with GitHub':panel==='Delete'?'Delete playground?':panel==='Claim'?'Claim playground':panel} close={close}>
-      {(panel==='Sign in'||panel==='Uploads'&&!lib)&&<LoginNotice/>}
+    {loginIntent&&<SignInDialog intent={loginIntent} close={close} start={()=>beginLogin(loginIntent)}/>}
+    {panel==='Claim'&&<ClaimDialog title={draft?.title} busy={busy||!sessionReady} error={error} close={close} confirm={()=>mutate('Claim')}/>}
+    {!!panel&&!loginIntent&&panel!=='Claim'&&panel!=='Runtime & scripts'&&!(panel==='Uploads'&&canUpload)&&<Modal key={panel} title={panel==='Fork'||panel==='Fork for uploads'?'Fork playground?':panel==='Delete'?'Delete playground?':panel} close={close}>
       {panel==='Report playground'&&slug&&<ReportPlayground url={shareURL}/>}
-      {panel==='Sign in'&&<><p>Continue with GitHub to {intent==='Fork'?'fork this playground':intent==='Claim'?'claim this playground':intent==='Save'?'save your playground':'sign in'}. Your draft stays on this device.</p><button class="primary" onClick={()=>beginLogin(intent)}>Continue with GitHub</button></>}
-      {panel==='Uploads'&&!canUpload&&<><p>{!lib?'Sign in before choosing a file.':!slug?'Save this playground before adding an upload.':'Fork this playground to upload your own files.'}</p><button class="primary" onClick={()=>!lib?beginLogin('Uploads'):mutate(slug?'Fork':'Save')}>{!lib?'Continue with GitHub':slug?'Fork playground':'Save playground'}</button></>}
+      {panel==='Uploads'&&!canUpload&&<><p>{!slug?'Save this playground before adding an upload.':'Fork this playground to upload your own files.'}</p><button class="primary" onClick={()=>mutate(slug?'Fork':'Save')}>{slug?'Fork playground':'Save playground'}</button></>}
       {(panel==='Fork'||panel==='Fork for uploads')&&<><p>Create a new playground with a copy of the current files and your edits? The original playground will stay unchanged.</p>
         <div class="actions"><button disabled={busy} onClick={()=>panel==='Fork for uploads'?show('Uploads'):close()}>Cancel</button>
           <button class="primary" disabled={busy} onClick={()=>mutate('Fork',true)}>Fork playground</button></div></>}
-      {panel==='Claim'&&<><p>Claim “{draft?.title}” to become its owner at this link.</p><div class="actions"><button onClick={close}>Cancel</button><button class="primary" onClick={()=>mutate('Claim')}>Claim playground</button></div></>}
       {panel==='Delete'&&<><p>Remove “{draft?.title}” and its shared link?</p><div class="actions"><button onClick={close}>Cancel</button><button class="destructive" onClick={async()=>{try{const res=await api<Mutation>(projectPath(slug!),'DELETE');sessionStorage.setItem('pixi.publicationNotice',publicationNotice(res));await saveDraft(key(),null);leaving.current=true;location.assign('/me');}catch(e){fail(e);}}}>Delete playground</button></div></>}
       {panel==='Share'&&<>{slug&&published?<Share url={shareURL} lineUrl={lineURL} active={active} unlisted={saved?.visibility==='unlisted'}/>:<><p>{slug?'The shared snapshot is unavailable.':'Save to create a shared link.'}</p><button onClick={()=>mutate('Save')}>Save playground</button></>}</>}
       {panel==='Project details'&&draft&&doc&&<><label>Visibility<select disabled={!!slug&&!owner||titleBusy} value={draft.visibility} onChange={e=>metadata('visibility',e.currentTarget.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option></select></label>

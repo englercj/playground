@@ -8,7 +8,6 @@ export function PolicyLinks({newTab=false}:{newTab?:boolean}){
     return <nav class="policy-links" aria-label="Site information">{[['Terms','/terms'],['Privacy','/privacy']].map(([name,href])=><a key={href} href={href} target={newTab?'_blank':undefined} rel={newTab?'noopener':undefined}>{name}</a>)}</nav>;
 }
 export function SiteFooter(){return <footer class="site-footer"><PolicyLinks/></footer>;}
-export function LoginNotice(){return <p class="login-notice">By continuing with GitHub, you agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>. Read how we handle your data in the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>;}
 export function Missing({detail='This playground is unavailable.'}:{detail?:string}){return <><Header/><main class="page missing"><img src="/bunny-64.png" alt="" width="70"/><h1>Playground unavailable</h1><p>{detail}</p><a href="/">Discover playgrounds</a> · <a href="/new">Start a new playground</a></main><SiteFooter/></>;}
 export function Modal({title,children,close,className}:{title:string;children:ComponentChildren;close:()=>void;className?:string}){
   const ref=useRef<HTMLDialogElement>(null),id=useId();

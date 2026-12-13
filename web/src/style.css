@@ -74,4 +74,12 @@ dialog .hint{font-size:13px;margin-top:4px}
 .policy-page h1{margin:0 0 .4em}
 .policy-page h2{margin:1.4em 0 .35em;font-size:1.35rem;line-height:1.3}
 .policy-page p{margin:0 0 1em}
-.login-notice{color:#575360;font-size:.9rem}
+.sign-in{width:min(390px,94vw);padding:30px 26px 22px;text-align:center}
+.sign-in .dialog-title{display:block;margin:0}
+.sign-in .dialog-title h2::before{content:"";display:block;width:44px;height:44px;margin:0 auto 14px;border-radius:8px;background:url('/bunny-64.png') center/contain no-repeat;image-rendering:pixelated}
+.sign-in .dialog-title .tool{position:absolute;top:10px;right:10px}
+.sign-in .provider{width:100%;background:#20232b;color:white;border-color:transparent;padding:12px;margin:6px 0 0;gap:10px}
+.sign-in .provider:hover:not(:disabled){background:#383c47}
+.sign-in .login-notice{color:#575360;font-size:.85rem;margin:18px 0 0;text-wrap:balance}
+.sign-in .login-notice a{white-space:nowrap}
+dialog p{overflow-wrap:anywhere}

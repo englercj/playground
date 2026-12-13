@@ -99,7 +99,7 @@ test('guest file operations stay local and Uploads gates the file picker',async(
   page.on('request',r=>{if(r.url().includes('/api/v2/')&&r.method()!=='GET')writes.push(r.method());});
   await page.goto('/new');await openFiles(page);
   await page.getByRole('button',{name:'Uploads',exact:true}).click();
-  await expect(page.getByRole('dialog',{name:'Sign in to use Uploads'})).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'Sign in to Pixi Playground'})).toBeVisible();
   await expect(page.locator('input[type=file]')).toHaveCount(0);
   await page.getByRole('button',{name:'Close dialog'}).click();
   await page.getByRole('button',{name:'Add file or folder'}).click();await page.getByRole('menuitem',{name:'New folder'}).click();

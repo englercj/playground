@@ -1,4 +1,4 @@
-# Staging, promotion and rollback
+# Staging, promotion and forward recovery
 
 Track the first v2 launch in the [launch checklist](launch-readiness.md). Record the accepted commit and staging run there before promotion.
 
@@ -51,7 +51,7 @@ Use the [release evidence procedure](release-evidence.md) to collect the hosted 
 
 ## Production promotion
 
-The owner schedules this operation after reviewing staging, phone and migration evidence. Configure the GitHub `production` environment with required reviewers and restrict it to protected `v2.*` tags. Apply a tag ruleset before issuing the release tag. Supply the production branch's verified bindings and GitHub OAuth registration. Trust the candidate and canonical origins for pre-cutover and public sign-in. Keep `PUBLIC_ROUTING_ENABLED` and `PUBLIC_WRITES_ENABLED` false at the first promotion. Set `APPROVED_SMOKE_SUBJECT` only for the verified disposable smoke identity. Inspect current v1 routing and save the live DNS record names, values, proxy flags and TTLs before making changes.
+The owner schedules this operation after reviewing staging, phone and migration evidence. Configure the GitHub `production` environment with required reviewers and restrict it to protected `v2.*` tags. Apply a tag ruleset before issuing the release tag. Supply the production branch's verified bindings and GitHub OAuth registration. Trust the candidate and canonical origins for pre-cutover and public sign-in. Keep `PUBLIC_ROUTING_ENABLED` and `PUBLIC_WRITES_ENABLED` false at the first promotion. Set `APPROVED_SMOKE_SUBJECT` only for the verified production identity of the owner. Inspect current v1 routing and save the live DNS record names, values, proxy flags and TTLs before making changes.
 
 ```powershell
 # Set these only after the owner has selected the candidate and its matching full staging run.
@@ -71,9 +71,9 @@ gh run list --workflow production.yml --limit 5
 
 Approve the protected environment job for the selected tag. The workflow checks tag/manifest equality, the successful source staging run and ancestry on main. It promotes the same bytes with production bindings. The initial Worker deployment uses `candidate.pixiplayground.com` and `candidate-media.pixiplayground.com`. The production Function closes writes to the general public during verification. After the first full production deployment, [refresh the production item and sync the endpoint profile](operator-secrets.md#refresh-branch-credentials) to record the active Function URL. Confirm the target tables and publication prefixes are empty. Defer signed-in checks until the import finishes, since opening the library can create an account.
 
-Freeze and drain the v1 `POST /api/playground` and `PUT /api/playground/:slug` routes, including direct origin access. Keep v1 reads available. Use the [frozen import and reconciliation procedure](../../migration/README.md#production-freeze-and-rollback) against a fresh export, record its checksum and verify a restore. The owner deferred independent backup copies for this launch. Preserve the export and v1 database. Compare all records and both gallery visibility counts. Recheck the two legacy hosts, direct public and unlisted links, OAuth and disposable save/fork/upload/delete against production before the DNS switch.
+Freeze and drain the v1 `POST /api/playground` and `PUT /api/playground/:slug` routes, including direct origin access. Keep v1 reads available. Use the [frozen import and reconciliation procedure](../../migration/README.md#production-freeze-and-recovery) against a fresh export, record its checksum and verify a restore. The owner deferred independent backup copies for this launch. Preserve the export and v1 database. Compare all records and both gallery visibility counts. Recheck the two legacy hosts, direct public and unlisted links, OAuth and disposable save/fork/upload/delete against production before the DNS switch.
 
-For the first smoke sign-in, leave both public gates closed and the smoke exception unset. After import, have the approved tester sign in on the candidate. The app should refuse gated operations until the exception is configured. Verify the production Auth subject against that tester's linked GitHub identity. Use the subject, never a GitHub handle, token or staging ID. Set `APPROVED_SMOKE_SUBJECT` in GitHub's production environment using secure input, rerun the same protected promotion and verify the exception is limited to that subject. Test [media via the candidate host](#pre-dns-media-check) before the switch. After routed testing, remove the secret, redeploy and verify the exception is gone. Leave public writes closed until approved.
+For the first smoke sign-in, leave both public gates closed and the smoke exception unset. After import, have the owner sign in on the candidate. The app should refuse gated operations until the exception is configured. Verify the production Auth subject against the owner's linked GitHub identity. The owner may test manually and has authorized automated checks using that session. Scope mutations and cleanup to disposable test playgrounds and uploads. Keep the account and other content intact. Use the subject, never a GitHub handle, token or staging ID. Set `APPROVED_SMOKE_SUBJECT` in GitHub's production environment using secure input, rerun the same protected promotion and verify the exception is limited to that subject. Test [media via the candidate host](#pre-dns-media-check) before the switch. After routed testing, remove the secret, redeploy and verify the exception is gone. Leave public writes closed until approved.
 
 Only at the agreed cutover, bind the approved public domains and coordinate replacement of any conflicting v1 DNS records in the Cloudflare zone. Preserve the exact previous records in the cutover receipt. The public origins are `www.pixiplayground.com`, `pixiplayground.com` and `media.pixiplayground.com`. The alternate redirects to www. Open writes after the owner verifies TLS, legacy redirects and production smoke writes. These commands are separate approvals and redeploy the already tested artifacts.
 
@@ -111,22 +111,13 @@ async function routeCandidateMedia(context, request) {
 
 Use the same helper in a fresh signed-out context. Check the upload response contains the canonical URL. Verify the candidate GET returns the expected bytes and CORS header, HEAD succeeds, the preview renders and the deleted object returns 404. Close each context and dispose its transport. After DNS switches, repeat in a fresh browser **without interception** to verify public DNS, TLS and cache behavior.
 
-## Rollback
+## Forward-only recovery
 
-**Before real v2 writes**, close the candidate to general writes, abandon the failed import target and preserve its evidence. If routing has switched, remove only the new v2 public hostname bindings and restore the recorded v1 DNS values. Verify the v1 public routes and resume v1 writes with the owner. The next attempt requires a fresh freeze and dump.
+For the v2 launch, allow 90 minutes of read-only operation. Extend it if checks fail and give the owner an updated estimate. Keep v1 read-only from the freeze onward. Leave DNS in its current state while investigating. After routing moves to v2, keep it there.
 
-**After real v2 writes**, close the write gate and keep Postgres authoritative. On the first launch, preserve acknowledged writes and repair forward. There is no previous compatible v2 release.
-
-For later releases, use `$previousTag` and `$previousStagingRun` only after verifying compatibility with the current schema and saved documents. Repair data defects forward. Wait for each deployment to succeed before continuing.
-
-```powershell
-gh variable set PUBLIC_WRITES_ENABLED --env production --body false
-gh workflow run production.yml --ref $tag -f staging_run=$stagingRun
-# After confirming compatibility, promote the previously accepted artifact:
-gh workflow run production.yml --ref $previousTag -f staging_run=$previousStagingRun
-# After anonymous and owner smoke verification of the rollback:
-gh variable set PUBLIC_WRITES_ENABLED --env production --body true
-gh workflow run production.yml --ref $previousTag -f staging_run=$previousStagingRun
-```
+1. Hold the next launch step. If live writes must pause to protect data, coordinate with the owner and close the public write gate on the active release. Keep reads available wherever possible.
+2. Preserve the frozen dump, checksums, target state and failure receipts. Diagnose partial imports before retrying. The importer expects an empty target. Never clear a populated target or overwrite acknowledged changes as part of a retry. Once v2 accepts writes, PostgreSQL is authoritative.
+3. Test the repair on staging. For code fixes, promote a newly verified full staging artifact through the protected tag and approval workflow. Apply any required data repair with the owner. Check reconciliation, routing, TLS and the affected owner and public flows again.
+4. Remove any temporary smoke exception and verify access. Obtain owner approval to open writes and monitor the repaired paths.
 
 Retain independent copies of accepted release artifacts and checksummed manifests beyond GitHub artifact retention. Droplet retirement is a separate owner action after verifying public DNS, production reads and writes, recoverability of the final export and the owner's decision about independent copies.

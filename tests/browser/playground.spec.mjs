@@ -51,7 +51,7 @@ test('policy pages and GitHub sign-in are connected from the footer',async({page
     for(const path of ['/me','/new']){
         await page.goto(path);
         if(path==='/new')await page.getByRole('button',{name:'Save',exact:true}).click();
-        const dialog=page.getByRole('dialog');
+        const dialog=page.getByRole('dialog',{name:'Sign in to Pixi Playground'});
         await expect(dialog.getByRole('button',{name:'Continue with GitHub'})).toBeVisible();
         for(const [name,url] of [['Terms of Service','/terms'],['Privacy Policy','/privacy']]){
             await expect(dialog.getByRole('link',{name})).toHaveAttribute('href',url);
@@ -123,15 +123,107 @@ test('creator heading clears the first playground image',async({page})=>{
     expect(art.y-(header.y+header.height)).toBeGreaterThanOrEqual(16);
 });
 
-async function signedInFixture(page,dbBytes=0,items=[]){
+async function signedInFixture(page,dbBytes=0,items=[],signedIn=true){
     const account={id:'layout-fixture',displayName:'Layout fixture'};
-    await page.addInitScript(()=>localStorage.setItem('pixi.sessionExpected','1'));
+    if(signedIn)await page.addInitScript(()=>{
+        if(!sessionStorage.getItem('fixtureStarted')){
+            sessionStorage.setItem('fixtureStarted','1');localStorage.setItem('pixi.sessionExpected','1');
+        }
+    });
     await page.route('**/environment.json',route=>route.fulfill({json:{authUrl:new URL('/fixture-auth',route.request().url()).href,mediaOrigin:null}}));
     await page.route('**/fixture-auth/**',route=>route.fulfill({json:{session:{token:'layout.fixture.only',expiresAt:'2099-01-01T00:00:00Z'},user:account}}));
     await page.route('**/api/v2/me/playgrounds',route=>route.fulfill({json:{account,usage:{projects:items.length,dbBytes,uploadBytes:0},
         limits:{projects:200,bytes:52428800,uploadBytes:5242880},items,total:items.length,nextCursor:null}}));
     return account;
 }
+test('sign out replaces My playgrounds with Discover without a new login prompt',async({page})=>{
+    await signedInFixture(page);
+    await page.route('**/fixture-auth/sign-out',r=>r.fulfill({json:{success:true}}));
+    await page.goto('/me');
+    await page.getByRole('button',{name:'Sign out'}).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading',{name:'Recent playgrounds'})).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await page.evaluate(()=>localStorage.getItem('pixi.sessionExpected'))).toBeNull();
+});
+
+test('a signed-in user claims directly after confirming on Discover',async({page})=>{
+    const account=await signedInFixture(page);
+    const item={id:'claim',slug:'ClaimDirect',title:'Direct claim',visibility:'public',owner:null,document:starterDocument()};
+    let claims=0;
+    await page.route('**/api/v2/playgrounds',r=>r.fulfill({json:{items:[item],total:1,nextCursor:null}}));
+    await page.route('**/api/v2/playgrounds/ClaimDirect',r=>r.fulfill({json:item}));
+    await page.route('**/api/v2/playgrounds/ClaimDirect/claim',r=>{
+        claims++;item.owner=account;
+        return r.fulfill({json:{snapshot:item,slug:item.slug,published:true,feedPublished:true}});
+    });
+    await page.goto('/');
+    await page.getByRole('button',{name:'Unclaimed'}).click();
+    await page.getByRole('button',{name:'Claim playground'}).click();
+    await expect(page.getByRole('link',{name:account.displayName})).toBeVisible();
+    await expect(page).toHaveURL(/\/p\/ClaimDirect$/);
+    expect(claims).toBe(1);
+});
+
+test('returning to the account prompt after a failed login allows retry',async({page})=>{
+    await signedInFixture(page,0,[],false);
+    await page.route('**/fixture-auth/sign-in/social',route=>route.fulfill({status:400,json:{message:'Try again.'}}));
+    await page.goto('/new');
+    await page.getByRole('button',{name:'Playground actions'}).click();
+    await page.getByRole('menuitem',{name:'Sign in'}).click();
+    const dialog=page.getByRole('dialog',{name:'Sign in to Pixi Playground'});
+    const start=dialog.getByRole('button',{name:'Continue with GitHub'});
+    await start.click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(start).toBeEnabled();
+    expect(await page.evaluate(()=>sessionStorage.getItem('pixi.authAction'))).toBeNull();
+});
+
+for(const source of ['Discover','editor']){
+    test(source+' confirms a claim before sign-in and resumes it once after GitHub',async({page})=>{
+        const account=await signedInFixture(page,0,[],false);
+        const item={id:'claim',slug:'ClaimTest',title:'Test artwork',visibility:'public',owner:null,document:starterDocument()};
+        let starts=0,claims=0;
+        await page.route('**/api/v2/playgrounds',r=>r.fulfill({json:{items:[item],total:1,nextCursor:null}}));
+        await page.route('**/api/v2/playgrounds/ClaimTest',r=>r.fulfill({json:item}));
+        await page.route('**/api/v2/playgrounds/ClaimTest/claim',r=>{
+            claims++;
+            expect(r.request().method()).toBe('POST');
+            expect(r.request().headers().authorization).toBe('Bearer layout.fixture.only');
+            item.owner=account;
+            return r.fulfill({json:{snapshot:item,slug:item.slug,published:true,feedPublished:true}});
+        });
+        await page.route('**/fixture-auth/sign-in/social',r=>{
+            starts++;
+            const {provider,callbackURL}=r.request().postDataJSON();
+            expect(provider).toBe('github');
+            expect(new URL(callbackURL).searchParams.get('auth_return')).toBe('1');
+            return r.fulfill({json:{url:callbackURL,redirect:true}});
+        });
+        await page.goto(source==='Discover'?'/':'/p/ClaimTest');
+        const byline=page.getByRole('button',{name:'Unclaimed',exact:true});
+        const claim=page.getByRole('dialog',{name:'Claim playground'});
+        const signIn=page.getByRole('dialog',{name:'Sign in to Pixi Playground'});
+        await byline.click();
+        await expect(claim).toContainText('Test artwork');
+        await claim.getByRole('button',{name:'Cancel'}).click();
+        await byline.click();
+        await claim.getByRole('button',{name:'Claim playground'}).click();
+        await expect(signIn).toContainText('Sign in to claim this playground.');
+        await signIn.getByRole('button',{name:'Close dialog'}).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        expect([starts,claims]).toEqual([0,0]);
+        await byline.click();
+        await claim.getByRole('button',{name:'Claim playground'}).click();
+        await signIn.getByRole('button',{name:'Continue with GitHub'}).click();
+        await expect(page.getByRole('link',{name:account.displayName})).toBeVisible();
+        await expect(page).toHaveURL(/\/p\/ClaimTest$/);
+        await page.reload();
+        await expect(page.getByRole('link',{name:account.displayName})).toBeVisible();
+        expect([starts,claims]).toEqual([1,1]);
+    });
+}
+
 test('one-step uploads check limits, show progress, copy the URL and confirm removal',async({page,context},info)=>{
     await context.grantPermissions(['clipboard-read','clipboard-write']);
     const owner=await signedInFixture(page,52428800-100);

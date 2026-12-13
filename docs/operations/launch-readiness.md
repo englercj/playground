@@ -1,12 +1,12 @@
 # Pixi Playground v2 launch checklist
 
-**December 13, 2026 · Staging verified, launch approval pending.** [Staging](https://staging.pixiplayground.com/) is serving [`542a40d`](https://github.com/englercj/playground/commit/542a40de7c4ad8317f2483aedbaeeaaec4a8426d). The latest migration rehearsal and 100-playground thumbnail trial are complete. Next, [accept a release candidate](#1-accept-the-final-candidate) and [agree on the launch window](#capacity-and-proposed-window). Production deployment, the v1 write freeze, DNS cutover, opening writes and v1 retirement each need separate owner approval.
+**December 13, 2026 · Feedback review in progress.** The [migration rehearsal](#hosted-staging-rehearsal) used `542a40d`. Wait for the owner to finish reviewing changes before [final acceptance](#1-accept-the-final-candidate). The owner agreed to a [90-minute read-only window](#capacity-and-launch-window) with forward-only recovery. The date and time are open. Production deployment, the v1 write freeze, DNS cutover, opening writes and v1 retirement each need separate owner approval.
 
 | Release decision | Status |
 | --- | --- |
-| Proposed commit and full staging run | `542a40de7c4ad8317f2483aedbaeeaaec4a8426d` · [49062136455](https://github.com/englercj/playground/actions/runs/49062136455) |
+| Rehearsal commit and full staging run | `542a40de7c4ad8317f2483aedbaeeaaec4a8426d` · [49062136455](https://github.com/englercj/playground/actions/runs/49062136455) |
 | Accepted commit, signed tag, production job and approver | Pending. No `v2.*` tag or production workflow run as of December 13. |
-| Window, time zone, rollback deadline and decision owner | Proposed below, pending agreement |
+| Read-only window | 90 minutes agreed. Confirm start date, time and time zone with the owner. |
 | Frozen export, reconciliation and production smoke receipts | Pending |
 | DNS switch, first real v2 write and retirement | Pending |
 
@@ -46,13 +46,15 @@ The last two trials shared 44 playgrounds with identical capture outcomes. The 5
 
 - [x] Capture took 165.418 s, publication and storage readback 47.912 s, and public verification 26.299 s. The 640 × 360 PNGs added 364,394 bytes, snapshot references added 6,232 bytes and the first feed added 1,558 bytes before database and provider overhead.
 - [x] Signed-out Chrome loaded all 19 available first-page images at 1,440 and 412 CSS pixels. On December 13, all 100 live document hashes and all 76 published image hashes still matched. Earlier trial receipts are in `.local/evidence/staging-thumbnails-20261212/` and `.local/evidence/staging-mapping-20261212/`.
-- [ ] Choose whether to backfill production thumbnails. The importer does not generate them. Recommended default is a separate pass over recent public imports after cutover. Include that work in the launch window only if previews are required on day one.
+- [x] The owner approved a separate thumbnail backfill after cutover. Run it on the owner's workstation in batches, starting with recent public imports. No thumbnail work is needed during the freeze.
+- [ ] After launch, adapt the staging trial for production and record progress across batches. Skip existing previews, recheck visibility and document hashes before publishing and verify the resulting snapshots and gallery. Retain the restricted browser network policy.
 
 ## 1. Accept the final candidate
 
 - [x] On December 13, verified the live SHA, gallery total, release archives and full deployment receipt. The CI and staging packages expire February 11, 2027 at 03:23 and 03:34 UTC respectively. The staging receipt expires March 13 at 03:33 UTC. Recheck availability before promotion.
 - [x] Compared the staged package to the [acceptance baseline](#acceptance-baseline). The importer, edge Worker and two fixture files differ. The Worker adds the staging indexing header. The web, runner and deployed API Function bytes match. The release evidence tool requires an identical payload to reuse earlier receipts automatically.
-- [ ] Review the staging gallery, exclusions and remaining playback exceptions with the owner. Confirm the release SHA and full staging run together. The later [`ae7a414` operator update](https://github.com/englercj/playground/commit/ae7a41484a26e2ab41367b132e1554f764db1b89) passed [CI](https://github.com/englercj/playground/actions/runs/49138075770) and is separate from the staged package. If selecting a different build, stage and verify that exact commit.
+- [x] Use GitHub for launch. Google and email/password are deferred.
+- [ ] After the owner finishes feedback, select the integrated build with the sign-in and claim changes. Review the gallery, exclusions and remaining playback exceptions. Record the exact SHA and matching full staging run.
 - [ ] Complete the [candidate evidence](release-evidence.md) for the chosen SHA. Collect fresh local and staging browser reports, the [attended GitHub and provider checks](../../api/acceptance/README.md) and USB Pixel measurements, or record any owner-approved exceptions explicitly. Plan synthetic fixtures and cleanup around the migrated staging data. The latest signed-out cache checks alone do not establish zero Function or SQL activity.
 
 ### Acceptance baseline
@@ -77,10 +79,10 @@ The December 12 acceptance run on [`dc2e94b`](https://github.com/englercj/playgr
 - [x] The December 12 environment check recorded 17 variables, owner review, ruleset `29372250` and owner bypass capability. Confirmed the three [deployment secrets](operator-secrets.md) by name on December 13. The production deployment token expires January 11, 2027 at 17:40:55 UTC. The zone-only purge token has no expiry and the owner will rotate it manually. The staging deployment and purge tokens expire January 9, 2027 at 23:59:59 UTC.
 - **Owner exception** — Neon branch protection is unavailable on Free. GitHub approvals cannot prevent direct branch deletion or reset. The project key in both environments can reach both branches. The owner also deferred independent backup copies. A fresh consistent export, checksum, tested restore and retention of v1 through verification remain necessary.
 - [x] Exercised [pre-DNS media testing](release.md#pre-dns-media-check) in Chrome with the packaged Worker, simulated storage and a loopback transport. An opaque frame decoded and read the expected pixel from the canonical URL. Actual candidate TLS, media and public routing checks await their respective deployments.
-- [ ] Arrange an owner-approved disposable smoke identity. Leave `APPROVED_SMOKE_SUBJECT` unset until its production subject is verified. Remove the exception after testing.
-- [ ] Agree on the window and abort criteria below. Recheck capacity and expiry before scheduling.
+- [x] The owner will use their own GitHub account for production smoke testing. After import and the owner's attended login, automated checks may use that session for disposable test playgrounds and uploads. Keep the account, existing projects and real edits intact. Leave `APPROVED_SMOKE_SUBJECT` unset until the production subject is verified.
+- [ ] Confirm the start time with the owner and recheck capacity and credential expiry before scheduling.
 
-### Capacity and proposed window
+### Capacity and launch window
 
 The earlier capacity measurements predate the latest full staging import. Recheck database and object storage, compute, egress and Worker requests before scheduling. Include both branches, migration traffic and any planned thumbnail generation.
 
@@ -88,23 +90,21 @@ Staging and production share the [Neon Free](https://neon.com/pricing) project. 
 
 The latest hosted rehearsal took **8 minutes 53 seconds** from starting the local restore through verification. The original live export took another 5.7 seconds. Allow additional time for the write drain, final export validation, smoke tests and DNS. Keep the rehearsal snapshot separate from the final frozen export.
 
-Propose **90 minutes read-only**. Allow 15 minutes to drain, export, checksum and restore, 30 for import and verification, 20 for smoke checks and review, and 25 for routing checks or rollback. Prepare the candidate before the freeze. If reconciliation or smoke fails, or there is no go decision by minute 65, keep writes closed and follow rollback with the owner. Never use the estimate as evidence of a production pass.
+Plan for **90 minutes read-only**. Prepare the candidate before the freeze. Allow 15 minutes to drain, export, checksum and restore, 30 for import and verification, 20 for smoke checks and review, and 25 for routing checks. At minute 65, report any blockers to the owner and revise the estimate if needed. Extend the read-only period for repairs. Keep the write gates closed until checks pass and the owner approves.
 
 ## 3. Coordinate cutover
 
-Follow the [promotion commands](release.md#production-promotion) and [frozen import procedure](../../migration/README.md#production-freeze-and-rollback). Record each approval and result above. Use a clean checkout at the accepted SHA for promotion. The [operator guide](operator-secrets.md#refresh-branch-credentials) reflects the updated tooling on main.
+Follow the [promotion commands](release.md#production-promotion) and [frozen import procedure](../../migration/README.md#production-freeze-and-recovery). Record each approval and result above. Use a clean checkout at the accepted SHA for promotion. The [operator guide](operator-secrets.md#refresh-branch-credentials) reflects the updated tooling on main.
 
 - [ ] With approval, sign the release tag at the accepted SHA and promote the matching staging artifacts to the candidate hosts. Save the existing web DNS records, proxy flags and TTLs.
 - [ ] After the first deployment, refresh the production item using the current operator tooling and sync `endpoints-production`. Verify the Function URL and candidate TLS with both public gates closed.
 - [ ] Confirm empty target tables and snapshot/feed prefixes. **Defer signed-in app tests until after import.** Even opening My Playgrounds can create an account and block the importer.
 - [ ] With freeze approval, drain v1 POST and PUT requests including direct origin access. Keep reads available. Take a fresh consistent export, checksum it and verify restoration. Preserve the export and original database.
 - [ ] Verify the extracted release against the accepted commit. Import the final dump with the private lookup. Reconcile all imported and skipped IDs, visibility counts, snapshots and the default feed. Review differences from rehearsal, record storage and timing, and investigate unexpected exclusions.
-- [ ] After import, sign in with GitHub, verify the tester’s production Auth subject and enable only that smoke exception. Test both legacy hosts, public and unlisted links, disposable save, fork, upload, [candidate media](release.md#pre-dns-media-check), rendering and deletion. Verify persistence and review errors.
+- [ ] After import, sign in with GitHub, verify the owner’s production Auth subject and enable only that smoke exception. Test both legacy hosts, public and unlisted links, disposable save, fork, upload, [candidate media](release.md#pre-dns-media-check), rendering and deletion. Verify persistence and review errors.
 - [ ] With DNS approval, switch the apex, www and media hosts. Preserve mail records. Verify TLS, redirects, legacy links and a disposable authenticated save over public DNS. Remove the smoke exception, redeploy and confirm it is gone.
 - [ ] Obtain separate approval to enable public writes. Record the first real write and monitor errors. Before retiring v1, verify that traffic has moved and the final export is recoverable. Review the backup decision and obtain separate retirement approval.
 
-## Rollback decision
+## Forward-only recovery
 
-**Before the first real v2 write**, keep writes closed, preserve failure evidence, restore the recorded v1 routing if needed, verify v1 and reopen its writes with the owner. Retry with an empty target and a fresh freeze and backup.
-
-**After the first real v2 write**, close writes while investigating and keep PostgreSQL authoritative. Preserve acknowledged writes and repair forward. The first launch has no previous compatible production v2 release. See the [rollback runbook](release.md#rollback).
+Once v1 writes are frozen, leave v1 read-only. Preserve the export, import receipts and all acknowledged v2 writes. If checks fail, hold the next cutover step, diagnose the issue, test a fix and repeat the affected checks. Keep routing on v2 once switched. Follow the [recovery runbook](release.md#forward-only-recovery) and obtain the owner's approval before opening writes.
