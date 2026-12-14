@@ -40,14 +40,17 @@ Three sandboxed Chrome contexts on Windows sampled the 100 most recently updated
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Initial | 28/100 | 20/24 | 67 | 4 | 1 | 145,534 |
 | After mapping aliases and excluding `e` and untouched starters | 36/100 | 19/24 | 56 | 5 | 3 | 164,291 |
-| **After the 84 reviewed exclusions and `Master` mapping** | **76/100** | **19/24** | **0** | **10** | **14** | **364,394** |
+| After the 84 reviewed exclusions and `Master` mapping | 76/100 | 19/24 | 0 | 10 | 14 | 364,394 |
+| **1280 × 720 refresh of the same 100** | **74/100** | **19/24** | **0** | **10** | **16** | **357,634** |
 
-The last two trials shared 44 playgrounds with identical capture outcomes. The 56 replacements produced 40 previews. The first 24 entries stayed the same. This change reflects which playgrounds were sampled. Network restrictions and timeouts can also affect results.
+The second and third trials shared 44 playgrounds with identical capture outcomes. The 56 replacements produced 40 previews. The first 24 entries stayed the same. This change reflects which playgrounds were sampled. Network restrictions and timeouts can also affect results.
 
-- [x] Capture took 165.418 s, publication and storage readback 47.912 s, and public verification 26.299 s. The 640 × 360 PNGs added 364,394 bytes, snapshot references added 6,232 bytes and the first feed added 1,558 bytes before database and provider overhead.
-- [x] Signed-out Chrome loaded all 19 available first-page images at 1,440 and 412 CSS pixels. On December 13, all 100 live document hashes and all 76 published image hashes still matched. Earlier trial receipts are in `.local/evidence/staging-thumbnails-20261212/` and `.local/evidence/staging-mapping-20261212/`.
+- [x] In the third trial, capture took 165.418 s, publication and storage readback 47.912 s, and public verification 26.299 s. The 640 × 360 PNGs added 364,394 bytes, snapshot references added 6,232 bytes and the first feed added 1,558 bytes before database and provider overhead.
+- [x] Signed-out Chrome loaded all 19 available first-page images at 1,440 and 412 CSS pixels. Before the refresh, all 100 live document hashes and all 76 published image hashes matched. Earlier trial receipts are in `.local/evidence/staging-thumbnails-20261212/` and `.local/evidence/staging-mapping-20261212/`.
+- [x] On December 13 the local wide capture took 130.298 s. Staging publication and readback of 74 replacements took 81.619 s. Two previous captures showed only a blank canvas beside a strip of the page. They now use placeholders. Of the new images, 60 fill the tile and 14 retain a different canvas ratio. The previous immutable media remain in staging storage.
+- [x] With staging serving `cecc1dd`, verified all 100 document hashes, all 74 public PNG hashes and 19 first-page images in signed-out desktop and phone-viewport Chrome. Repeating the publication check found all 74 unchanged. The local capture patch and receipts are in `.local/evidence/wide-thumbnails-20261213/`. This measures a data refresh, separate from deploying hover and editor changes.
 - [x] The owner approved a separate thumbnail backfill after cutover. Run it on the owner's workstation in batches, starting with recent public imports. No thumbnail work is needed during the freeze.
-- [ ] After launch, adapt the staging trial for production and record progress across batches. Skip existing previews, recheck visibility and document hashes before publishing and verify the resulting snapshots and gallery. Retain the restricted browser network policy.
+- [ ] After launch, run the [shared thumbnail backfill](thumbnails.md) and record progress across batches. Skip existing previews, recheck visibility and document hashes before publishing and verify the resulting snapshots and gallery. Retain the restricted browser network policy.
 
 ## 1. Accept the final candidate
 

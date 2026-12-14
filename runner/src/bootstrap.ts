@@ -1,5 +1,5 @@
 type Start = {
-  tile?:boolean; mode:'module'|'classic'; code:string; css:string; pixi?:ArrayBuffer; globalBuild?:boolean;
+  tile?:boolean|'capture'; mode:'module'|'classic'; code:string; css:string; pixi?:ArrayBuffer; globalBuild?:boolean;
   imports:Record<string,string | ArrayBuffer>; scripts:string[]; runtime?:string|null;
 };
 function externalUrl(target:string) {
@@ -57,6 +57,11 @@ function run(port:MessagePort,id:string) {
   window.addEventListener('securitypolicyviolation',event=>report('error','Blocked by browser policy: '+event.blockedURI));
   async function start(data:Start) {
     if(data.tile){
+      // The first sandbox navigation can finish before its parent lays out the
+      // iframe. Some playgrounds read innerWidth/innerHeight only at startup.
+      do {await new Promise(requestAnimationFrame);} while(!innerWidth||!innerHeight);
+    }
+    if(data.tile===true){
       const fail=()=>send('failed');
       window.addEventListener('error',fail,{once:true});
       window.addEventListener('unhandledrejection',fail,{once:true});
@@ -132,8 +137,8 @@ function run(port:MessagePort,id:string) {
     function rendered(canvas:HTMLCanvasElement) {
       if(!canvas || canvas!==document.querySelector('canvas') || !canvas.isConnected) return;
       if(!observed){observed=true;if(data.tile)showTile(canvas);send('frame');}
-      if(data.tile)return;
       if(capture) captureCanvas(canvas);
+      if(data.tile)return;
       if(lastDraw!==interval && !document.hidden){lastDraw=interval;samples.push(performance.now());}
     }
     // v4–7 use a view and a positional render texture or options. v8 uses a canvas and target.
@@ -187,13 +192,13 @@ function run(port:MessagePort,id:string) {
         const library=(globalThis as typeof globalThis & {PIXI?:PixiExports}).PIXI;
         if(library)observeRenderers(library);
       } catch(error) {
-        if(data.tile)throw error;
+        if(data.tile===true)throw error;
         report('error',String(error));
       }
     }
     for(const script of data.scripts) {
       try{await classic(externalUrl(script));}
-      catch(error){if(data.tile||data.mode!=='classic')throw error;report('error',String(error));}
+      catch(error){if(data.tile===true||data.mode!=='classic')throw error;report('error',String(error));}
     }
     entryUrl=asBlob(data.code);
     if(data.mode==='module') await import(/* @vite-ignore */entryUrl); else await classic(entryUrl);
@@ -208,7 +213,7 @@ function run(port:MessagePort,id:string) {
       if(event.data?.id!==id || event.data?.type!=='capture') return;
       // Read WebGL during rendering, before the browser clears the drawing buffer.
       capture=true;
-      if(data.mode==='classic')setTimeout(()=>{if(capture)captureCanvas(document.querySelector('canvas'));},220);
+      if(data.mode==='classic'||data.tile==='capture')setTimeout(()=>{if(capture)captureCanvas(document.querySelector('canvas'));},220);
     });
   }
   port.onmessage=event=>{
@@ -234,7 +239,7 @@ function run(port:MessagePort,id:string) {
     received=true;
     start(event.data.payload).catch(error=>{report('error',String(error),error?.stack);flush();send('failed');});
   };
-  send('connected');
+  send('connected',{width:innerWidth,height:innerHeight});
 }
 async function readDeclarations(url:URL){
   const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4000)});

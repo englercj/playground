@@ -184,6 +184,45 @@ test('gallery hover and saved still fit the full primary canvas without distorti
     await expect(art.locator('.playing')).toHaveCount(1);
     checkFit(PNG.sync.read(await art.screenshot()));
 });
+test('responsive saves and hover previews start wide without resizing the editor',async({page},info)=>{
+    const owner=await signedInFixture(page);
+    const doc=starterDocument();
+    doc.files[doc.entry]=`
+        import {Application} from 'pixi.js';
+        const app=new Application();
+        const wide=innerWidth===1280&&innerHeight===720;
+        await app.init({width:innerWidth,height:innerHeight,background:wide?0x00ff00:0xff0000});
+        document.body.append(app.canvas);
+    `;
+    const item={slug:'Wide',id:'wide',title:'Wide',owner,visibility:'public',createdAt:'2026-01-24T12:00:00Z',document:doc};
+    let still;
+    await page.route('**/api/v2/playgrounds/Wide',r=>{
+        if(r.request().method()==='GET')return r.fulfill({json:item});
+        still=r.request().postDataJSON().still;
+        return r.fulfill({json:{slug:item.slug,snapshot:item,published:true,feedPublished:true}});
+    });
+    await page.goto('/p/Wide');
+    await page.waitForFunction(()=>performance.getEntriesByName('pixi:navigation-to-frame').length>0);
+    const live=page.frameLocator('iframe[title="Playground preview"]').locator('canvas');
+    const canvas=await live.elementHandle();
+    await page.getByRole('button',{name:'Save',exact:true}).click();
+    await expect.poll(()=>!!still,{timeout:8000}).toBe(true);
+    expect(await canvas.evaluate(c=>c.isConnected)).toBe(true);
+    await expect(page.locator('iframe[title="Thumbnail preview"]')).toHaveCount(0);
+    function checkWide(img){
+        for(const x of [4,img.width-5]){
+            expect(img.data.readUInt32BE(4*(Math.floor(img.height/2)*img.width+x))>>>8).toBe(0x00ff00);
+        }
+    }
+    checkWide(PNG.sync.read(Buffer.from(still.split(',')[1],'base64')));
+    if(info.project.use.hasTouch)return;
+    await page.route('**/api/v2/playgrounds',r=>r.fulfill({json:{items:[item],total:1}}));
+    await page.goto('/');
+    const art=page.locator('.art');
+    await art.hover();
+    await expect(art.locator('.playing')).toHaveCount(1);
+    checkWide(PNG.sync.read(await art.screenshot()));
+});
 test('owners discard local changes using their saved copy without a write',async({page})=>{
     const owner=await signedInFixture(page);
     const snapshot={slug:'RestoreOwner',title:'Owned',visibility:'unlisted',owner,document:starterDocument()};

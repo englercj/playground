@@ -8,7 +8,7 @@ Enter an HTTPS URL under **External scripts** and press Enter or select **Add sc
 
 After a 1.5-second desktop hover, a tile runs the same scripts and allows the same HTTPS requests as the editor. It uses an isolated, non-interactive frame and falls back to the still image if starting or running fails. Press Escape or move away to stop it.
 
-The tile shows the primary canvas. It uses the configured preview size or the migration capture viewport (701 × 718 CSS pixels) so responsive scenes have room to draw before scaling. Both hover previews and saved 640 × 360 images center the complete canvas with its original proportions. Open the playground to see additional canvases and HTML. Touch and reduced-motion layouts keep the still image.
+Hover previews, saved thumbnails and the [migration backfill](operations/thumbnails.md) start the playground at 1280 × 720 CSS pixels. Saving runs a short-lived copy in a separate sandbox so the live editor keeps its size and state. This can reload external scripts and assets. Responsive canvases fill the tile. Explicit sizes keep their proportions, centered with padding where needed. Thumbnails are downsampled to 640 × 360 PNGs. Open the playground to see additional canvases and HTML. Touch and reduced-motion layouts keep the still image.
 
 The editor observes Pixi renderer calls for both classic scripts and modules. FPS counts display intervals with a completed render to the first attached canvas. Multiple draws per interval count once. The meter appears only after a measurable render and falls to zero when rendering stops.
 
