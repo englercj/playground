@@ -17,8 +17,7 @@ async function openFile(page,path){
   if(test.info().project.use.hasTouch)await file.tap();
   else await file.click();
   await expect(page.locator('.code-pane')).toHaveAttribute('data-active-file',path);
-  if(test.info().project.use.hasTouch)await expect(page.getByLabel('Active file')).toHaveValue(path);
-  else await expect(page.getByTitle(path,{exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByTitle(path,{exact:true})).toHaveAttribute('aria-pressed','true');
 }
 async function source(page,text){
   const editor=page.getByRole('textbox',{name:'Source editor',exact:true});
@@ -130,6 +129,74 @@ test('discard local changes preserves newer work in another tab',async({page,con
   await expect(dialog.getByRole('alert')).toContainText('Another tab');
   expect((await storedDraft(page,'new:blank')).document.files['src/main.ts']).toBe('// newer tab');
 });
+test('sign in fills the phone sheet and centers on wide screens',async({page},info)=>{
+  await page.goto('/new');
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Sign in to Pixi Playground'});
+  await expect(dialog).toBeVisible();
+  for(const width of info.project.use.hasTouch?[320,412,600,759]:[760,1440]){
+    await page.setViewportSize({width,height:860});
+    const box=await dialog.boundingBox();
+    expect(box.width).toBe(width<760?width:390);
+    expect(box.x).toBe((width-box.width)/2);
+    if(width<760)expect(box.y+box.height).toBeCloseTo(860);
+    expect(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true);
+  }
+});
+
+test('native syntax colors follow edits, scrolling and open file tabs',async({page},info)=>{
+  if(!info.project.use.hasTouch)await page.setViewportSize({width:390,height:800});
+  const doc=starterDocument();
+  doc.files['src/data.json']='{"count":42}';
+  doc.files['src/theme.css']='body { color: red; }';
+  doc.files['src/helper.js']='const title = "<b>example</b>";';
+  await page.route('**/api/v2/playgrounds/Colors',r=>r.fulfill({json:{
+    slug:'Colors',owner:null,visibility:'public',title:'Colors',document:doc
+  }}));
+  await page.goto('/p/Colors');
+  const field=page.getByRole('textbox',{name:'Source editor',exact:true});
+  const colors=page.locator('.source-colors.ready');
+  const tabs=page.locator('.tabs');
+  await page.getByRole('button',{name:'Code',exact:true}).click();
+  await expect(tabs.getByRole('combobox')).toHaveCount(0);
+  await expect(colors.locator('.syntax-kwd').first()).toHaveText('import');
+  expect(await colors.textContent()).toBe(await field.inputValue());
+  expect(await colors.locator('span').evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n).color)).size)).toBeGreaterThan(3);
+  for(const [name,token] of [['helper.js','str'],['data.json','num'],['theme.css','var'],['orbit.ts','kwd']]){
+    await page.getByRole('button',{name:'Files',exact:true}).click();
+    await page.getByRole('button',{name:'Open src/'+name,exact:true}).click();
+    await expect(colors.locator('.syntax-'+token).first()).toBeVisible();
+    await expect(tabs.getByTitle('src/'+name)).toBeInViewport();
+    expect(await colors.textContent()).toBe(await field.inputValue());
+    await expect(colors.locator('b')).toHaveCount(0);
+  }
+  await expect(tabs.locator('.file-tab')).toHaveCount(5);
+  const lines='// '+'x'.repeat(120)+'\n';
+  const code=lines.repeat(80)+'const count = 12345;\n';
+  await field.fill(code);
+  await expect(colors.locator('.syntax-num')).toHaveText('12345');
+  await field.evaluate(input=>{input.scrollTop=240;input.scrollLeft=130;});
+  await expect.poll(()=>field.evaluate(input=>{
+    const layer=input.parentElement.querySelector('pre').getBoundingClientRect(),box=input.getBoundingClientRect();
+    return Math.max(Math.abs(layer.x-box.x+input.scrollLeft),Math.abs(layer.y-box.y+input.scrollTop));
+  })).toBeLessThan(1);
+  await field.focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText('// after');
+  await expect(colors).toContainText('// after');
+  await tabs.getByTitle('src/main.ts').click();
+  await expect(colors.locator('.syntax-kwd').first()).toHaveText('import');
+  await tabs.getByTitle('src/orbit.ts').click();
+  await field.focus();await page.keyboard.press('ControlOrMeta+z');
+  await expect(field).toHaveValue(code);
+  await expect.poll(()=>colors.textContent()).toBe(code);
+  await field.fill('draw(true, 1);\n'.repeat(1100)+'const last = 24680;');
+  await field.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  await expect(colors.locator('.syntax-num').last()).toHaveText('24680');
+  await expect(colors.locator('.syntax-num').last()).toBeInViewport();
+  expect(await colors.locator('span').count()).toBeLessThan(1000);
+});
+
 test('name editing, file closing and the unsaved navigation warning',async({page},info)=>{
   await page.goto('/new');
   await page.getByRole('button',{name:'Untitled playground'}).click();

@@ -14,7 +14,7 @@ The editor observes Pixi renderer calls for both classic scripts and modules. FP
 
 ## Editor declarations
 
-Desktop Monaco loads declaration files for the active release. The phone editor uses a plain text field.
+Desktop Monaco loads declaration files for the active release. The touch editor highlights JavaScript, TypeScript, CSS and JSON in a separate layer beneath a native text field. Use Files to open a file and the scrollable tabs in Code to switch between open files. Each open file keeps its own selection and undo history.
 
 | Release | Declaration source |
 | --- | --- |

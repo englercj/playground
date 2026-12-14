@@ -12,6 +12,7 @@
     "@jridgewell/trace-mapping": "0.3.31",
     "@neon/auth": "0.8.2",
     "@pixi-playground/shared": "2.0.0",
+    "@speed-highlight/core": "1.2.24",
     "esbuild-wasm": "0.28.2",
     "lucide-preact": "0.577.0",
     "monaco-editor": "0.52.2",

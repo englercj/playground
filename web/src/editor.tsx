@@ -10,6 +10,7 @@ import {discardDraft,loadDraft,saveDraft,type Draft} from './drafts';
 import {contactEmail,linkedLine} from './routes';
 import {Preview,type Log,type Meter} from './preview';
 import {Files} from './files';
+import {Highlight} from './highlight';
 import {Packages} from './packages';
 import {Uploads} from './uploads';
 const Code=lazy(()=>import('./code'));
@@ -81,6 +82,10 @@ export function Editor({slug:initialSlug}:{slug?:string}){
   const [stale,setStale]=useState(false),[pendingReturn,setPendingReturn]=useState<string|null>(null);
   const [editorRevision,setEditorRevision]=useState(0);
   const moved=useRef(new Map<string,string>());
+  const tabBar=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    tabBar.current?.querySelector('.selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  },[draft?.active,tab,phone]);
   const inputKeys=useRef(new Map<string,string>());
   const stage=useRef<HTMLDivElement>(null),preview=useRef<Preview|null>(null),view=useRef<HTMLElement>(null),fallback=useRef<HTMLTextAreaElement>(null);
   const [position,setPosition]=useState({line:1,column:1}),leaving=useRef(false);
@@ -321,16 +326,15 @@ export function Editor({slug:initialSlug}:{slug?:string}){
           for(const old of inputKeys.current.keys())if(!Object.hasOwn(document.files,old))inputKeys.current.delete(old);
           change({document,active:selected});setTabs(t=>[...new Set([...t.map(p=>move?.(p)??p).filter(p=>Object.hasOwn(document.files,p)),...(selected?[selected]:[])])]);
         }}/></aside>}
-        <section class="code-pane" data-active-file={active}><div class="tabs">{!tree&&<button class="tool" aria-label="Show Files" onClick={()=>setTree(true)}><PanelLeftOpen size={17}/></button>}
-          {touch?<><select aria-label="Active file" value={active} onChange={e=>file(e.currentTarget.value)}>{!active&&<option value="">Choose a file</option>}{Object.keys(doc?.files??{}).map(p=><option key={p}>{p}</option>)}</select>
-            {active&&<button class="tool" aria-label={'Close '+active} onClick={()=>closeFile(active)}><X size={15}/></button>}</>:
-            tabs.map(path=><div class={'file-tab '+(path===active?'selected':'')} key={path} onMouseDown={e=>{if(e.button===1)e.preventDefault();}} onAuxClick={e=>{if(e.button===1){e.preventDefault();closeFile(path);}}}>
-              <button title={path} aria-pressed={path===active} onClick={()=>file(path)}>{path.split('/').at(-1)}</button>
+        <section class="code-pane" data-active-file={active}><div class="tabs" ref={tabBar}>{!tree&&!phone&&<button class="tool" aria-label="Show Files" onClick={()=>setTree(true)}><PanelLeftOpen size={17}/></button>}
+          {tabs.map(path=><div class={'file-tab '+(path===active?'selected':'')} key={path} onMouseDown={e=>{if(e.button===1)e.preventDefault();}} onAuxClick={e=>{if(e.button===1){e.preventDefault();closeFile(path);}}}>
+              <button title={path} aria-pressed={path===active} onClick={()=>file(path)}><span>{path.split('/').at(-1)}</span></button>
               <button class="tool" aria-label={'Close '+path} onClick={()=>closeFile(path)}><X size={14}/></button></div>)}</div>
           {!active&&doc&&<p class="empty-editor">Open a file to edit it.</p>}
-          {doc&&codeMounted&&(touch?<>{/* Each open textarea retains its native edit history. */}
+          {doc&&codeMounted&&(touch?<div class="touch-code" hidden={!active}>
+            {active&&<Highlight input={fallback} path={active} text={src}/>}
             {tabs.filter(path=>Object.hasOwn(doc.files,path)).map(path=><textarea key={inputKeys.current.get(path)} hidden={path!==active} class="source-input" aria-label="Source editor" ref={path===active?fallback:undefined} spellcheck={false} autocapitalize="off" autocorrect="off" value={doc.files[path]} onClick={e=>trackSelection(e.currentTarget)} onKeyUp={e=>trackSelection(e.currentTarget)} onSelect={e=>trackSelection(e.currentTarget)}
-              onInput={e=>{const input=e.currentTarget;trackSelection(input);change({document:{...doc,files:{...doc.files,[path]:input.value}}},performance.now());}}/>)}</>:
+              onInput={e=>{const input=e.currentTarget;trackSelection(input);change({document:{...doc,files:{...doc.files,[path]:input.value}}},performance.now());}}/>)}</div>:
               <Suspense fallback={<p>Loading editor…</p>}><Code doc={doc} moved={moved.current} active={active} reveal={reveal} cursor={cursorAt} open={file} edit={(path,text,time)=>{const latest=draftRef.current!.document;change({document:{...latest,files:{...latest.files,[path]:text}}},time);}}/></Suspense>)}
         </section>
       </div>

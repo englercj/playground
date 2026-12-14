@@ -40,7 +40,7 @@ for(const mode of ['module','classic']){
 }
 
 for(const classic of [false,true])test('switching Pixi versions replaces Monaco declarations on reopen in '+(classic?'classic JavaScript':'TypeScript'),async({page},info)=>{
-  test.skip(info.project.use.hasTouch,'Touch editing uses the plain-text fallback.');
+  test.skip(info.project.use.hasTouch,'Touch editing uses the native text field with syntax highlighting.');
   const doc=starterDocument();
   doc.files[doc.entry]='import { Graphics } from "pixi.js";\nnew Graphics();';
   if(classic){
@@ -193,7 +193,7 @@ test('a saved nested file link places the real cursor on its line and reuses the
   await expect.poll(()=>urls.length).toBe(2);expect(urls[0]).toBe(urls[1]);
 });
 test('Monaco opens the helper definition and the pinned Pixi declaration',async({page},info)=>{
-  test.skip(info.project.name==='phone-viewport','Touch editing uses the plain-text fallback.');
+  test.skip(info.project.name==='phone-viewport','Touch editing uses the native text field with syntax highlighting.');
   const doc=starterDocument();await fixture(page,doc,'MonacoDefinitions');
   await page.goto('/p/MonacoDefinitions');
   const input=page.getByRole('textbox',{name:'Source editor',exact:true});

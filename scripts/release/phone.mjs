@@ -51,8 +51,8 @@ try {
         connection:navigator.connection?.effectiveType||null}));
     const colors=['ff5050','50ff50','5050ff'];
     for (const [i,color] of colors.entries()) {
-        await editPage.getByRole('button',{name:'Code',exact:true}).click();
-        await editPage.getByLabel('Active file').selectOption('src/orbit.ts');
+        await editPage.getByRole('button',{name:'Files',exact:true}).click();
+        await editPage.getByRole('button',{name:'Open src/orbit.ts',exact:true}).click();
         const input=editPage.getByRole('textbox',{name:'Source editor'});
         const text=await input.inputValue();
         assert.match(text,/0x[0-9a-f]{6}/i);
