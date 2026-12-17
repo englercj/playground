@@ -9,6 +9,7 @@ import {chromium} from '@playwright/test';
 import {PNG} from 'pngjs';
 import {digest} from '../../api/dist/accounting.js';
 import {staging,production} from './branches.mjs';
+import {allowRequest,startProxy} from './thumbnail-network.mjs';
 
 const [environment,dir,option,input]=process.argv.slice(2);
 assert(['staging','production'].includes(environment)&&dir);
@@ -55,10 +56,15 @@ if(!batch.targets){
     writeFileSync(file,JSON.stringify(batch),{flag:'wx'});
 }
 
-// Bundle the editor's real Preview class. The browser gets only the built runner,
-// public documents, Pixi builds and reviewed sample textures, never a site session.
+// Use the deployed origin and preview policy for relative URLs and CSP.
+// The local shell and runner use a fresh, signed-out context for each capture.
+assert.equal((await get(config.app+'/environment.json')).release,release);
+const preview=await fetch(config.app+'/preview.html',{redirect:'error',signal:AbortSignal.timeout(15000)});
+const policy=preview.headers.get('content-security-policy');
+assert(preview.ok&&policy?.includes('sandbox allow-scripts'));
+await preview.body.cancel();
 const bundle=await build({entryPoints:['web/src/preview.ts'],bundle:true,write:false,format:'esm'});
-const host='https://capture.invalid';
+const host=config.app;
 const html=readFileSync('runner/dist/preview.html','utf8');
 const runner=html.match(/src="(\/runner\/bootstrap-[a-f0-9]+\.js)"/)[1];
 const files=new Map([
@@ -67,25 +73,18 @@ const files=new Map([
     ['/preview.html',['text/html',html]],
     [runner,['application/javascript',readFileSync('runner/dist'+runner)]]
 ]);
-const textures=['https://pixijs.io/examples/examples/assets/bunny.png','https://pixijs.com/assets/bunny.png','https://pixijs.com/assets/p2.jpeg'];
-const cache=new Map();
 async function route(request){
     const req=request.request(),url=new URL(req.url());
-    if(req.method()!=='GET'||url.username||url.password)return request.abort();
+    if(!allowRequest(req.method(),url))return request.abort();
     if(url.origin===host&&files.has(url.pathname)){
         const [contentType,body]=files.get(url.pathname);
-        return request.fulfill({contentType,body});
+        const headers=url.pathname==='/preview.html'?{'content-security-policy':policy,
+            'referrer-policy':'no-referrer','permissions-policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()'}
+            :url.pathname===runner?{'access-control-allow-origin':'*'}:{};
+        return request.fulfill({contentType,body,headers});
     }
-    const pixi=/^https:\/\/cdn\.jsdelivr\.net\/npm\/pixi\.js(?:-legacy)?@[\w.-]+\/[\w./-]+\.js$/.test(url.href);
-    if(!pixi&&!textures.includes(url.href))return request.abort();
-    if(!cache.has(url.href)){
-        cache.set(url.href,fetch(url.href,{redirect:'error',signal:AbortSignal.timeout(15000)}).then(async res=>{
-            assert(res.ok);
-            return Buffer.from(await res.arrayBuffer());
-        }).catch(error=>{cache.delete(url.href);throw error;}));
-    }
-    return request.fulfill({body:await cache.get(url.href),contentType:pixi?'application/javascript':
-        url.pathname.endsWith('.png')?'image/png':'image/jpeg',headers:{'access-control-allow-origin':'*'}});
+    if(req.isNavigationRequest())return request.abort();
+    return request.continue();
 }
 
 // Ignore the letterbox and edge antialiasing when rejecting solid frames.
@@ -104,13 +103,16 @@ function hasDetail(png,aspect){
     }
     return false;
 }
-const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true,
+const proxy=await startProxy();
+const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true,proxy:{server:proxy.url},
     env:Object.fromEntries(Object.entries(process.env).filter(([k])=>/^(path|systemroot|localappdata|temp|tmp|windir|programfiles|userprofile)$/i.test(k))),
-    args:['--force-webrtc-ip-handling-policy=disable_non_proxied_udp','--disable-background-networking','--disable-extensions','--use-angle=swiftshader']});
+    args:['--disable-quic','--dns-prefetch-disable','--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+        '--disable-background-networking','--disable-extensions','--use-angle=swiftshader']})
+    .catch(error=>{proxy.close();throw error;});
 async function capture({slug,hash,prior},i){
     assert(/^[a-zA-Z0-9_~-]+$/.test(slug));
     const row={slug,i,prior,issue:'snapshot'};
-    let context;
+    let context,deadline;
     try{
         const d=await get(api+'/'+slug);
         row.hash=digest(JSON.stringify(d.document));
@@ -122,10 +124,12 @@ async function capture({slug,hash,prior},i){
         if(hash&&hash!==row.hash)return row;
         if(prior ? config!==staging||!d.stillUrl : d.owner||d.stillUrl)return row;
         context=await browser.newContext({serviceWorkers:'block',acceptDownloads:false});
+        deadline=setTimeout(()=>context.close().catch(()=>{}),30000);
         const page=await context.newPage();
         context.on('page',p=>p.close().catch(()=>{}));
         await context.routeWebSocket('**/*',s=>s.close());
-        await context.route('**/*',r=>route(r).catch(()=>r.abort().catch(()=>{})));
+        let requests=0;
+        await context.route('**/*',r=>(++requests<=160?route(r):r.abort()).catch(()=>r.abort().catch(()=>{})));
         row.issue='runner';
         await page.goto(host,{timeout:10000});
         const viewport=await page.evaluate(async()=>(await import('/preview.js')).galleryViewport);
@@ -166,7 +170,7 @@ async function capture({slug,hash,prior},i){
             break;
         }
     }catch(error){row.failure=error.name;}
-    finally{await context?.close().catch(()=>{});}
+    finally{clearTimeout(deadline);await context?.close().catch(()=>{});}
     return row;
 }
 let next=0;
@@ -181,4 +185,4 @@ async function worker(){
         console.log(i,result.issue||result.bytes);
     }
 }
-try{await Promise.all([worker(),worker(),worker()]);}finally{await browser.close();}
+try{await Promise.all([worker(),worker(),worker()]);}finally{proxy.close();await browser.close();}

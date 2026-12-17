@@ -53,7 +53,7 @@ The second and third trials shared 44 playgrounds with identical capture outcome
 - [x] On December 13 the local wide capture took 130.298 s. Staging publication and readback of 74 replacements took 81.619 s. Two previous captures showed only a blank canvas beside a strip of the page. They now use placeholders. Of the new images, 60 fill the tile and 14 retain a different canvas ratio. The previous immutable media remain in staging storage.
 - [x] With staging serving `cecc1dd`, verified all 100 document hashes, all 74 public PNG hashes and 19 first-page images in signed-out desktop and phone-viewport Chrome. Repeating the publication check found all 74 unchanged. The local capture patch and receipts are in `.local/evidence/wide-thumbnails-20261213/`. This measures a data refresh, separate from deploying hover and editor changes.
 - [x] The owner approved a separate thumbnail backfill after cutover. Run it on the owner's workstation in batches, starting with recent public imports. No thumbnail work is needed during the freeze.
-- [ ] After launch, run the [shared thumbnail backfill](thumbnails.md) and record progress across batches. Skip existing previews, recheck visibility and document hashes before publishing and verify the resulting snapshots and gallery. Retain the restricted browser network policy.
+- [ ] After launch, run the [shared thumbnail backfill](thumbnails.md) and record progress across batches. Skip existing previews, recheck visibility and document hashes before publishing and verify the resulting snapshots and gallery. Use the live preview policy with the capture tool's public HTTPS safeguards.
 
 ## 1. Accept the final candidate
 
