@@ -1,11 +1,12 @@
 # Pixi Playground v2 launch checklist
 
-**December 13, 2026 · Feedback review in progress.** The [migration rehearsal](#hosted-staging-rehearsal) used `542a40d`. Wait for the owner to finish reviewing changes before [final acceptance](#1-accept-the-final-candidate). The owner agreed to a [90-minute read-only window](#capacity-and-launch-window) with forward-only recovery. The date and time are open. Production deployment, the v1 write freeze, DNS cutover, opening writes and v1 retirement each need separate owner approval.
+**December 17, 2026 · Staging acceptance passed.** Promote only [`3aa7c89cb6c8c2fef61e619380cac3278613080f`](https://github.com/englercj/playground/commit/3aa7c89cb6c8c2fef61e619380cac3278613080f) from [full staging run 49222551204](https://github.com/englercj/playground/actions/runs/49222551204) after owner approval. The checklist update follows the accepted commit. Check out the accepted SHA before signing. The [hosted import rehearsal](#hosted-staging-rehearsal) used `542a40d`. The owner agreed to a [90-minute read-only window](#capacity-and-launch-window) with forward-only recovery. The date and time are open. Production deployment, the v1 write freeze, DNS cutover, opening writes and v1 retirement each need separate owner approval.
 
 | Release decision | Status |
 | --- | --- |
 | Rehearsal commit and full staging run | `542a40de7c4ad8317f2483aedbaeeaaec4a8426d` · [49062136455](https://github.com/englercj/playground/actions/runs/49062136455) |
-| Accepted commit, signed tag, production job and approver | Pending. No `v2.*` tag or production workflow run as of December 13. |
+| Accepted staging candidate | `3aa7c89cb6c8c2fef61e619380cac3278613080f` · [49222551204](https://github.com/englercj/playground/actions/runs/49222551204) |
+| Signed tag, production job and approver | Pending. No `v2.*` tag or production workflow run as of December 17. |
 | Read-only window | 90 minutes agreed. Confirm start date, time and time zone with the owner. |
 | Frozen export, reconciliation and production smoke receipts | Pending |
 | DNS switch, first real v2 write and retirement | Pending |
@@ -28,7 +29,7 @@ The owner approved serving the December 12 snapshot on public staging. The app p
 | [Playback audit](../../migration/README.md#legacy-playback) | 8,220 exact CDN matches, 5,668 changed builds, 50 unavailable builds, three unresolved selectors, 656 external HTTPS runtimes and seven mixed-content URLs. All 12 local comparisons with v1 passed. Playback across the full library remains best effort. |
 | Restore through verification | 47.858 s locally on Windows with Docker. 533.398 s (8 min 53 s) from the workstation to hosted staging. Excludes deployment, thumbnail generation and the v1 export. |
 | Hosted Chrome | Signed-out desktop and phone viewport passed pagination, search, missing pages, legacy redirects, and public and unlisted rendering. Three document hashes matched, including the 1,020,449-byte source. Each read went from MISS to HIT. |
-| Reset and Auth | [Reset from the empty parent](../../migration/README.md#hosted-staging-rehearsal) passed the parent check. Separate signing keys and database passwords, shared GitHub App. The anonymous request reached GitHub with the staging callback. The last attended save, signed-out read and delete on this shared app passed on [`d8758cc`](https://github.com/englercj/playground/commit/d8758cc86a0b848b83ccf6a29056d05901c76a52). |
+| Reset and Auth | [Reset from the empty parent](../../migration/README.md#hosted-staging-rehearsal) passed the parent check. Separate signing keys and database passwords, shared GitHub App. The anonymous request reached GitHub with the staging callback. An earlier attended save, signed-out read and delete on this shared app passed on [`d8758cc`](https://github.com/englercj/playground/commit/d8758cc86a0b848b83ccf6a29056d05901c76a52). |
 
 The staging workflow deployed **after** reconciliation. Production deploys to gated candidate hosts **before** import. Keep the private commands, archive digests, deployment receipt, browser output and aggregate checks in `.local/evidence/staging-reviewed-20261212/`. The restricted local and staging import receipts are `v2-332fd757ade644e894b6c242588312aa` and `v2-6d760a6519f641a481ad27348f700536`. Keep the dump, decision table and per-record ledgers off GitHub.
 
@@ -54,11 +55,28 @@ The second and third trials shared 44 playgrounds with identical capture outcome
 
 ## 1. Accept the final candidate
 
-- [x] On December 13, verified the live SHA, gallery total, release archives and full deployment receipt. The CI and staging packages expire February 11, 2027 at 03:23 and 03:34 UTC respectively. The staging receipt expires March 13 at 03:33 UTC. Recheck availability before promotion.
-- [x] Compared the staged package to the [acceptance baseline](#acceptance-baseline). The importer, edge Worker and two fixture files differ. The Worker adds the staging indexing header. The web, runner and deployed API Function bytes match. The release evidence tool requires an identical payload to reuse earlier receipts automatically.
-- [x] Use GitHub for launch. Google and email/password are deferred.
-- [ ] After the owner finishes feedback, select the integrated build with the sign-in and claim changes. Review the gallery, exclusions and remaining playback exceptions. Record the exact SHA and matching full staging run.
-- [ ] Complete the [candidate evidence](release-evidence.md) for the chosen SHA. Collect fresh local and staging browser reports, the [attended GitHub and provider checks](../../api/acceptance/README.md) and USB Pixel measurements, or record any owner-approved exceptions explicitly. Plan synthetic fixtures and cleanup around the migrated staging data. The latest signed-out cache checks alone do not establish zero Function or SQL activity.
+- [x] Selected the signed main commit `3aa7c89cb6c8c2fef61e619380cac3278613080f` for the GitHub-only launch. Google and email/password remain deferred. Verified [CI 49221786451](https://github.com/englercj/playground/actions/runs/49221786451), [full staging 49222551204](https://github.com/englercj/playground/actions/runs/49222551204), the deployment receipt and the live release ID.
+- [x] Matched all 58 files across a clean Windows clone, CI and staging. Recheck artifact availability at promotion. All digests below are SHA-256.
+
+| Artifact | Digest | Expires in UTC |
+| --- | --- | --- |
+| Release manifest | `53e4820b4666c2e76f17d5c3f73d0ccf7b54a7c3b946a164a6207f647c645c7d` | Retained locally |
+| CI release | `3563f5b54b05ea7da09c820e3f740010f2a8fad9cf1e5a6def0bd4b2a205fab6` | February 12, 2027 05:50:59 |
+| Staging release | `c8cee7b74348c2cd28df9b2228a4d717641778ee60ac9cf29e4ecdb8854028fc` | February 12, 2027 05:52:08 |
+| Deployment receipt | `7ca7b1da2cd195c6af9463b7712b340d6caca40ef238fed61d622817357867fc` | March 14, 2027 05:51:23 |
+
+### December 17 acceptance
+
+The [candidate evidence](release-evidence.md) covers five environments. Keep `report/evidence.json`, `report/handoff.md`, `commands.md` and the supporting receipts in the operator’s private `.local/evidence/3aa7c89-acceptance-20261217/` directory. All five checks ran on the accepted SHA. `final.json` records the cleanup and supplemental checks. The SHA-256 of `report/evidence.json` is `30e61a4dd6d570e4aa69647c302652b7e3e1a8184fc3482a189d92a609369b98`.
+
+- [x] **Clean Windows build** passed lint, type checks, 41 unit tests, 11 PostgreSQL 18 integration tests, packaging and release verification. Removed the temporary clone and stopped the test database.
+- [x] **Chrome** passed 50 desktop and 42 phone-viewport cases per run on local Windows, hosted Linux CI and Windows against staging. Eight desktop-only tests skipped at phone width. The first staging suite missed the expected Discover link with both fixtures unlisted. Repeated the full suite with the synthetic owner fixture public.
+- [x] **Staging** rendered guest edits in both files through reload without API writes. GitHub sign-in preserved the draft, Save returned 201 and a fresh signed-out browser rendered it. Saving again replaced the cached bytes and ETag. Visibility, fork, three foreign-owner denials, upload, texture rendering, deletion, 200 playgrounds, 50 MiB and HTTP 429 on save 61 passed.
+- [x] **Provider measurements** showed one storage GET each for the snapshot and texture, a cold MISS and repeat HIT, and zero Function calls and zero runtime SQL statements between positive controls. The first two receipts missed late Function log boundaries for the texture. Both original windows passed on re-read. A private copy of the [attended harness](../../api/acceptance/README.md) waited 40 seconds for log ingestion before each full Function query, preserving all assertions and the original receipts.
+- [x] **USB Pixel 10 Pro XL** on staging over Wi-Fi, Android 17, Chrome 159.0.8154.81. Isolated existing Chrome tabs and brought each test tab to the foreground after connection and navigation timeouts. Three samples per case gave medians of 1,697.4 ms cold, 1,485.4 ms warm and 651 ms after editing. All three edits changed the rendered pixels. The first cold load took 23,940.7 ms. Five additional cache-disabled loads took 1,615.5–2,694.8 ms. The cause of the outlier remains unknown. See `phone.json` and `cold.json`.
+- [x] **Local migration** used the packaged importer on the [December 12 export](#latest-import-and-verification). All 17,678 decisions were reused. The 14,604 retained records matched, 3,074 were excluded and all 12 comparisons with the v1 worktree passed. Restore through verification took 49.215 seconds. Playback across the full library remains best effort, including [50 unavailable builds and three unresolved selectors](#latest-import-and-verification). Repeat with the final frozen export.
+- [x] **Cleanup** removed the synthetic fixtures and confirmed 404s. All 14,604 active staging rows matched their pre-test fingerprint. The default gallery matched its original digest. Deleted test projects leave normal tombstones and accepted test saves count toward the staging account’s rolling hourly allowance.
+- [x] **Isolation checks** found distinct hosted signing keys and rejected cross-issuer tokens locally in both directions. The packaged Worker passed the simulated pre-DNS media check in Chrome. Live production checks remain in [production preparation](#2-prepare-production).
 
 ### Acceptance baseline
 
