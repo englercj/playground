@@ -73,7 +73,7 @@ function run(port:MessagePort,id:string) {
     const resources=location.hostname==='127.0.0.1'?'https: http://127.0.0.1:*':'https:';
     policy.content=[
       "default-src 'none'", "script-src 'nonce-"+nonce+"' 'unsafe-eval' blob: https:",
-      "connect-src blob: "+resources, "style-src 'unsafe-inline'", "img-src data: blob: "+resources,
+      "connect-src blob: wss: "+resources, "style-src 'unsafe-inline'", "img-src data: blob: "+resources,
       "media-src data: blob: https:", "font-src data: blob: https:", "base-uri 'none'", "form-action 'none'"
     ].join('; ');
     document.head.append(policy);

@@ -139,6 +139,29 @@ test('a fixed canvas has no gallery thumbnail behind it, even while loading',asy
     expect(requests).toBe(0);
 });
 
+test('sandbox permits secure WebSocket attempts and inline media',async({page})=>{
+    const doc=starterDocument();
+    doc.files[doc.entry]=`
+        const result=document.body.appendChild(document.createElement('output'));
+        document.addEventListener('securitypolicyviolation',e=>{ result.dataset.blocked=e.effectiveDirective; });
+        const audio=new Audio();
+        audio.onloadedmetadata=()=>{ result.dataset.audio='loaded'; };
+        audio.preload='metadata';
+        audio.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
+        // A reserved hostname fails after CSP allows the connection attempt.
+        const socket=new WebSocket('wss://socket.invalid/ws');
+        socket.onerror=()=>{ result.dataset.socket='attempted'; };
+    `;
+    await page.route('**/api/v2/playgrounds/MediaPolicy',r=>r.fulfill({json:{
+        id:'media',slug:'MediaPolicy',title:'Media policy',visibility:'public',owner:null,document:doc
+    }}));
+    await page.goto('/p/MediaPolicy');
+    const result=page.frameLocator('iframe[title="Playground preview"]').locator('output');
+    await expect(result).toHaveAttribute('data-audio','loaded');
+    await expect(result).toHaveAttribute('data-socket','attempted');
+    await expect(result).not.toHaveAttribute('data-blocked',/.+/);
+});
+
 test('creator heading clears the first playground image',async({page})=>{
     await page.route('**/api/v2/creators/spacing-fixture/playgrounds',r=>r.fulfill({json:{
         creator:{displayName:'Example creator'},items:[{id:'one',slug:'Example',title:'Drawing',tags:[],owner:{id:'spacing-fixture',displayName:'Example creator'}}],total:1

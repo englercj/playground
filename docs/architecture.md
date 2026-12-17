@@ -6,7 +6,7 @@ The [editor](../web/src/editor.tsx) opens the [two-file starter](../shared/src/s
 
 The [compiler worker](../web/src/compiler.worker.ts) bundles module code from the document's virtual files. The [preview controller](../web/src/preview.ts) starts a fresh scripts-only iframe for each run. The [runner](../runner/src/bootstrap.ts) loads the selected [PixiJS runtime](runtime.md), runs external scripts in order and starts the entry file. Imported v1 documents use classic script mode.
 
-Keep the preview isolated. The sandbox has an opaque origin. The parent and frame communicate through a dedicated message port for the current run. Keep account tokens and privileged operations in the app. Opening a playground can load external HTTPS resources automatically. Browser cross-origin rules still apply.
+Keep the preview isolated. The sandbox has an opaque origin. The parent and frame communicate through a dedicated message port for the current run. Keep account tokens and privileged operations in the app. Opening a playground can load external HTTPS resources and connect to secure WebSocket servers automatically. Audio and video can use HTTPS, blob URLs and inline data URLs. Browser cross-origin rules still apply. The [operator thumbnail tool](operations/thumbnails.md) limits network access to public HTTPS reads.
 
 ## Read and publish
 

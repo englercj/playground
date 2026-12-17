@@ -81,6 +81,9 @@ test('only preview admits playground execution, with opaque sandbox',async()=>{
     const {send}=setup();
     const preview=await send(app+'/preview.html'), shell=await send(app+'/p/AbC');
     assert.match(preview.headers.get('content-security-policy'),/sandbox allow-scripts/);
+    assert.match(preview.headers.get('content-security-policy'),/connect-src blob: https: wss:;/);
+    assert.match(preview.headers.get('content-security-policy'),/media-src blob: data: https:;/);
+    assert.doesNotMatch(shell.headers.get('content-security-policy'),/wss:|media-src[^;]*data:/);
     for(const response of [shell,preview])assert.match(response.headers.get('cache-control'),/no-transform/);
     assert.doesNotMatch(shell.headers.get('content-security-policy'),/script-src[^;]*'unsafe-inline'/);
     assert.equal((await send(env.ALTERNATE_ORIGIN+'/index.html?a=b')).headers.get('location'),app+'/index.html?a=b');
