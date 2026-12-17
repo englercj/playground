@@ -346,7 +346,7 @@ export function Editor({slug:initialSlug}:{slug?:string}){
           <svg viewBox="0 0 80 24" aria-hidden="true"><defs><linearGradient id="fps-fill" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#80efbc" stop-opacity=".5"/><stop offset="1" stop-color="#80efbc" stop-opacity="0"/></linearGradient></defs>
             {graph&&<polygon points={graph+' 80,24 '+graph.split(',')[0]+',24'} fill="url(#fps-fill)"/>}<polyline points={graph} fill="none" stroke="#80efbc" stroke-width="1.6"/></svg></span>}
         <button class="tool" aria-label="Refresh preview" title="Refresh preview" onClick={rerun}><RefreshCw size={16}/></button><button class="tool" aria-label="Fullscreen preview" onClick={()=>{void (document.fullscreenElement?document.exitFullscreen():view.current!.requestFullscreen()).catch(fail);}}><Maximize size={17}/></button></div>
-        <div class="stage-box" style={saved?.stillUrl?{backgroundImage:'url("'+encodeURI(saved.stillUrl)+'")'}:{}}><div class="stage" ref={stage} style={{width:doc?.settings.width||'100%',height:doc?.settings.height||'100%'}}/></div>
+        <div class="stage-box"><div class="stage" ref={stage} style={{width:doc?.settings.width||'100%',height:doc?.settings.height||'100%'}}/></div>
       </section>
     </div>
     <section class="console"><div class="console-head"><button ref={consoleButton} aria-expanded={consoleOpen} aria-controls="logs" onClick={()=>setConsoleOpen(!consoleOpen)}><Terminal size={15}/>Console {errors>0&&<em>{errors}</em>}</button><span>{run}</span><span class="grow"/><button onClick={()=>preview.current?.stop()}>Stop</button></div>

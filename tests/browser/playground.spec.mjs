@@ -112,6 +112,33 @@ test('signed-out legacy share resolves the exact slug and renders the saved play
     await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('pixi:navigation-to-frame').length)).toBeGreaterThan(0);
 });
 
+test('a fixed canvas has no gallery thumbnail behind it, even while loading',async({page,baseURL})=>{
+    const doc=starterDocument();
+    doc.files[doc.entry]=`
+        const canvas=document.createElement('canvas');
+        canvas.width=640;
+        canvas.height=240;
+        document.body.append(canvas);
+    `;
+    const stillUrl=new URL('/saved-thumbnail.png',baseURL).href;
+    let requests=0;
+    await page.route(stillUrl,route=>{requests++;return route.abort();});
+    await page.route('**/api/v2/playgrounds/FixedCanvas',route=>route.fulfill({json:{
+        id:'fixed',slug:'FixedCanvas',title:'Fixed canvas',visibility:'public',owner:null,document:doc,stillUrl
+    }}));
+    const gate=Promise.withResolvers();
+    await page.route('**/preview.html',async route=>{await gate.promise;await route.continue();});
+    const box=page.locator('.stage-box');
+    try{
+        await page.goto('/p/FixedCanvas',{waitUntil:'domcontentloaded'});
+        await expect(box.locator('iframe[title="Playground preview"]')).toBeVisible();
+        await expect(box).toHaveCSS('background-image','none');
+    }finally{gate.resolve();}
+    await expect(box.frameLocator('iframe[title="Playground preview"]').locator('canvas')).toBeVisible();
+    await expect(box).toHaveCSS('background-image','none');
+    expect(requests).toBe(0);
+});
+
 test('creator heading clears the first playground image',async({page})=>{
     await page.route('**/api/v2/creators/spacing-fixture/playgrounds',r=>r.fulfill({json:{
         creator:{displayName:'Example creator'},items:[{id:'one',slug:'Example',title:'Drawing',tags:[],owner:{id:'spacing-fixture',displayName:'Example creator'}}],total:1
