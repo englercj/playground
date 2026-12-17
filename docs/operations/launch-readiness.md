@@ -1,15 +1,17 @@
 # Pixi Playground v2 launch checklist
 
-**December 17, 2026 · Staging acceptance passed.** Promote only [`3aa7c89cb6c8c2fef61e619380cac3278613080f`](https://github.com/englercj/playground/commit/3aa7c89cb6c8c2fef61e619380cac3278613080f) from [full staging run 49222551204](https://github.com/englercj/playground/actions/runs/49222551204) after owner approval. The checklist update follows the accepted commit. Check out the accepted SHA before signing. The [hosted import rehearsal](#hosted-staging-rehearsal) used `542a40d`. The owner agreed to a [90-minute read-only window](#capacity-and-launch-window) with forward-only recovery. The date and time are open. Production deployment, the v1 write freeze, DNS cutover, opening writes and v1 retirement each need separate owner approval.
+**December 17, 2026 · [Pixi Playground v2 is live](https://www.pixiplayground.com).** Signed [v2.0.0](https://github.com/englercj/playground/tree/v2.0.0) points to `8d20897f8cb689a8e81a230df41aed90357bfa85`. Public routing and signed-in writes are enabled. The owner exception is absent. PostgreSQL is authoritative. Keep the frozen v1 export and use [forward-only recovery](#forward-only-recovery).
 
-| Release decision | Status |
+The tag added the acceptance checklist to the tested commit. All 58 release files matched the earlier accepted build. The [tagged commit's CI](https://github.com/englercj/playground/actions/runs/50129103159) and [full staging deployment](https://github.com/englercj/playground/actions/runs/50131385448) passed. Release manifest SHA-256 was `a72014c163951c1d86916b181767679a867cec0f64b4083027a31e1f4f67e5a5`. The earlier device measurements and digests below retain their original commit.
+
+| Release decision | Result |
 | --- | --- |
-| Rehearsal commit and full staging run | `542a40de7c4ad8317f2483aedbaeeaaec4a8426d` · [49062136455](https://github.com/englercj/playground/actions/runs/49062136455) |
+| Staging rehearsal | `542a40de7c4ad8317f2483aedbaeeaaec4a8426d` · [49062136455](https://github.com/englercj/playground/actions/runs/49062136455) |
 | Accepted staging candidate | `3aa7c89cb6c8c2fef61e619380cac3278613080f` · [49222551204](https://github.com/englercj/playground/actions/runs/49222551204) |
-| Signed tag, production job and approver | Pending. No `v2.*` tag or production workflow run as of December 17. |
-| Read-only window | 90 minutes agreed. Confirm start date, time and time zone with the owner. |
-| Frozen export, reconciliation and production smoke receipts | Pending |
-| DNS switch, first real v2 write and retirement | Pending |
+| Production approval | englercj reviewed the protected tag deployments. See [cutover results](#3-coordinate-cutover). |
+| Read-only window | V1 freeze at 19:22:25 UTC, December 17. Verified a normal signed-in save at 20:11:10 UTC, within the agreed 90 minutes. |
+| Final migration | 17,680 source playgrounds, 14,606 verified imports, 3,074 approved exclusions. |
+| Retirement | The owner switched off the DigitalOcean droplets. Legacy routing and CI cleanup completed. Thumbnail backfill remains separate. |
 
 ## Hosted staging rehearsal
 
@@ -74,9 +76,9 @@ The [candidate evidence](release-evidence.md) covers five environments. Keep `re
 - [x] **Staging** rendered guest edits in both files through reload without API writes. GitHub sign-in preserved the draft, Save returned 201 and a fresh signed-out browser rendered it. Saving again replaced the cached bytes and ETag. Visibility, fork, three foreign-owner denials, upload, texture rendering, deletion, 200 playgrounds, 50 MiB and HTTP 429 on save 61 passed.
 - [x] **Provider measurements** showed one storage GET each for the snapshot and texture, a cold MISS and repeat HIT, and zero Function calls and zero runtime SQL statements between positive controls. The first two receipts missed late Function log boundaries for the texture. Both original windows passed on re-read. A private copy of the [attended harness](../../api/acceptance/README.md) waited 40 seconds for log ingestion before each full Function query, preserving all assertions and the original receipts.
 - [x] **USB Pixel 10 Pro XL** on staging over Wi-Fi, Android 17, Chrome 159.0.8154.81. Isolated existing Chrome tabs and brought each test tab to the foreground after connection and navigation timeouts. Three samples per case gave medians of 1,697.4 ms cold, 1,485.4 ms warm and 651 ms after editing. All three edits changed the rendered pixels. The first cold load took 23,940.7 ms. Five additional cache-disabled loads took 1,615.5–2,694.8 ms. The cause of the outlier remains unknown. See `phone.json` and `cold.json`.
-- [x] **Local migration** used the packaged importer on the [December 12 export](#latest-import-and-verification). All 17,678 decisions were reused. The 14,604 retained records matched, 3,074 were excluded and all 12 comparisons with the v1 worktree passed. Restore through verification took 49.215 seconds. Playback across the full library remains best effort, including [50 unavailable builds and three unresolved selectors](#latest-import-and-verification). Repeat with the final frozen export.
+- [x] **Local migration** used the packaged importer on the [December 12 export](#latest-import-and-verification). All 17,678 decisions were reused. The 14,604 retained records matched, 3,074 were excluded and all 12 comparisons with the v1 worktree passed. Restore through verification took 49.215 seconds. Playback across the full library remains best effort, including [50 unavailable builds and three unresolved selectors](#latest-import-and-verification). See the [final frozen run](#3-coordinate-cutover).
 - [x] **Cleanup** removed the synthetic fixtures and confirmed 404s. All 14,604 active staging rows matched their pre-test fingerprint. The default gallery matched its original digest. Deleted test projects leave normal tombstones and accepted test saves count toward the staging account’s rolling hourly allowance.
-- [x] **Isolation checks** found distinct hosted signing keys and rejected cross-issuer tokens locally in both directions. The packaged Worker passed the simulated pre-DNS media check in Chrome. Live production checks remain in [production preparation](#2-prepare-production).
+- [x] **Isolation checks** found distinct hosted signing keys and rejected cross-issuer tokens locally in both directions. The packaged Worker passed the simulated pre-DNS media check in Chrome. See the [production results](#3-coordinate-cutover).
 
 ### Acceptance baseline
 
@@ -91,17 +93,17 @@ The December 12 acceptance run on [`dc2e94b`](https://github.com/englercj/playgr
 
 ## 2. Prepare production
 
-**December 13 review.** Production deployment has not started. The staged app and production use distinct credentials.
+**December 13 preflight.** The checks below describe the state before promotion. The staged app and production use distinct credentials.
 
-- [x] Refreshed and verified the [1Password items and encrypted profiles](operator-secrets.md#refresh-branch-credentials) for both environments. Read-only checks connected as both scoped roles on both branches. Production Auth and storage matched Neon, and both production buckets listed empty. Only the production Function URL and `endpoints-production` sync await deployment.
+- [x] Refreshed and verified the [1Password items and encrypted profiles](operator-secrets.md#refresh-branch-credentials) for both environments. Read-only checks connected as both scoped roles on both branches. Production Auth and storage matched Neon, and both production buckets listed empty. The production Function URL and `endpoints-production` sync followed deployment.
 - [x] Confirmed required GitHub reviewers, the `v2.*` tag restriction, both public gates set to false and no smoke exception. No production workflow runs were present.
 - [x] On December 12, verified separate production runtime and migration grants with a rolled-back table test. The public schema and both buckets were empty. Snapshots are private and media allows public reads. Verified scoped reader and publisher access.
 - [x] Enabled production Auth and verified the GitHub provider registration and trusted candidate and www origins. The live OAuth round trip awaits the candidate deployment and import.
 - [x] The December 12 environment check recorded 17 variables, owner review, ruleset `29372250` and owner bypass capability. Confirmed the three [deployment secrets](operator-secrets.md) by name on December 13. The production deployment token expires January 11, 2027 at 17:40:55 UTC. The zone-only purge token has no expiry and the owner will rotate it manually. The staging deployment and purge tokens expire January 9, 2027 at 23:59:59 UTC.
 - **Owner exception** — Neon branch protection is unavailable on Free. GitHub approvals cannot prevent direct branch deletion or reset. The project key in both environments can reach both branches. The owner also deferred independent backup copies. A fresh consistent export, checksum, tested restore and retention of v1 through verification remain necessary.
-- [x] Exercised [pre-DNS media testing](release.md#pre-dns-media-check) in Chrome with the packaged Worker, simulated storage and a loopback transport. An opaque frame decoded and read the expected pixel from the canonical URL. Actual candidate TLS, media and public routing checks await their respective deployments.
+- [x] Exercised [pre-DNS media testing](release.md#pre-dns-media-check) in Chrome with the packaged Worker, simulated storage and a loopback transport. An opaque frame decoded and read the expected pixel from the canonical URL. The [live checks](#3-coordinate-cutover) followed deployment.
 - [x] The owner will use their own GitHub account for production smoke testing. After import and the owner's attended login, automated checks may use that session for disposable test playgrounds and uploads. Keep the account, existing projects and real edits intact. Leave `APPROVED_SMOKE_SUBJECT` unset until the production subject is verified.
-- [ ] Confirm the start time with the owner and recheck capacity and credential expiry before scheduling.
+- [x] The owner started the window on December 17 after the production preflight and credential checks.
 
 ### Capacity and launch window
 
@@ -115,17 +117,17 @@ Plan for **90 minutes read-only**. Prepare the candidate before the freeze. Allo
 
 ## 3. Coordinate cutover
 
-Follow the [promotion commands](release.md#production-promotion) and [frozen import procedure](../../migration/README.md#production-freeze-and-recovery). Record each approval and result above. Use a clean checkout at the accepted SHA for promotion. The [operator guide](operator-secrets.md#refresh-branch-credentials) reflects the updated tooling on main.
+The owner separately approved deployment, the freeze and import, DNS, public writes and retirement. All times below are UTC on December 17, 2026. Keep the restricted dump and individual reconciliation records outside the repository. Local release evidence is under `.local/evidence/8d20897-*` on the operator workstation.
 
-- [ ] With approval, sign the release tag at the accepted SHA and promote the matching staging artifacts to the candidate hosts. Save the existing web DNS records, proxy flags and TTLs.
-- [ ] After the first deployment, refresh the production item using the current operator tooling and sync `endpoints-production`. Verify the Function URL and candidate TLS with both public gates closed.
-- [ ] Confirm empty target tables and snapshot/feed prefixes. **Defer signed-in app tests until after import.** Even opening My Playgrounds can create an account and block the importer.
-- [ ] With freeze approval, drain v1 POST and PUT requests including direct origin access. Keep reads available. Take a fresh consistent export, checksum it and verify restoration. Preserve the export and original database.
-- [ ] Verify the extracted release against the accepted commit. Import the final dump with the private lookup. Reconcile all imported and skipped IDs, visibility counts, snapshots and the default feed. Review differences from rehearsal, record storage and timing, and investigate unexpected exclusions.
-- [ ] After import, sign in with GitHub, verify the owner’s production Auth subject and enable only that smoke exception. Test both legacy hosts, public and unlisted links, disposable save, fork, upload, [candidate media](release.md#pre-dns-media-check), rendering and deletion. Verify persistence and review errors.
-- [ ] With DNS approval, switch the apex, www and media hosts. Preserve mail records. Verify TLS, redirects, legacy links and a disposable authenticated save over public DNS. Remove the smoke exception, redeploy and confirm it is gone.
-- [ ] Obtain separate approval to enable public writes. Record the first real write and monitor errors. Before retiring v1, verify that traffic has moved and the final export is recoverable. Review the backup decision and obtain separate retirement approval.
+- [x] [Gated production](https://github.com/englercj/playground/actions/runs/50134233254) promoted the matching staging package. Verified candidate TLS and both closed gates, refreshed the production Function URL and synchronized the endpoint profile. All nine application tables and both buckets were empty before import.
+- [x] The database-level freeze drained v1 writes. A fresh connection received MySQL error 3989 and reads remained healthy. The 161,140,542-byte export had SHA-256 `3a9e038216f7b419cc5d8b15430018950635893702c26c3b1be4fcc0d9df8d42`. An isolated restore matched all five source table counts and checksums.
+- [x] Local rehearsal reused 17,678 decisions and retained both new public playgrounds. All 12 playback comparisons passed. The production import reused all 17,680 decisions and took 557.528 seconds including restore. Verified 14,282 public and 324 unlisted records, 1,983 scripts, all snapshots and 596 gallery pages. The feed and snapshots totaled 87,914,693 bytes. Source and target UTF-8 aggregates matched. The skips were 1,590 invalid `e` selectors, 1,400 unchanged starters and 84 reviewed starters.
+- [x] [Owner smoke](https://github.com/englercj/playground/actions/runs/50140319233) followed verification of the production GitHub link. Candidate save, replacement, fork, visibility, upload, preview and deletion passed. Only disposable content was modified.
+- [x] [Public cutover](https://github.com/englercj/playground/actions/runs/50142680729/attempts/2) passed after Cloudflare rejected automatic replacement of the old A records. Preserved previous settings, bound media, www and apex individually, and verified DNS, TLS, 308 redirects, legacy links, signed-out reads and owner smoke with public media. Mail records were unchanged.
+- [x] [Removed the exception](https://github.com/englercj/playground/actions/runs/50145199253) and verified the active binding was absent. The owner received the expected read-only response while writes were still closed.
+- [x] [Opened signed-in writes](https://github.com/englercj/playground/actions/runs/50146281600) on Function deployment 6. During the first minute after deployment, five library requests and one create returned 503. The last observed 503 was at 20:10:09. The same account then passed 16 consecutive library probes, created and updated an unlisted playground, verified cache replacement, rendered it signed out and deleted it. Anonymous cloud access returned 401. On future gate changes, check repeated authenticated requests before declaring success.
+- [x] Confirmed public traffic reached v2 and rehashed the verified final export. The owner deferred independent database backup copies and reported powering off both droplets. Removed the old Travis CI webhook, two v1 cache rules and the unused S3 alias. Retained mail, staging, candidate and shared rate-limit configuration.
 
 ## Forward-only recovery
 
-Once v1 writes are frozen, leave v1 read-only. Preserve the export, import receipts and all acknowledged v2 writes. If checks fail, hold the next cutover step, diagnose the issue, test a fix and repeat the affected checks. Keep routing on v2 once switched. Follow the [recovery runbook](release.md#forward-only-recovery) and obtain the owner's approval before opening writes.
+Preserve the export, import receipts and all acknowledged v2 writes. Keep routing on v2. Follow the [recovery runbook](release.md#forward-only-recovery) to coordinate any write pause and repair forward.
